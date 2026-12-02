@@ -95,6 +95,9 @@ en:
       description: "PrintLyrics is a free tool for making clean, readable lyric sheets and songbooks for rehearsals, classes, or singing at home."
       bio_html: "I’m Patrick Perkins, a web developer and musician. I write at %{blog_link} and run PrintLyrics on my own, without sponsors."
       blog: "Body Clock"
+      ideas_html: "I want PrintLyrics to be the first in a free suite of practical tools for musicians. Have a suggestion for a tool or a creative idea you’d like to share? %{idea_link} or %{email_link}."
+      idea_link: "Send me a note"
+      email_link: "find my email on Body Clock"
       support: "If you’d like to help, a tip goes toward hosting costs."
       share: "If you’d like to help, share PrintLyrics with someone who could use it."
   feedbacks:

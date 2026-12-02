@@ -11,6 +11,8 @@ class AboutTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "main h1", "About PrintLyrics"
       assert_select "main a[href='https://bodyclock.fm/']", "Body Clock"
+      assert_select "main a[href=?]", feedback_path(reason: "idea"), text: "Send me a note"
+      assert_select "main a[href='https://bodyclock.fm/contact']", "find my email on Body Clock"
       assert_select "meta[name='robots'][content='noindex, nofollow']"
       assert_select "main a.button", count: 0
     end

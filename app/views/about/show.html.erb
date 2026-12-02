@@ -8,6 +8,9 @@
       <h1 id="page-heading"><%= t(".heading") %></h1>
       <p><%= t(".description") %></p>
       <p><%= t(".bio_html", blog_link: link_to(t(".blog"), "https://bodyclock.fm/", class: "underline")) %></p>
+      <p><%= t(".ideas_html",
+              idea_link: link_to(t(".idea_link"), feedback_path(reason: "idea"), class: "underline"),
+              email_link: link_to(t(".email_link"), "https://bodyclock.fm/contact", class: "underline")) %></p>
       <p><%= t(donation_url ? ".support" : ".share") %></p>
     </div>
 
