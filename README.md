@@ -7,7 +7,7 @@ amount of Stimulus for preview controls.
 
 ## Requirements
 
-- Ruby 4.0.5
+- Ruby 4.0.10
 - SQLite 3
 
 ## Setup
