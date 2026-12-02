@@ -4,6 +4,7 @@ import "controllers"
 import {
   trackCreatedSongbook,
   trackGeneratedPage,
+  trackLinkClick,
   trackPageResponses,
   trackPageview,
   trackResponseEvents,
@@ -24,6 +25,8 @@ document.addEventListener("turbo:load", () => {
 // listener captures, because Turbo's own submit observer intercepts the forms
 // it handles and stops the event before a later bubble listener would see it.
 document.addEventListener("submit", (event) => trackSubmittedEvent(event.target), true)
+document.addEventListener("click", trackLinkClick, true)
+document.addEventListener("auxclick", trackLinkClick, true)
 document.addEventListener("turbo:frame-load", (event) => {
   trackResponseEvents(event.target)
   // The entry panel's songbook offer arrives with a frame render as well as with

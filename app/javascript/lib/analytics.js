@@ -57,6 +57,13 @@ export function trackSubmittedEvent(form) {
   if (name) trackEvent(name)
 }
 
+export function trackLinkClick(event) {
+  if (event.button !== (event.type === "auxclick" ? 1 : 0)) return
+
+  const link = event.target.closest?.("a[data-analytics-click]")
+  if (link) trackEvent(link.dataset.analyticsClick, analyticsProperties(link))
+}
+
 // An outcome the server rendered into a whole page rather than into a frame: the
 // songbook offer and the sheet's feedback prompt, both of which sit in the
 // markup every tab and every restored page carries. Each is reported on the load
@@ -76,16 +83,13 @@ export function trackPageResponses(root) {
     const surface = marker.dataset.analyticsOfferSurface
     trackEvent(marker.dataset.analyticsPageResponse, {
       ...sessionPageCountProperties(),
-      ...responseProperties(marker),
+      ...analyticsProperties(marker),
       ...(surface && { songbook_offer_surface: surface })
     })
   })
 }
 
-// Properties a server response chose to attach: the account method, the kind
-// of saved item, or which account prompt was shown. A malformed value is
-// ignored rather than allowed to stop the event.
-function responseProperties(marker) {
+function analyticsProperties(marker) {
   try {
     const props = JSON.parse(marker.dataset.analyticsProps || "{}")
     return props && typeof props === "object" && !Array.isArray(props) ? props : {}

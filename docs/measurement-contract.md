@@ -47,7 +47,7 @@ generation-success check, not a funnel. Read it as the two event counts. The
 account flow adds one: `Account to saved item` reads `Account Prompt Shown` →
 `Account Created` → `Library Item Saved` over 24 hours.
 
-The twenty names in use, grouped by the flow that fires them:
+The twenty-two names in use, grouped by the flow that fires them:
 
 - Print flow: `Print Page Generated`, `Second Print Page Generated`, `Print
   Dialog Opened`, `Songbook Created`, `Songbook Created From Offer`, `Songbook
@@ -63,6 +63,11 @@ The twenty names in use, grouped by the flow that fires them:
   `account_prompt_surface`; `Library Item Saved` carries `saved_item_type` and
   `save_source`; `Account Library Opened` counts a signed-in return to the
   library.
+- Support and About: `Support Link Clicked` measures interest in tipping and
+  carries `support_surface` (`entry` or `about`). A completed tip is measured
+  by the payment provider. `About Outbound Link Clicked` shows which external
+  resources visitors use and carries `about_destination` (`body_clock` or
+  `body_clock_contact`). About visits appear as ordinary `/about` pageviews.
 
 The list is the ceiling, not a snapshot. An event is added only with a slot, a
 name in the product's words, and a question it answers; an event with no reading
@@ -107,9 +112,8 @@ dashboard.
 
 ## How an entry surface reports its events
 
-The names reach Umami in five shapes. Two are declared in the view by the
-server, so the event a control reports is visible beside the control that
-fires it.
+Events reach Umami through browser markers or server reporting. Each control
+that reports an event declares its name in the view.
 
 A form that reports its own submit carries `data-analytics-submit` with the
 event name as its value. In `app/views/lyrics/new.html.erb` the search form, the
@@ -117,6 +121,12 @@ manual pasted-lyrics form, and each result's select form report
 `Song Search Submitted`, `Manual Entry Submitted`, and `Song Result Selected`;
 the offer's **Not now** reports `Songbook Offer Dismissed` the same way. That
 listener lives in `app/javascript/application.js`.
+
+A tracked link carries `data-analytics-click` for its event name and
+`data-analytics-props` for fixed labels. The listener in
+`app/javascript/application.js` delegates click reporting to `trackLinkClick`
+without interrupting navigation. The support buttons and About's two Body Clock
+links use these markers. Their outgoing URLs are omitted from the payload.
 
 An outcome the server knows and the client cannot carries
 `data-analytics-response` with the event name as its value, on the element the
@@ -160,13 +170,9 @@ all in `app/javascript/application.js`. `data-visit-sheet-count`, which
 `sessionPageCountProperties` reads, is the visit's own total rather than a report
 of its own.
 
-The fifth reports from the server: a feedback submission that passed the
-challenge and was saved is sent by `UmamiClient`
-(`app/services/umami_client.rb`) after the row is written, as
-`Feedback Submitted`. Nothing refused, unjudged, or unsaved is reported, and no
-browser is involved, so this is the one name with no marker in a view. It is
-also the one payload carrying a visitor's own words — see "What must never
-travel".
+`UmamiClient` (`app/services/umami_client.rb`) sends `Feedback Submitted` after
+a submission passes the challenge and is saved. This server event carries the
+visitor's own words as described in "What must never travel".
 
 A submission reports the surface it was written on, and one written on a sheet
 reports that sheet in the synthetic `:token` form rather than the page it was
