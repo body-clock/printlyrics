@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.0](https://github.com/body-clock/printlyrics/compare/v1.22.0...v1.23.0) (2026-12-02)
+
+
+### Features
+
+* **analytics:** track About and support link clicks ([#174](https://github.com/body-clock/printlyrics/issues/174)) ([d7cfaca](https://github.com/body-clock/printlyrics/commit/d7cfacabb85b6a9246925b3573ff5d4ecd405299))
+
 ## [1.22.0](https://github.com/body-clock/printlyrics/compare/v1.21.0...v1.22.0) (2026-12-02)
 
 
