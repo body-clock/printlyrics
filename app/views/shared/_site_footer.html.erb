@@ -1,5 +1,5 @@
-<%# The guides and feedback live here so the header stays a brand and account
-    bar. The current page is left out rather than linked to itself. %>
+<%# Site resources live here so the header stays a brand and account bar.
+    The current page is left out rather than linked to itself. %>
 <footer class="site-footer no-print">
   <div class="site-footer-inner">
     <nav class="site-footer-nav" aria-label="<%= t("shared.site_footer.navigation_label") %>">
@@ -11,6 +11,9 @@
       <% end %>
       <% unless current_page?(feedback_path) %>
         <%= link_to t("shared.site_footer.feedback"), feedback_path %>
+      <% end %>
+      <% unless current_page?(about_path) %>
+        <%= link_to t("shared.site_footer.about"), about_path %>
       <% end %>
     </nav>
 

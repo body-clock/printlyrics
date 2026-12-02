@@ -341,7 +341,8 @@ textarea:focus-visible {
   line-height: var(--leading-display);
 }
 
-.intro > p:last-child {
+.intro > p:last-child,
+.about-intro > p {
   max-width: var(--measure-prose);
   margin: var(--space-3) 0 0;
   color: var(--content-secondary);

@@ -26,18 +26,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   Capybara::Node::Base.prepend(RetryDetachedNodes)
 
-  # `Page.addScriptToEvaluateOnNewDocument` scripts outlive the tab that
-  # installed them, so each test removes the ones it injected.
-  teardown do
-    Array(@injected_scripts).each do |identifier|
-      page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: identifier)
-    end
+  # Chrome 158 rejects Capybara 3.40's wildcard storage reset. Quit after
+  # failure screenshots and before Rails resets Capybara, so each test starts
+  # with fresh storage and no injected scripts.
+  # https://github.com/teamcapybara/capybara/issues/2865
+  def after_teardown
+    page.driver.quit
+  ensure
+    super
   end
 
   # Install a script that runs before the page's own scripts on every
   # navigation in this test.
   def inject_on_new_document(source)
-    result = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: source)
-    @injected_scripts = Array(@injected_scripts) << result.fetch("identifier")
+    page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: source)
   end
 end

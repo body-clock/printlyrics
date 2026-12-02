@@ -3,6 +3,10 @@ module ApplicationHelper
     Rails.configuration.x.app_version
   end
 
+  def donation_url
+    Rails.configuration.x.donation_url
+  end
+
   # The tracker is served from the origin the content security policy allows,
   # and the layout renders it only once the deployment supplies a website ID.
   def umami_script_url

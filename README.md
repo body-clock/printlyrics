@@ -7,7 +7,7 @@ amount of Stimulus for preview controls.
 
 ## Requirements
 
-- Ruby 4.0.5
+- Ruby 4.0.10
 - SQLite 3
 
 ## Setup
@@ -167,6 +167,12 @@ and `GOOGLE_CLIENT_SECRET` (or their credential equivalents), Google sign-in is
 hidden and email accounts remain usable. Password reset delivery is the one
 account feature that needs a working SMTP configuration; the registration and
 sign-in forms do not send mail.
+
+Production sets `DONATION_URL` to the public Ko-fi page in
+[`config/deploy.yml`](config/deploy.yml). For local development, set
+`DONATION_URL` in the Rails process environment. Rails can also read
+`donations.url` from encrypted credentials when the environment variable is
+unset. The Support PrintLyrics button appears when a full HTTPS URL is configured.
 
 The `printlyrics-prod` GitHub environment also requires `KAMAL_SSH_KEY`.
 CI runs for pull requests and pushes to `main`. Release Please maintains a

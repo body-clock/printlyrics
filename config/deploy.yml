@@ -22,6 +22,7 @@ env:
     - RAILS_MASTER_KEY
   clear:
     RAILS_SERVE_STATIC_FILES: true
+    DONATION_URL: "https://ko-fi.com/patrickperkins"
     # Public by design — it is in the page source. Umami generates it when the
     # site is added to the dashboard, and a blank value renders no tracker; the
     # setup steps are in docs/organic-search-operations.md. The origin the

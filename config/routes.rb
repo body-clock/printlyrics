@@ -18,6 +18,7 @@ Rails.application.routes.draw do
   delete "account-prompt", to: "account_prompts#destroy", as: :account_prompt
 
   root "lyrics#new"
+  get "about", to: "about#show", as: :about
   get "print-lyrics-on-one-page", to: "printing_guides#one_page", as: :print_lyrics_on_one_page
   get "print-a-songbook", to: "printing_guides#songbook", as: :print_a_songbook
 
