@@ -293,7 +293,10 @@
   <% if !@songbook && donation_url %>
     <div class="mt-(--space-3) no-print">
       <%= link_to t("shared.support_printlyrics"), donation_url, class: "button-text",
-            rel: "noreferrer", data: { turbo: false } %>
+            rel: "noreferrer", data: {
+              turbo: false, analytics_click: "Support Link Clicked",
+              analytics_props: { support_surface: "entry" }.to_json
+            } %>
     </div>
   <% end %>
 

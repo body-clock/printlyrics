@@ -15,7 +15,7 @@ Copy this table into the launch issue and fill every field.
 | Production release and smoke-test time | Site owner | Current release is healthy | |
 | Search Console Domain property | Site owner | `printlyrics.app` is verified | |
 | Sitemap fetch | Site owner | `https://printlyrics.app/sitemap.xml` is `Success` | |
-| Umami destination | Site owner | The Umami site exists, the tracker renders on production, and all twenty event names arrive with their properties | |
+| Umami destination | Site owner | The Umami site exists, the tracker renders on production, and the event names in the measurement contract arrive with their properties | |
 | Organic referrer segments | Site owner | One saved referrer segment per search engine; the channels Umami reports are not filterable, so there is no single organic segment to save | |
 | Umami readings saved | Site owner | The five funnels and the saved segments named in "Read the events in Umami" exist and reopen | |
 | Launch baseline | Site owner | Search and conversion figures are recorded | |
@@ -357,6 +357,15 @@ Rules that make those surfaces read correctly:
   is why the release that added the offer's two events (`0eca1fd`, 2026-10-07) is
   the worked example of one nobody wrote.
 
+#### Read About and support activity in Umami
+
+- In **Pages**, read `/about` for About visits.
+- In **Events**, read `Support Link Clicked` for clicks through to the tipping
+  page. In **Event data**, use `support_surface` to distinguish the entry page
+  from About. The tipping provider records completed payments.
+- In **Event data**, read `About Outbound Link Clicked` by `about_destination`
+  to see which Body Clock links visitors followed.
+
 #### Read account adoption in Umami
 
 Accounts are optional, so the first question is whether anyone chooses one and
@@ -607,6 +616,10 @@ No other analytics host should receive a request.
     in any browser-sent payload is the privacy incident below. Opening a saved
     page directly, in a fresh browser session, is what confirms automatic
     capture stayed off.
+11. Open **About** from the footer and confirm a `/about` pageview. Click its
+    two Body Clock links and the support links on the homepage and About.
+    Confirm the events and their labels in **Event data**. Inspect the click
+    payloads for the fixed labels and verify that they omit the outgoing URLs.
 
 `Print Dialog Opened` is the product's **organic print completion** proxy. It
 means the visitor opened the browser dialog; it does not prove that a physical

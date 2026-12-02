@@ -283,6 +283,41 @@ class OrganicConversionTest < ApplicationSystemTestCase
     refute_includes captured_umami_payloads.to_json, "Print Use Case Selected"
   end
 
+  test "Umami records About pageviews and support and outbound clicks" do
+    previous_donation_url = Rails.configuration.x.donation_url
+    checkout_url = "https://donations.example.test/printlyrics"
+    Rails.configuration.x.donation_url = checkout_url
+    inject_on_new_document(analytics_capture_source)
+    visit root_path
+    page.execute_script(<<~JS)
+      document.addEventListener("click", (event) => {
+        if (event.target.closest("a")?.origin !== location.origin) event.preventDefault()
+      })
+    JS
+
+    click_link "Support PrintLyrics"
+    click_link "About"
+    assert_current_path about_path
+    assert_selector "h1", text: "About PrintLyrics"
+    click_link "Support PrintLyrics"
+    click_link "Body Clock", exact: true
+    click_link "find my email on Body Clock"
+    click_link "Send me a note"
+    assert_current_path feedback_path(reason: "idea")
+
+    assert_equal 1, analytics_calls_named("pageview").count { |_, payload| URI(payload.fetch("url")).path == about_path }
+    assert_equal [
+      [ "Support Link Clicked", { "support_surface" => "entry" } ],
+      [ "Support Link Clicked", { "support_surface" => "about" } ],
+      [ "About Outbound Link Clicked", { "about_destination" => "body_clock" } ],
+      [ "About Outbound Link Clicked", { "about_destination" => "body_clock_contact" } ]
+    ], captured_umami_events.map { |name, payload| [ name, payload.fetch("data") ] }
+    refute_includes captured_umami_payloads.to_json, checkout_url
+    refute_includes captured_umami_payloads.to_json, "bodyclock.fm"
+  ensure
+    Rails.configuration.x.donation_url = previous_donation_url
+  end
+
   test "opening an existing shared page does not record a generation" do
     lyric = Lyric.create!(lyrics: "Shared line")
 
