@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.22.0](https://github.com/body-clock/printlyrics/compare/v1.21.0...v1.22.0) (2026-12-02)
+
+
+### Features
+
+* **about:** add an About page and donation links ([#172](https://github.com/body-clock/printlyrics/issues/172)) ([919122d](https://github.com/body-clock/printlyrics/commit/919122d087d1a1eac885259a7fe6a5370351aaf9))
+* enable live app preview in development iframe ([#159](https://github.com/body-clock/printlyrics/issues/159)) ([33b11cb](https://github.com/body-clock/printlyrics/commit/33b11cb575f0f492dee78693b8f2a1d2014c963c))
+
+
+### Miscellaneous
+
+* **deps:** apply pending Dependabot updates ([#173](https://github.com/body-clock/printlyrics/issues/173)) ([0a38c4b](https://github.com/body-clock/printlyrics/commit/0a38c4b3d3ac9bf1524b07f35122ac7a1c6f0b10))
+
+
+### Code Refactoring
+
+* **seo:** improve SEO optimization and default privacy ([#161](https://github.com/body-clock/printlyrics/issues/161)) ([f5d7dd0](https://github.com/body-clock/printlyrics/commit/f5d7dd086e32a0aac9132d52245ae4fd11f445d0))
+
 ## [1.21.0](https://github.com/body-clock/printlyrics/compare/v1.20.0...v1.21.0) (2026-11-05)
 
 
