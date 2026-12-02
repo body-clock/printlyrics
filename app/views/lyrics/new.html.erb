@@ -290,6 +290,13 @@
     </section>
   <% end %>
 
+  <% if !@songbook && donation_url %>
+    <div class="mt-(--space-3) no-print">
+      <%= link_to t("shared.support_printlyrics"), donation_url, class: "button-text",
+            rel: "noreferrer", data: { turbo: false } %>
+    </div>
+  <% end %>
+
   <section class="tool-explainer" aria-labelledby="why-printlyrics">
     <p class="eyebrow"><%= t(".explainer.eyebrow") %></p>
     <h2 id="why-printlyrics"><%= t(".explainer.heading") %></h2>

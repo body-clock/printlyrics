@@ -88,6 +88,15 @@ en:
       full: "You've used all %{limit} spots. Remove something before saving another."
       full_after_sign_in: "Signed in. Your library is full, so this page wasn't saved. Remove something and try again."
 
+  about:
+    show:
+      title: "About PrintLyrics"
+      heading: "About PrintLyrics"
+      description: "PrintLyrics is a free tool for making clean, readable lyric sheets and songbooks for rehearsals, classes, or singing at home."
+      bio_html: "I’m Patrick Perkins, a web developer and musician. I write at %{blog_link} and run PrintLyrics on my own, without sponsors."
+      blog: "Body Clock"
+      support: "If you’d like to help, a tip goes toward hosting costs."
+      share: "If you’d like to help, share PrintLyrics with someone who could use it."
   feedbacks:
     created: "Thanks — your note is saved, and I read every one."
     errors:
@@ -403,6 +412,7 @@ en:
       load_service: "Those lyrics didn't load just now. Try again, or paste them below."
 
   shared:
+    support_printlyrics: "Support PrintLyrics"
     site_header:
       skip: "Skip to content"
       navigation_label: "Main"
@@ -413,10 +423,11 @@ en:
       library: "Your library"
       sign_out: "Sign out"
     site_footer:
-      navigation_label: "Guides and feedback"
+      navigation_label: "Site resources"
       one_page: "One-page printing guide"
       songbook: "Songbook printing guide"
       feedback: "Send feedback"
+      about: "About"
       retention: "Share links remain available for 180 days after their last visit."
       version: "PrintLyrics version %{version}"
       version_display: "v%{version}"
