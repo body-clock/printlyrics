@@ -45,7 +45,19 @@ class SongQuery
   VARIANT_PREFIX = 3
   VARIANT_LIMIT = 1
 
-  # A token shorter than this is too weak to carry meaning on its own.
+  NUMBER_WORDS = %w[zero one two three four five six seven eight nine ten]
+    .each_with_index.to_h { |word, number| [ word, number.to_s ] }.freeze
+
+  # Correct spellings from public track and artist metadata. One more
+  # specific request can reach a song that a search on its other words
+  # alone buries beyond the source's twenty rows. No visitor data or IDs.
+  SPELLINGS = [
+    "alison", "anthem", "baby come back", "colors", "el paso", "grateful",
+    "hold 'em", "illit", "its", "krauss", "obsessed", "plastique",
+    "revivalists", "stookey", "texas", "together", "video phone"
+  ].index_by { |word| word.delete(" '-") }.freeze
+
+  # Except for digits, a token shorter than this carries little signal.
   MIN_SIGNIFICANT_LENGTH = 2
 
   # A query with this many meaningful words may be missing one the record does
@@ -114,7 +126,12 @@ class SongQuery
   end
 
   def accepts?(results)
-    return false if significant_tokens.empty?
+    # "Is This It" has no distinctive word, and "9 to 5" and "5 to 9"
+    # have the same numbers. Require the complete title in order.
+    return false if tokens.size < 2 && significant_tokens.empty?
+    if significant_tokens.all? { |word| word.match?(/\A\d\z/) }
+      return results.any? { |result| self.class.tokenize(result.title) == tokens }
+    end
 
     results.any? { |result| covered(result) >= required }
   end
@@ -142,6 +159,7 @@ class SongQuery
       .unicode_normalize(:nfkc)
       .gsub(URL, " ")
       .gsub(BRACKETED_NOISE, " ")
+      .gsub(/\b(\d)\s*[-–—]\s*(\d)\b/, '\1 to \2')
       .gsub(/[’‘`´]/, "'")
       .gsub(/[“”]/, " ")
       .downcase
@@ -156,6 +174,8 @@ class SongQuery
 
   def self.same_word?(left, right)
     return true if left == right
+    return true if NUMBER_WORDS[left] == right || NUMBER_WORDS[right] == left
+    return false if left.match?(/\A\d+\z/) || right.match?(/\A\d+\z/)
     return false if (left.length - right.length).abs > TYPO_DISTANCE
     return false if left.length < TYPO_LENGTH || right.length < TYPO_LENGTH
 
@@ -206,7 +226,9 @@ class SongQuery
   end
 
   def significant_tokens
-    @significant_tokens ||= tokens.reject { |token| stop_word?(token) || token.length < MIN_SIGNIFICANT_LENGTH }
+    @significant_tokens ||= tokens.reject do |token|
+      stop_word?(token) || (token.length < MIN_SIGNIFICANT_LENGTH && !token.match?(/\d/))
+    end
   end
 
   def build_attempts
@@ -217,6 +239,9 @@ class SongQuery
     leading_fields.each { |(title, artist)| append(ladder, :fields, { track_name: title, artist_name: artist }) }
 
     append(ladder, :keywords, { q: cleaned })
+    append(ladder, :keywords, { q: corrected_words.join(" ") }) if corrections.any?
+    numbered = tokens.map { |token| NUMBER_WORDS.fetch(token, token) }
+    append(ladder, :keywords, { q: numbered.join(" ") }) if numbered != tokens
     append(ladder, :keywords, { q: significant_tokens.join(" ") })
 
     (field_candidates - leading_fields).each do |(title, artist)|
@@ -225,19 +250,22 @@ class SongQuery
 
     append(ladder, :keywords, { q: significant_tokens.join }) if (2..3).cover?(significant_tokens.size)
 
-    # The one most distinctive word first: it is often the artist or the noun
-    # in the title, and the source answers a single word with a list that
-    # scoring can filter. Asking it before the pairs keeps it inside the
-    # attempt and time budget, where it is the only chance for queries whose
-    # other words are misspelled.
+    # On longer queries, a pair or a single word rarely identifies the
+    # recording. Try keeping the rest of the phrase before those broad asks.
+    if significant_tokens.size > DROP_LIMIT
+      [ -1, -2, 0, 1 ].each { |index| append(ladder, :keywords, { q: without(index).join(" ") }) }
+    end
+
+    # The longest word is often the only one spelled correctly. Keep it
+    # ahead of the pairs so it still fits within the request budget.
     longest_tokens(1).each { |token| append(ladder, :keywords, { q: token }) }
 
     significant_tokens.each_cons(2).first(BIGRAM_LIMIT).each do |pair|
       append(ladder, :keywords, { q: pair.join(" ") })
     end
 
-    if significant_tokens.size > 2
-      drop_indices.each do |index|
+    if (3..DROP_LIMIT).cover?(significant_tokens.size)
+      significant_tokens.each_index do |index|
         append(ladder, :keywords, { q: without(index).join(" ") })
       end
     end
@@ -299,13 +327,34 @@ class SongQuery
     significant_tokens.sort_by { |token| [ -self.class.fold(token).length, token ] }.first(limit)
   end
 
-  # A long query is usually the song plus a qualifier ("acoustic", "demo"), so
-  # the last word is dropped first, then the words that most often start the
-  # title or artist. A four-word query has a drop for every word.
-  def drop_indices
-    return (0...significant_tokens.size).to_a if significant_tokens.size <= DROP_LIMIT
+  def corrections
+    @corrections ||= tokens.uniq.each_with_object({}) do |token, replacements|
+      spelling = spelling_for(token)
+      replacements[token] = spelling if spelling != token
+    end
+  end
 
-    [ significant_tokens.size - 1, 0, 1, 2 ]
+  def corrected_words
+    @corrected_words ||= begin
+      corrected = tokens.map { |token| corrections.fetch(token, token) }
+      # Drop the separator without trimming the title a second time.
+      # "Wedding Song by ..." needs both title words.
+      separator = tokens.index("by")
+      corrected.delete_at(separator) if separator && field_parts && field_separator == "by"
+      corrected.flat_map(&:split)
+    end
+  end
+
+  def spelling_for(token)
+    word = self.class.fold(token)
+    return SPELLINGS[word] if SPELLINGS.key?(word)
+
+    # An isolated word has no context. Only restore an exact split there.
+    return token if tokens.one? || word.length < TYPO_LENGTH
+
+    SPELLINGS.find do |candidate, _|
+      self.class.same_word?(word, candidate) || (word.size == candidate.size + 1 && word.squeeze == candidate)
+    end&.last || token
   end
 
   def without(index)
@@ -331,20 +380,45 @@ class SongQuery
   # a record can come back carrying a query word from its album alone, and an
   # album is not the song the visitor asked for.
   def covered(result)
-    haystack = self.class.tokenize("#{result.title} #{result.artist}").map { |token| self.class.fold(token) }
     title_tokens = self.class.tokenize(result.title).map { |token| self.class.fold(token) }
+    artist_tokens = self.class.tokenize(result.artist).map { |token| self.class.fold(token) }
     return significant_tokens.size if compounds?(title_tokens)
+    return significant_tokens.size if matches_spelling?(title_tokens, artist_tokens)
 
+    haystack = title_tokens + artist_tokens
     matches = significant_tokens.map do |token|
       folded = self.class.fold(token)
       if haystack.any? { |candidate| self.class.same_word?(folded, candidate) }
         :word
+      elsif must_match?(token, haystack)
+        return 0
       elsif haystack.any? { |candidate| self.class.variant?(folded, candidate) }
         :variant
       end
     end
 
     matches.count(:word) + [ matches.count(:variant), VARIANT_LIMIT ].min
+  end
+
+  # Neither a different number nor just the start of a split word
+  # ("Video Games" for "Videophone") can use the missing-word allowance.
+  def must_match?(token, haystack)
+    return true if corrections[token]&.include?(" ")
+    return true if token.match?(/\A\d+\z/)
+
+    NUMBER_WORDS.key?(token) && haystack.any? { |word| word.match?(/\A\d+\z/) }
+  end
+
+  # A fused word cannot match the individual title tokens. Accept its
+  # correction only as a complete title, with the artist if supplied.
+  def matches_spelling?(title_tokens, artist_tokens)
+    return false if corrections.empty?
+
+    words = corrected_words.map { |word| self.class.fold(word) }
+    return true if words == title_tokens
+    return false if tokens.one?
+
+    words == title_tokens + artist_tokens || words == artist_tokens + title_tokens
   end
 
   # A title the source stores as one word and the visitor typed as two, which

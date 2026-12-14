@@ -135,7 +135,7 @@ class SongSearchTest < ActiveSupport::TestCase
     search = SongSearch.new(query: "three little witches")
     assert search.perform(client: client_recording(calls) { |_| [] }, clock: -> { 0.0 })
 
-    assert_equal 8, calls.size
+    assert_equal 9, calls.size
   end
 
   test "recovers a compound title from a joined attempt" do
@@ -297,6 +297,70 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ [ "battle belongs", "phil wickham" ] ], fields
     assert_equal [ result ], search.results
+  end
+
+  test "a phrase of common words must match the whole title in order" do
+    wanted = row(title: "Is This It", artist: "The Strokes")
+    wrong_order = row(title: "This Is It", artist: "Michael Jackson")
+    album_match = row(title: "Hard to Explain", artist: "The Strokes", album: "Is This It")
+
+    search = SongSearch.new(query: "Is this it?")
+    assert search.perform(client: client_recording([]) { [ wrong_order, album_match, wanted ] })
+
+    assert_equal [ wanted ], search.results
+  end
+
+  test "recovers spelling and spacing misses before single-word searches" do
+    [
+      [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
+      [ "Stick togetther", "stick together", "Stick Together", "John Mark Nelson" ],
+      [ "Elpaso city", "el paso city", "El Paso City", "Marty Robbins" ],
+      [ "Videophone", "video phone", "Video Phone", "Beyoncé" ],
+      [ "Babycomback Player", "baby come back player", "Baby Come Back", "Player" ],
+      [ "Lost and Found by Revivialists", "lost and found revivalists", "Lost and Found", "The Revivalists" ],
+      [ "Colours of the Wind", "colors of the wind", "Colors of the Wind", "Vanessa Williams" ],
+      [ "Itts a heartache", "its a heartache", "It's a Heartache", "Bonnie Tyler" ],
+      [ "Obssesed Olivia Rodrigo", "obsessed olivia rodrigo", "obsessed", "Olivia Rodrigo" ],
+      [ "Gratefull Heart", "grateful heart", "Grateful Heart", "ManifestMusic.Studio" ],
+      [ "Pop! Illlt", "pop illit", "Pop", "ILLIT" ],
+      [ "Wedding Song by Paul Stokey", "wedding song paul stookey", "The Wedding Song", "Paul Stookey" ],
+      [ "Texa Hold'em", "texas hold 'em", "Texas Hold 'Em", "Beyoncé" ],
+      [ "A Living Prayer Allison Kraus", "a living prayer alison krauss", "A Living Prayer", "Alison Krauss" ]
+    ].each do |query, request, title, artist|
+      wanted = row(title: title, artist: artist)
+      calls = []
+      client = client_recording(calls) { |words| words == request ? [ wanted ] : [] }
+      client.define_singleton_method(:search_by_fields) { |**| [] }
+
+      search = SongSearch.new(query: query)
+      assert search.perform(client: client)
+      assert_equal [ wanted ], search.results, query
+      assert_equal request, calls.second, query
+    end
+  end
+
+  test "retries a number word as a digit without accepting another number" do
+    wanted = row(title: "7 Years", artist: "Lukas Graham")
+    other = row(title: "8 Years", artist: "Lukas Graham")
+    calls = []
+    client = client_recording(calls) { |words| words == "7 lucas graham" ? [ other, wanted ] : [] }
+
+    search = SongSearch.new(query: "Seven Lucas Graham")
+    assert search.perform(client: client)
+
+    assert_equal [ wanted ], search.results
+    assert_equal [ "seven lucas graham", "7 lucas graham" ], calls
+  end
+
+  test "tries a full phrase minus one word while the budget still allows it" do
+    wanted = row(title: "Never Grow Up", artist: "Taylor Swift")
+    calls = []
+    client = client_recording(calls) { |words| words == "never grow up swift" ? [ wanted ] : [] }
+
+    search = SongSearch.new(query: "Never grow up Tayor Swift")
+    assert search.perform(client: client, clock: -> { calls.size.to_f })
+
+    assert_equal [ wanted ], search.results
   end
 
   private

@@ -38,6 +38,12 @@ again does not reach the source twice. A stale copy of every answered query and
 selection is kept for a week and served when LRCLIB is unavailable, so a
 repeated search still works during an outage.
 
+When the first search misses, `SongQuery` tries alternate spellings, word
+spacing and numbers before broader searches. Its small spelling list uses
+public title and artist metadata. Keep feedback notes and raw submissions
+out of that list. Every result is checked against the requested title and
+artist, and the search stays within ten queries and the existing time budget.
+
 A busy source is retried with jittered backoff inside the visitor's search
 budget: a 429, 500, 502, 503, or 504 answer and a transport failure get up to
 three attempts, honoring `Retry-After` when LRCLIB sends it. Once those

@@ -125,12 +125,40 @@ class SongQueryTest < ActiveSupport::TestCase
       .accepts?([ row(title: "Battle Belongs", artist: "Phil Wickham") ])
   end
 
-  test "does not accept a record when the query has no significant words" do
+  test "does not accept a single common word or letter" do
     result = row(title: "The Kiss", artist: "Judee Sill")
 
     assert_not SongQuery.new("the").accepts?([ result ])
     assert_not SongQuery.new("a").accepts?([ result ])
     assert_not SongQuery.new("T").accepts?([ result ])
+    assert_not SongQuery.new("a").accepts?([ row(title: "A") ])
+  end
+
+  test "a number range preserves the order of the title" do
+    query = SongQuery.new("9-5")
+
+    assert query.accepts?([ row(title: "9 to 5", artist: "Dolly Parton") ])
+    assert_not query.accepts?([ row(title: "5 to 9", artist: "Dolly Parton") ])
+  end
+
+  test "a digit cannot be the missing word in a longer title" do
+    query = SongQuery.new("No. 1 Party Antheam")
+
+    assert query.accepts?([ row(title: "No. 1 Party Anthem") ])
+    assert_not query.accepts?([ row(title: "No. 2 Party Anthem") ])
+    assert_not SongQuery.new("Seven Years Lukas Graham").accepts?([ row(title: "8 Years", artist: "Lukas Graham") ])
+    assert_not SongQuery.new("1999").accepts?([ row(title: "1998") ])
+  end
+
+  test "a spacing correction must still match the requested performer" do
+    query = SongQuery.new("Babycomback Player")
+
+    assert_not query.accepts?([ row(title: "Baby Come Back", artist: "Another Band") ])
+    assert_not query.accepts?([ row(title: "Baby", artist: "Player") ])
+  end
+
+  test "a split title cannot rely on just the first word" do
+    assert_not SongQuery.new("Videophone").accepts?([ row(title: "Video Games") ])
   end
 
   test "asks a compound title the visitor split into two words" do
