@@ -1,6 +1,6 @@
 require "test_helper"
 
-class LyricPageCreationTest < ActiveSupport::TestCase
+class LyricPageCreationTestCase < ActiveSupport::TestCase
   self.use_transactional_tests = false
 
   setup do
@@ -13,6 +13,33 @@ class LyricPageCreationTest < ActiveSupport::TestCase
     Song.delete_all
   end
 
+  private
+
+  def build_operation(lyrics: "A printable line")
+    result = LrcLibResult.new(
+      id: 42,
+      title: "The Kiss",
+      artist: "Judee Sill",
+      album: "Heart Food",
+      duration: 214,
+      plain_lyrics: lyrics,
+      synced_lyrics: nil,
+      instrumental: false
+    )
+
+    LyricPageCreation.new(
+      attributes: {
+        title: "Edited title",
+        artist: "Edited artist",
+        lyrics: lyrics,
+        source_url: result.source_url
+      },
+      catalog_token: SongCatalogToken.issue(result)
+    )
+  end
+end
+
+class LyricPageCreationTest < LyricPageCreationTestCase
   test "valid token atomically creates lyric and records private demand" do
     operation = build_operation
 
@@ -78,7 +105,9 @@ class LyricPageCreationTest < ActiveSupport::TestCase
     assert_equal 2, Lyric.count
     assert_equal 2, Song.first.print_page_count
   end
+end
 
+class InvalidLyricPageCreationTest < LyricPageCreationTestCase
   test "invalid token safely degrades to manual creation" do
     operation = LyricPageCreation.new(
       attributes: {
@@ -103,30 +132,5 @@ class LyricPageCreationTest < ActiveSupport::TestCase
       refute operation.save
     end
     assert_includes operation.lyric.errors[:lyrics], "can't be blank"
-  end
-
-  private
-
-  def build_operation(lyrics: "A printable line")
-    result = LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
-      duration: 214,
-      plain_lyrics: lyrics,
-      synced_lyrics: nil,
-      instrumental: false
-    )
-
-    LyricPageCreation.new(
-      attributes: {
-        title: "Edited title",
-        artist: "Edited artist",
-        lyrics: lyrics,
-        source_url: result.source_url
-      },
-      catalog_token: SongCatalogToken.issue(result)
-    )
   end
 end

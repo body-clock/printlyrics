@@ -38,11 +38,16 @@ again does not reach the source twice. A stale copy of every answered query and
 selection is kept for a week and served when LRCLIB is unavailable, so a
 repeated search still works during an outage.
 
-When the first search misses, `SongQuery` tries alternate spellings, word
-spacing and numbers before broader searches. Its small spelling list uses
-public title and artist metadata. Keep feedback notes and raw submissions
-out of that list. Every result is checked against the requested title and
-artist, and the search stays within ten queries and the existing time budget.
+When the first search misses, `SongQuery` tries alternate spellings, spacing
+and numbers before broader searches. Each process builds a spelling index
+on demand from the 5,000 newest verified `Song` records and refreshes it
+after ten minutes. Only LRCLIB titles and artists enter the index. Pasted
+lyrics, edits and feedback stay out of it.
+
+A typo needs another matching term from the same song. A joined title can
+match an exact split on its own. With no verified songs, the other searches
+still work. LRCLIB supplies every result, and the same ten-query limit and
+time budget apply.
 
 A busy source is retried with jittered backoff inside the visitor's search
 budget: a 429, 500, 502, 503, or 504 answer and a transport failure get up to

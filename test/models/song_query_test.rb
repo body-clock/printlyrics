@@ -1,6 +1,23 @@
 require "test_helper"
 
-class SongQueryTest < ActiveSupport::TestCase
+class SongQueryTestCase < ActiveSupport::TestCase
+  private
+
+  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
+    LrcLibResult.new(
+      id: id,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: 214.0,
+      plain_lyrics: "A printable line",
+      synced_lyrics: nil,
+      instrumental: false
+    )
+  end
+end
+
+class SongQueryTest < SongQueryTestCase
   test "strips the wrapping a visitor adds around a title" do
     assert_equal "jamaica farewell", SongQuery.new("LYRICS JAMAICA FAREWELL").cleaned
     assert_equal "battle belongs", SongQuery.new("Battle Belongs (Official Lyric Video)").cleaned
@@ -73,7 +90,9 @@ class SongQueryTest < ActiveSupport::TestCase
     assert_equal [ [ :keywords, "pasantosa" ] ],
       SongQuery.new("Pasantosa").attempts.map { |attempt| [ attempt.kind, attempt.params[:q] ] }
   end
+end
 
+class SongQueryMatchingTest < SongQueryTestCase
   test "accepts the record the visitor meant despite a typo" do
     query = SongQuery.new("rikki dont loose thtat number")
 
@@ -160,7 +179,9 @@ class SongQueryTest < ActiveSupport::TestCase
   test "a split title cannot rely on just the first word" do
     assert_not SongQuery.new("Videophone").accepts?([ row(title: "Video Games") ])
   end
+end
 
+class SongQueryFallbackTest < SongQueryTestCase
   test "asks a compound title the visitor split into two words" do
     query = SongQuery.new("Margarita Ville")
 
@@ -206,7 +227,9 @@ class SongQueryTest < ActiveSupport::TestCase
 
     assert_equal SongQuery::ATTEMPT_LIMIT, query.attempts.size
   end
+end
 
+class SongQueryRankingTest < SongQueryTestCase
   test "ranks the closest record first" do
     exact = row(id: 1, title: "Battle Belongs", artist: "Phil Wickham")
     partial = row(id: 2, title: "Belongs", artist: "Nobody")
@@ -226,20 +249,5 @@ class SongQueryTest < ActiveSupport::TestCase
     wanted = row(id: 2, title: "Battle Belongs", artist: "Phil Wickham")
 
     assert_equal [ wanted, other ], SongQuery.new("Battle Belongs Phil Wickham").rank([ other, wanted ])
-  end
-
-  private
-
-  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
-    LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
-      duration: 214.0,
-      plain_lyrics: "A printable line",
-      synced_lyrics: nil,
-      instrumental: false
-    )
   end
 end

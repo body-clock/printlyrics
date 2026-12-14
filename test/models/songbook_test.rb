@@ -1,8 +1,10 @@
 require "test_helper"
 
-class SongbookTest < ActiveSupport::TestCase
+class SongbookTestCase < ActiveSupport::TestCase
   include ActiveSupport::Testing::TimeHelpers
+end
 
+class SongbookTest < SongbookTestCase
   test "generates a stable URL-safe token before validation" do
     songbook = Songbook.new
 
@@ -90,7 +92,9 @@ class SongbookTest < ActiveSupport::TestCase
     end
     assert_equal Songbook::MAX_SONGS, songbook.entries.count
   end
+end
 
+class SongbookRetentionTest < SongbookTestCase
   test "new songbooks expire after 180 days" do
     travel_to Time.zone.local(2026, 7, 27, 12) do
       songbook = Songbook.create!

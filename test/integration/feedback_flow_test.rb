@@ -1,6 +1,6 @@
 require "test_helper"
 
-class FeedbackFlowTest < ActionDispatch::IntegrationTest
+class FeedbackFlowTestCase < ActionDispatch::IntegrationTest
   # Stands in for TurnstileClient: it records the token it was handed and
   # returns the outcome the test chose.
   class FakeTurnstileClient
@@ -40,6 +40,35 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
+  private
+
+  def verify_with(outcome)
+    client = FakeTurnstileClient.new(outcome)
+    with_turnstile_client(client) { yield }
+    client
+  end
+
+  def report_with(outcome = :ok)
+    client = FakeUmamiClient.new(outcome)
+    with_umami_client(client) { yield }
+    client
+  end
+
+  # The real client over a stubbed transport, so a test can read the payload
+  # this application would put on the wire without reaching Umami.
+  def recording_umami_client(sent)
+    stubs = Faraday::Adapter::Test::Stubs.new
+    stubs.post("#{Rails.configuration.x.umami_origin}#{UmamiClient::SEND_PATH}") do |env|
+      sent << { body: JSON.parse(env.body), headers: env.request_headers }
+      [ 200, { "Content-Type" => "application/json" }, "{}" ]
+    end
+    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
+
+    UmamiClient.new(connection: connection, website_id: "ea5c0e32-fcc8-4081-814e-085e7dfefa20")
+  end
+end
+
+class FeedbackFlowTest < FeedbackFlowTestCase
   test "the page asks for the work, not for a rating" do
     get feedback_path
 
@@ -105,7 +134,9 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
       assert_select "script[src='https://challenges.cloudflare.com/turnstile/v0/api.js']"
     end
   end
+end
 
+class FeedbackSubmissionTest < FeedbackFlowTestCase
   test "a verified submission is stored and the visitor is thanked" do
     client = verify_with(true) do
       post feedback_path, params: {
@@ -189,7 +220,9 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
 
     assert_equal "singer@example.com", Feedback.recent.first.contact_email
   end
+end
 
+class FeedbackReportingTest < FeedbackFlowTestCase
   test "a stored submission is reported to Umami with the visitor's own words" do
     sent = []
     with_umami_client(recording_umami_client(sent)) do
@@ -250,7 +283,9 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
     assert_not_includes sent.first[:body]["payload"]["data"].keys, "contact_email"
     assert_not_includes JSON.generate(sent.first[:body]), "singer@example.com"
   end
+end
 
+class SheetFeedbackTest < FeedbackFlowTestCase
   test "the sheet a visit just generated asks about the print it made" do
     generate_sheet
 
@@ -309,7 +344,9 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
 
     assert_nil Feedback.recent.first.reason
   end
+end
 
+class FeedbackReportingFailureTest < FeedbackFlowTestCase
   test "a rejected challenge reports nothing" do
     reported = report_with do
       verify_with(false) do
@@ -363,7 +400,9 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to print_lyrics_on_one_page_url
   end
+end
 
+class SearchFeedbackTest < FeedbackFlowTestCase
   test "an empty search offers the miss prompt with the query already in it" do
     client = Object.new
     client.define_singleton_method(:search) { |_, **| [] }
@@ -431,32 +470,5 @@ class FeedbackFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :service_unavailable
     assert_select ".search-miss", count: 0
-  end
-
-  private
-
-  def verify_with(outcome)
-    client = FakeTurnstileClient.new(outcome)
-    with_turnstile_client(client) { yield }
-    client
-  end
-
-  def report_with(outcome = :ok)
-    client = FakeUmamiClient.new(outcome)
-    with_umami_client(client) { yield }
-    client
-  end
-
-  # The real client over a stubbed transport, so a test can read the payload
-  # this application would put on the wire without reaching Umami.
-  def recording_umami_client(sent)
-    stubs = Faraday::Adapter::Test::Stubs.new
-    stubs.post("#{Rails.configuration.x.umami_origin}#{UmamiClient::SEND_PATH}") do |env|
-      sent << { body: JSON.parse(env.body), headers: env.request_headers }
-      [ 200, { "Content-Type" => "application/json" }, "{}" ]
-    end
-    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
-
-    UmamiClient.new(connection: connection, website_id: "ea5c0e32-fcc8-4081-814e-085e7dfefa20")
   end
 end

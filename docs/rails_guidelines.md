@@ -2,6 +2,9 @@
 
 ## Models and domain objects
 
+- RuboCop limits each class to 100 lines of code, excluding blank lines and
+  comments. The limit also applies to tests. Group related cases by behavior
+  and share setup where needed.
 - Prefer cohesive objects named for product concepts, with meaningful methods,
   over generic `*Service`, `*Manager`, or `*Handler` classes. Keep persistence
   and domain invariants in Active Record models; use plain Ruby objects for

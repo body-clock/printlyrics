@@ -1,6 +1,28 @@
 require "test_helper"
 
-class LyricsFlowTest < ActionDispatch::IntegrationTest
+class LyricsFlowTestCase < ActionDispatch::IntegrationTest
+  private
+
+  # Honeybadger is disabled in the test environment, so the choice between an
+  # Insights event and a fault is only observable if both calls are captured.
+  def with_honeybadger_stubbed
+    events = []
+    faults = []
+    originals = { event: Honeybadger.method(:event), notify: Honeybadger.method(:notify) }
+    Honeybadger.define_singleton_method(:event) { |name, payload = {}| events << [ name, payload ] }
+    Honeybadger.define_singleton_method(:notify) { |error, context: {}| faults << [ error, context ] }
+
+    yield events, faults
+  ensure
+    originals.each { |name, method| Honeybadger.define_singleton_method(name, method) }
+  end
+
+  def app_version
+    Rails.root.join("version.txt").read.strip
+  end
+end
+
+class LyricsFlowTest < LyricsFlowTestCase
   test "landing page presents search and manual entry with SEO metadata" do
     get root_path
 
@@ -99,7 +121,9 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_select "[role='alert']", /Please paste your lyrics/
     assert_select "input[name='lyric[source_url]']", count: 0
   end
+end
 
+class LyricEntryTest < LyricsFlowTestCase
   test "search returns selectable results without persisting lyrics" do
     result = LrcLibResult.new(
       id: 42,
@@ -194,7 +218,9 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[type='hidden'][name='lyric[source_url]']", count: 0
     assert_select "input[type='hidden'][name='catalog_token']", count: 1
   end
+end
 
+class SourcedLyricCreationTest < LyricsFlowTestCase
   test "generating selected lyrics promotes the verified song" do
     result = LrcLibResult.new(
       id: 42,
@@ -276,7 +302,9 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to lyric_path(Lyric.last)
     assert_equal "https://lrclib.net/api/get/42", Lyric.last.source_url
   end
+end
 
+class LyricLookupFailureTest < LyricsFlowTestCase
   test "selecting a removed song shows not-available message" do
     client = Object.new
     client.define_singleton_method(:find) { |_| raise LrcLibClient::NotFoundError }
@@ -362,7 +390,9 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_select "#song-search-results [role='status']", /1 match/
     assert_equal 2, calls
   end
+end
 
+class LyricSourceReportingTest < LyricsFlowTestCase
   test "an expected source outage reaches Insights instead of opening a fault" do
     client = Object.new
     client.define_singleton_method(:search) do |_, **|
@@ -427,7 +457,9 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='query'][aria-controls='song-search-results']"
     assert_select "form[action='#{select_lyrics_path}']", count: 0
   end
+end
 
+class SharedLyricPageTest < LyricsFlowTestCase
   test "shareable page renders stanzas controls and structured metadata" do
     lyric = Lyric.create!(
       title: "Downtown Lights",
@@ -521,25 +553,5 @@ class LyricsFlowTest < ActionDispatch::IntegrationTest
     assert_equal "application/xml", response.media_type
     assert_not_includes response.body, lyric_url(lyric)
     assert_includes response.body, root_url
-  end
-
-  private
-
-  # Honeybadger is disabled in the test environment, so the choice between an
-  # Insights event and a fault is only observable if both calls are captured.
-  def with_honeybadger_stubbed
-    events = []
-    faults = []
-    originals = { event: Honeybadger.method(:event), notify: Honeybadger.method(:notify) }
-    Honeybadger.define_singleton_method(:event) { |name, payload = {}| events << [ name, payload ] }
-    Honeybadger.define_singleton_method(:notify) { |error, context: {}| faults << [ error, context ] }
-
-    yield events, faults
-  ensure
-    originals.each { |name, method| Honeybadger.define_singleton_method(name, method) }
-  end
-
-  def app_version
-    Rails.root.join("version.txt").read.strip
   end
 end

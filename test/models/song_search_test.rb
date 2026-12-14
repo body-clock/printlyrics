@@ -1,6 +1,32 @@
 require "test_helper"
 
-class SongSearchTest < ActiveSupport::TestCase
+class SongSearchTestCase < ActiveSupport::TestCase
+  private
+
+  def client_recording(calls, &responder)
+    Object.new.tap do |client|
+      client.define_singleton_method(:search) do |query, **|
+        calls << query
+        responder.call(query)
+      end
+    end
+  end
+
+  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
+    LrcLibResult.new(
+      id: id,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: 214.0,
+      plain_lyrics: "A printable line",
+      synced_lyrics: nil,
+      instrumental: false
+    )
+  end
+end
+
+class SongSearchTest < SongSearchTestCase
   test "blank query uses the localized validation message" do
     search = SongSearch.new(query: "")
 
@@ -83,7 +109,9 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ wanted ], search.results
   end
+end
 
+class SongSearchBudgetTest < SongSearchTestCase
   test "stops climbing the ladder once the budget is spent" do
     calls = []
     ticks = [ 0.0, SongSearch::DEADLINE_SECONDS ]
@@ -137,7 +165,9 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal 9, calls.size
   end
+end
 
+class SongSearchFallbackTest < SongSearchTestCase
   test "recovers a compound title from a joined attempt" do
     wanted = row(title: "Margaritaville", artist: "Jimmy Buffett")
     calls = []
@@ -170,7 +200,9 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ wanted ], search.results
   end
+end
 
+class SongSearchOutageTest < SongSearchTestCase
   test "a failed attempt with no match stays an outage" do
     responder = lambda do |query|
       raise LrcLibClient::ServiceError if query == "ashley mcbride"
@@ -258,7 +290,9 @@ class SongSearchTest < ActiveSupport::TestCase
     assert_equal [ wanted ], search.results
     assert_includes calls, "ashley kitchen light"
   end
+end
 
+class SongSearchRelevanceTest < SongSearchTestCase
   test "an attempt that matches a different song stays a miss" do
     decoy = row(title: "Three Little Birds", artist: "Bob Marley")
     calls = []
@@ -309,9 +343,11 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ wanted ], search.results
   end
+end
 
+class SongSearchSpellingTest < SongSearchTestCase
   test "recovers spelling and spacing misses before single-word searches" do
-    [
+    examples = [
       [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
       [ "Stick togetther", "stick together", "Stick Together", "John Mark Nelson" ],
       [ "Elpaso city", "el paso city", "El Paso City", "Marty Robbins" ],
@@ -326,7 +362,12 @@ class SongSearchTest < ActiveSupport::TestCase
       [ "Wedding Song by Paul Stokey", "wedding song paul stookey", "The Wedding Song", "Paul Stookey" ],
       [ "Texa Hold'em", "texas hold 'em", "Texas Hold 'Em", "Beyoncé" ],
       [ "A Living Prayer Allison Kraus", "a living prayer alison krauss", "A Living Prayer", "Alison Krauss" ]
-    ].each do |query, request, title, artist|
+    ]
+    examples.each_with_index do |(_, _, title, artist), index|
+      Song.create!(source_id: index + 1, title: title, artist: artist, last_verified_at: Time.current)
+    end
+
+    examples.each do |query, request, title, artist|
       wanted = row(title: title, artist: artist)
       calls = []
       client = client_recording(calls) { |words| words == request ? [ wanted ] : [] }
@@ -361,29 +402,5 @@ class SongSearchTest < ActiveSupport::TestCase
     assert search.perform(client: client, clock: -> { calls.size.to_f })
 
     assert_equal [ wanted ], search.results
-  end
-
-  private
-
-  def client_recording(calls, &responder)
-    Object.new.tap do |client|
-      client.define_singleton_method(:search) do |query, **|
-        calls << query
-        responder.call(query)
-      end
-    end
-  end
-
-  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
-    LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
-      duration: 214.0,
-      plain_lyrics: "A printable line",
-      synced_lyrics: nil,
-      instrumental: false
-    )
   end
 end

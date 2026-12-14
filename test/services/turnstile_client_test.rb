@@ -1,8 +1,33 @@
 require "test_helper"
 
-class TurnstileClientTest < ActiveSupport::TestCase
+class TurnstileClientTestCase < ActiveSupport::TestCase
   DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX"
 
+  private
+
+  def client_with(site_key: "site-key", secret_key: "secret-key", hostnames: "printlyrics.app")
+    stubs = Faraday::Adapter::Test::Stubs.new
+    yield stubs if block_given?
+    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
+
+    TurnstileClient.new(
+      connection: connection,
+      site_key: site_key,
+      secret_key: secret_key,
+      hostnames: hostnames
+    )
+  end
+
+  def success_body(action: TurnstileClient::ACTION, hostname: "printlyrics.app")
+    { success: true, action: action, hostname: hostname }.to_json
+  end
+
+  def json_headers
+    { "Content-Type" => "application/json" }
+  end
+end
+
+class TurnstileClientTest < TurnstileClientTestCase
   test "accepts a token Cloudflare confirms for this action and hostname" do
     sent = nil
     client = client_with do |stubs|
@@ -80,7 +105,9 @@ class TurnstileClientTest < ActiveSupport::TestCase
 
     assert_not client.verify("x" * (TurnstileClient::TOKEN_MAX_LENGTH + 1))
   end
+end
 
+class TurnstileClientFailureTest < TurnstileClientTestCase
   test "raises when neither key is configured" do
     client = client_with(site_key: "", secret_key: "")
 
@@ -132,28 +159,5 @@ class TurnstileClientTest < ActiveSupport::TestCase
     end
 
     assert_raises(TurnstileClient::ServiceError) { client.verify(DUMMY_TOKEN) }
-  end
-
-  private
-
-  def client_with(site_key: "site-key", secret_key: "secret-key", hostnames: "printlyrics.app")
-    stubs = Faraday::Adapter::Test::Stubs.new
-    yield stubs if block_given?
-    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
-
-    TurnstileClient.new(
-      connection: connection,
-      site_key: site_key,
-      secret_key: secret_key,
-      hostnames: hostnames
-    )
-  end
-
-  def success_body(action: TurnstileClient::ACTION, hostname: "printlyrics.app")
-    { success: true, action: action, hostname: hostname }.to_json
-  end
-
-  def json_headers
-    { "Content-Type" => "application/json" }
   end
 end

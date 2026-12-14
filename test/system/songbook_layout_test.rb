@@ -1,6 +1,43 @@
 require "application_system_test_case"
 
-class SongbookLayoutTest < ApplicationSystemTestCase
+class SongbookLayoutTestCase < ApplicationSystemTestCase
+  private
+
+  def songbook_with_two_songs
+    first = Lyric.create!(lyrics: "First song line", title: "First Song")
+    second = Lyric.create!(lyrics: "Second song line", title: "Second Song")
+
+    [ first, second, Songbook.start_with(first, second) ]
+  end
+
+  # The server renders the sources; the preview controller replaces them with
+  # measured sheets. Waiting for the unpaginated source to leave means the
+  # controls are connected before the test starts clicking them.
+  def wait_for_preview_render
+    assert_no_selector "[data-preview-page].is-unpaginated"
+  end
+
+  def scroll_to_song(lyric)
+    page.execute_script(<<~JS)
+      document.querySelector(".paper[data-preview-song-token='#{lyric.token}']")
+        .scrollIntoView({ block: "center" })
+    JS
+  end
+
+  def wait_for_entry_layout(lyric, size:, columns:)
+    deadline = Time.now + Capybara.default_max_wait_time
+
+    loop do
+      entry = SongbookEntry.find_by(lyric: lyric)
+      break if entry&.size == size && entry&.columns == columns
+
+      flunk "layout for #{lyric.title} was never saved" if Time.now > deadline
+      sleep 0.05
+    end
+  end
+end
+
+class SongbookLayoutTest < SongbookLayoutTestCase
   test "each song keeps its own size and columns" do
     first, second, songbook = songbook_with_two_songs
 
@@ -90,7 +127,9 @@ class SongbookLayoutTest < ApplicationSystemTestCase
       assert_selector "[data-preview-layout='columns'] [data-preview-value='2'][aria-pressed='true']"
     end
   end
+end
 
+class SongbookBulkLayoutTest < SongbookLayoutTestCase
   test "the binder card jumps to its song" do
     _first, second, songbook = songbook_with_two_songs
 
@@ -149,41 +188,6 @@ class SongbookLayoutTest < ApplicationSystemTestCase
     within("#songbook-format") do
       assert_selector "[data-preview-layout='size'] [data-preview-value='s'][aria-pressed='true']"
       assert_selector "[data-preview-layout='columns'] [data-preview-value='2'][aria-pressed='true']"
-    end
-  end
-
-  private
-
-  def songbook_with_two_songs
-    first = Lyric.create!(lyrics: "First song line", title: "First Song")
-    second = Lyric.create!(lyrics: "Second song line", title: "Second Song")
-
-    [ first, second, Songbook.start_with(first, second) ]
-  end
-
-  # The server renders the sources; the preview controller replaces them with
-  # measured sheets. Waiting for the unpaginated source to leave means the
-  # controls are connected before the test starts clicking them.
-  def wait_for_preview_render
-    assert_no_selector "[data-preview-page].is-unpaginated"
-  end
-
-  def scroll_to_song(lyric)
-    page.execute_script(<<~JS)
-      document.querySelector(".paper[data-preview-song-token='#{lyric.token}']")
-        .scrollIntoView({ block: "center" })
-    JS
-  end
-
-  def wait_for_entry_layout(lyric, size:, columns:)
-    deadline = Time.now + Capybara.default_max_wait_time
-
-    loop do
-      entry = SongbookEntry.find_by(lyric: lyric)
-      break if entry&.size == size && entry&.columns == columns
-
-      flunk "layout for #{lyric.title} was never saved" if Time.now > deadline
-      sleep 0.05
     end
   end
 end

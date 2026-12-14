@@ -1,10 +1,33 @@
 require "test_helper"
 
-class UmamiClientTest < ActiveSupport::TestCase
+class UmamiClientTestCase < ActiveSupport::TestCase
   ORIGIN = "https://analytics.example.com"
   SITE_ID = "ea5c0e32-fcc8-4081-814e-085e7dfefa20"
   SEND_URL = "#{ORIGIN}#{UmamiClient::SEND_PATH}"
 
+  private
+
+  def client_with(website_id: SITE_ID, origin: ORIGIN)
+    stubs = Faraday::Adapter::Test::Stubs.new
+    yield stubs if block_given?
+    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
+
+    UmamiClient.new(connection: connection, origin: origin, website_id: website_id)
+  end
+
+  # A connection that raises if anything is ever sent through it.
+  def unreachable_connection
+    Faraday.new do |faraday|
+      faraday.adapter(:test, Faraday::Adapter::Test::Stubs.new)
+    end
+  end
+
+  def json_headers
+    { "Content-Type" => "application/json" }
+  end
+end
+
+class UmamiClientTest < UmamiClientTestCase
   test "reports a submission to the configured website as an event on its surface's page" do
     sent = nil
     headers = nil
@@ -96,7 +119,9 @@ class UmamiClientTest < ActiveSupport::TestCase
 
     assert_empty missing, "a new surface would be reported as the feedback page without a path here"
   end
+end
 
+class UmamiClientAvailabilityTest < UmamiClientTestCase
   test "raises when the service answers with an error status" do
     client = client_with do |stubs|
       stubs.post(SEND_URL) { [ 503, json_headers, "" ] }
@@ -134,26 +159,5 @@ class UmamiClientTest < ActiveSupport::TestCase
 
   test "is configured by a real website id" do
     assert UmamiClient.new(website_id: SITE_ID).configured?
-  end
-
-  private
-
-  def client_with(website_id: SITE_ID, origin: ORIGIN)
-    stubs = Faraday::Adapter::Test::Stubs.new
-    yield stubs if block_given?
-    connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
-
-    UmamiClient.new(connection: connection, origin: origin, website_id: website_id)
-  end
-
-  # A connection that raises if anything is ever sent through it.
-  def unreachable_connection
-    Faraday.new do |faraday|
-      faraday.adapter(:test, Faraday::Adapter::Test::Stubs.new)
-    end
-  end
-
-  def json_headers
-    { "Content-Type" => "application/json" }
   end
 end

@@ -135,6 +135,7 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     setup do
+      SongQuery::Vocabulary::CACHE.clear
       Rails.configuration.x.google_client_id = nil
       Rails.configuration.x.google_client_secret = nil
       OmniAuth.config.allowed_request_methods = []

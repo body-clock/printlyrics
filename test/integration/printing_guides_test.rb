@@ -95,7 +95,9 @@ class PrintingGuidesTest < ActionDispatch::IntegrationTest
     assert_equal structured_data.fetch("step").first.fetch("name"),
       "Make the first song's sheet"
   end
+end
 
+class PrintingGuideNavigationTest < ActionDispatch::IntegrationTest
   test "crawlable pages link to each other with descriptive anchors" do
     get root_path
 
