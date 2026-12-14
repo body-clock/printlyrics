@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.0](https://github.com/body-clock/printlyrics/compare/v1.23.0...v1.24.0) (2026-12-14)
+
+
+### Features
+
+* **search:** recover more spelling and spacing misses ([#176](https://github.com/body-clock/printlyrics/issues/176)) ([12bc254](https://github.com/body-clock/printlyrics/commit/12bc254de0fb1f6f97f1ace0fcaa8243e07a33f5))
+
 ## [1.23.0](https://github.com/body-clock/printlyrics/compare/v1.22.0...v1.23.0) (2026-12-02)
 
 
