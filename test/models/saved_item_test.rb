@@ -1,6 +1,18 @@
 require "test_helper"
 
-class SavedItemTest < ActiveSupport::TestCase
+class SavedItemTestCase < ActiveSupport::TestCase
+  private
+
+  def create_user(email_address: "keeper@example.test")
+    User.create!(
+      email_address: email_address,
+      password: "long-password",
+      password_confirmation: "long-password"
+    )
+  end
+end
+
+class SavedItemTest < SavedItemTestCase
   test "saving a lyric keeps it and its page out of the retention clock" do
     user = create_user
     lyric = Lyric.create!(lyrics: "A line", expires_at: 1.day.from_now)
@@ -51,7 +63,9 @@ class SavedItemTest < ActiveSupport::TestCase
       SavedItem.add(user: create_user, item: Feedback.new)
     end
   end
+end
 
+class SavedItemRemovalTest < SavedItemTestCase
   test "removing a lyric puts it back on the 180-day clock" do
     user = create_user
     lyric = Lyric.create!(lyrics: "A line")
@@ -125,15 +139,5 @@ class SavedItemTest < ActiveSupport::TestCase
     assert_in_delta Retained::RETENTION_PERIOD.from_now, songbook.reload.expires_at, 1.minute
     assert_in_delta Retained::RETENTION_PERIOD.from_now, first.reload.expires_at, 1.minute
     assert_in_delta Retained::RETENTION_PERIOD.from_now, second.reload.expires_at, 1.minute
-  end
-
-  private
-
-  def create_user(email_address: "keeper@example.test")
-    User.create!(
-      email_address: email_address,
-      password: "long-password",
-      password_confirmation: "long-password"
-    )
   end
 end

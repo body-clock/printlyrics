@@ -1,6 +1,23 @@
 require "test_helper"
 
-class SongQueryTest < ActiveSupport::TestCase
+class SongQueryTestCase < ActiveSupport::TestCase
+  private
+
+  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
+    LrcLibResult.new(
+      id: id,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: 214.0,
+      plain_lyrics: "A printable line",
+      synced_lyrics: nil,
+      instrumental: false
+    )
+  end
+end
+
+class SongQueryTest < SongQueryTestCase
   test "strips the wrapping a visitor adds around a title" do
     assert_equal "jamaica farewell", SongQuery.new("LYRICS JAMAICA FAREWELL").cleaned
     assert_equal "battle belongs", SongQuery.new("Battle Belongs (Official Lyric Video)").cleaned
@@ -73,7 +90,9 @@ class SongQueryTest < ActiveSupport::TestCase
     assert_equal [ [ :keywords, "pasantosa" ] ],
       SongQuery.new("Pasantosa").attempts.map { |attempt| [ attempt.kind, attempt.params[:q] ] }
   end
+end
 
+class SongQueryMatchingTest < SongQueryTestCase
   test "accepts the record the visitor meant despite a typo" do
     query = SongQuery.new("rikki dont loose thtat number")
 
@@ -125,14 +144,44 @@ class SongQueryTest < ActiveSupport::TestCase
       .accepts?([ row(title: "Battle Belongs", artist: "Phil Wickham") ])
   end
 
-  test "does not accept a record when the query has no significant words" do
+  test "does not accept a single common word or letter" do
     result = row(title: "The Kiss", artist: "Judee Sill")
 
     assert_not SongQuery.new("the").accepts?([ result ])
     assert_not SongQuery.new("a").accepts?([ result ])
     assert_not SongQuery.new("T").accepts?([ result ])
+    assert_not SongQuery.new("a").accepts?([ row(title: "A") ])
   end
 
+  test "a number range preserves the order of the title" do
+    query = SongQuery.new("9-5")
+
+    assert query.accepts?([ row(title: "9 to 5", artist: "Dolly Parton") ])
+    assert_not query.accepts?([ row(title: "5 to 9", artist: "Dolly Parton") ])
+  end
+
+  test "a digit cannot be the missing word in a longer title" do
+    query = SongQuery.new("No. 1 Party Antheam")
+
+    assert query.accepts?([ row(title: "No. 1 Party Anthem") ])
+    assert_not query.accepts?([ row(title: "No. 2 Party Anthem") ])
+    assert_not SongQuery.new("Seven Years Lukas Graham").accepts?([ row(title: "8 Years", artist: "Lukas Graham") ])
+    assert_not SongQuery.new("1999").accepts?([ row(title: "1998") ])
+  end
+
+  test "a spacing correction must still match the requested performer" do
+    query = SongQuery.new("Babycomback Player")
+
+    assert_not query.accepts?([ row(title: "Baby Come Back", artist: "Another Band") ])
+    assert_not query.accepts?([ row(title: "Baby", artist: "Player") ])
+  end
+
+  test "a split title cannot rely on just the first word" do
+    assert_not SongQuery.new("Videophone").accepts?([ row(title: "Video Games") ])
+  end
+end
+
+class SongQueryFallbackTest < SongQueryTestCase
   test "asks a compound title the visitor split into two words" do
     query = SongQuery.new("Margarita Ville")
 
@@ -178,7 +227,9 @@ class SongQueryTest < ActiveSupport::TestCase
 
     assert_equal SongQuery::ATTEMPT_LIMIT, query.attempts.size
   end
+end
 
+class SongQueryRankingTest < SongQueryTestCase
   test "ranks the closest record first" do
     exact = row(id: 1, title: "Battle Belongs", artist: "Phil Wickham")
     partial = row(id: 2, title: "Belongs", artist: "Nobody")
@@ -198,20 +249,5 @@ class SongQueryTest < ActiveSupport::TestCase
     wanted = row(id: 2, title: "Battle Belongs", artist: "Phil Wickham")
 
     assert_equal [ wanted, other ], SongQuery.new("Battle Belongs Phil Wickham").rank([ other, wanted ])
-  end
-
-  private
-
-  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
-    LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
-      duration: 214.0,
-      plain_lyrics: "A printable line",
-      synced_lyrics: nil,
-      instrumental: false
-    )
   end
 end

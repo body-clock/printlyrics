@@ -1,0 +1,90 @@
+# LRCLIB also matches albums. Only title and artist count as evidence here.
+class SongQuery::Match
+  Words = SongQuery::Words
+
+  attr_reader :result
+
+  def initialize(query, result)
+    @query = query
+    @result = result
+    @title = Words.tokenize(result.title)
+    @title_words = @title.map { |word| Words.fold(word) }
+    @artist_words = Words.tokenize(result.artist).map { |word| Words.fold(word) }
+    @terms = @title_words + @artist_words
+    @words = query.significant_tokens
+  end
+
+  def accepted?
+    return false if @words.empty? && @query.tokens.size < 2
+    # "Is This It" and "9 to 5" need an ordered title match.
+    return @title == @query.tokens if @words.all? { |word| word.match?(/\A\d\z/) }
+
+    coverage >= (@words.size >= 4 ? @words.size - 1 : @words.size)
+  end
+
+  def score
+    [ -coverage, extra_title_words, -artist_words ]
+  end
+
+  private
+
+  def coverage
+    @coverage ||= count_matches
+  end
+
+  def count_matches
+    return @words.size if compound_title?
+
+    missing = @words.reject do |token|
+      word = Words.fold(token)
+      @terms.any? { |candidate| Words.same_word?(word, candidate) }
+    end
+    return @words.size if missing.empty? || corrected_title?
+    return 0 if missing.any? { |token| must_match?(token) }
+
+    # Only give a distant spelling ("Cruise" for "Cruz") credit when
+    # two other words support it. "Videophone" alone cannot match "Video".
+    matches = @words.size - missing.size
+    if matches >= 2 && missing.any? { |token| @terms.any? { |word| Words.variant?(Words.fold(token), word) } }
+      matches += 1
+    end
+    matches
+  end
+
+  def must_match?(token)
+    return true if @query.corrections[token]&.include?(" ")
+    return true if token.match?(/\A\d+\z/)
+
+    Words::NUMBER_WORDS.key?(token) && @terms.any? { |word| word.match?(/\A\d+\z/) }
+  end
+
+  def compound_title?
+    return false if @words.size < 2
+
+    joined = Words.fold(@words.join)
+    @title_words.include?(joined) || @title_words.join == joined
+  end
+
+  def corrected_title?
+    return false if @query.corrections.empty?
+
+    words = @query.corrected_words.map { |word| Words.fold(word) }
+    return true if words == @title_words
+    return false if @query.tokens.one?
+
+    words == @terms || words == @artist_words + @title_words
+  end
+
+  def extra_title_words
+    typed = @query.tokens.map { |token| Words.fold(token) }
+    @title_words.count do |word|
+      typed.none? { |token| Words.same_word?(word, token) || Words.variant?(word, token) }
+    end
+  end
+
+  def artist_words
+    @words.count do |token|
+      @artist_words.any? { |word| Words.same_word?(Words.fold(token), word) }
+    end
+  end
+end

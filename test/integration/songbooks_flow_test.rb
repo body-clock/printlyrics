@@ -97,7 +97,9 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".songbook-prompt", count: 0
   end
+end
 
+class SongbookCreationFlowTest < ActionDispatch::IntegrationTest
   test "a song added to a set joins the visit like any other sheet" do
     generate_sheet(title: "First Song")
     songbook = Songbook.start_with(Lyric.last)
@@ -196,7 +198,9 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[role=alert]", /already holds 25 songs/
   end
+end
 
+class SongbookEntryFlowTest < ActionDispatch::IntegrationTest
   test "generating from the songbook context appends the song and lands on the set" do
     songbook = Songbook.start_with(Lyric.create!(lyrics: "First line", title: "First Song"))
 
@@ -302,7 +306,9 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
       assert_select "form[action='#{lyrics_path}'] input[name='songbook'][value='#{songbook.token}']", count: 1
     end
   end
+end
 
+class SongbookAccessFlowTest < ActionDispatch::IntegrationTest
   test "the set is not indexable and stays out of the sitemap" do
     songbook = Songbook.start_with(Lyric.create!(lyrics: "First line"))
 

@@ -55,7 +55,9 @@ class GoogleSignInFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+end
 
+class GoogleAccountFlowTest < ActionDispatch::IntegrationTest
   test "a verified Google account creates an account and starts a session" do
     with_google_configured do
       with_google_auth(email: "newcomer@example.test") do
@@ -129,7 +131,9 @@ class GoogleSignInFlowTest < ActionDispatch::IntegrationTest
     get library_path
     assert_redirected_to new_session_path
   end
+end
 
+class GoogleSignInFailureTest < ActionDispatch::IntegrationTest
   test "an unverified address is refused with a sentence rather than a session" do
     with_google_configured do
       with_google_auth(email_verified: false) do

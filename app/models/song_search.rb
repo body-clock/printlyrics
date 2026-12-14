@@ -56,7 +56,7 @@ class SongSearch
     expires_at = clock.call + DEADLINE_SECONDS
     failure = nil
 
-    song_query.attempts.each_with_index do |attempt, index|
+    song_query.each_attempt.with_index do |attempt, index|
       remaining = expires_at - clock.call
       break if index.positive? && remaining <= 0
 
@@ -78,7 +78,7 @@ class SongSearch
 
       next if rows.empty?
 
-      accepted = song_query.rank(rows.select { |row| song_query.accepts?([ row ]) })
+      accepted = song_query.rank(rows, accepted_only: true)
       return accepted.first(RESULT_LIMIT) if accepted.any?
     end
 

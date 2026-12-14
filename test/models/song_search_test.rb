@@ -1,6 +1,32 @@
 require "test_helper"
 
-class SongSearchTest < ActiveSupport::TestCase
+class SongSearchTestCase < ActiveSupport::TestCase
+  private
+
+  def client_recording(calls, &responder)
+    Object.new.tap do |client|
+      client.define_singleton_method(:search) do |query, **|
+        calls << query
+        responder.call(query)
+      end
+    end
+  end
+
+  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
+    LrcLibResult.new(
+      id: id,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: 214.0,
+      plain_lyrics: "A printable line",
+      synced_lyrics: nil,
+      instrumental: false
+    )
+  end
+end
+
+class SongSearchTest < SongSearchTestCase
   test "blank query uses the localized validation message" do
     search = SongSearch.new(query: "")
 
@@ -83,7 +109,9 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ wanted ], search.results
   end
+end
 
+class SongSearchBudgetTest < SongSearchTestCase
   test "stops climbing the ladder once the budget is spent" do
     calls = []
     ticks = [ 0.0, SongSearch::DEADLINE_SECONDS ]
@@ -135,9 +163,11 @@ class SongSearchTest < ActiveSupport::TestCase
     search = SongSearch.new(query: "three little witches")
     assert search.perform(client: client_recording(calls) { |_| [] }, clock: -> { 0.0 })
 
-    assert_equal 8, calls.size
+    assert_equal 9, calls.size
   end
+end
 
+class SongSearchFallbackTest < SongSearchTestCase
   test "recovers a compound title from a joined attempt" do
     wanted = row(title: "Margaritaville", artist: "Jimmy Buffett")
     calls = []
@@ -170,7 +200,9 @@ class SongSearchTest < ActiveSupport::TestCase
 
     assert_equal [ wanted ], search.results
   end
+end
 
+class SongSearchOutageTest < SongSearchTestCase
   test "a failed attempt with no match stays an outage" do
     responder = lambda do |query|
       raise LrcLibClient::ServiceError if query == "ashley mcbride"
@@ -258,7 +290,9 @@ class SongSearchTest < ActiveSupport::TestCase
     assert_equal [ wanted ], search.results
     assert_includes calls, "ashley kitchen light"
   end
+end
 
+class SongSearchRelevanceTest < SongSearchTestCase
   test "an attempt that matches a different song stays a miss" do
     decoy = row(title: "Three Little Birds", artist: "Bob Marley")
     calls = []
@@ -299,27 +333,74 @@ class SongSearchTest < ActiveSupport::TestCase
     assert_equal [ result ], search.results
   end
 
-  private
+  test "a phrase of common words must match the whole title in order" do
+    wanted = row(title: "Is This It", artist: "The Strokes")
+    wrong_order = row(title: "This Is It", artist: "Michael Jackson")
+    album_match = row(title: "Hard to Explain", artist: "The Strokes", album: "Is This It")
 
-  def client_recording(calls, &responder)
-    Object.new.tap do |client|
-      client.define_singleton_method(:search) do |query, **|
-        calls << query
-        responder.call(query)
-      end
+    search = SongSearch.new(query: "Is this it?")
+    assert search.perform(client: client_recording([]) { [ wrong_order, album_match, wanted ] })
+
+    assert_equal [ wanted ], search.results
+  end
+end
+
+class SongSearchSpellingTest < SongSearchTestCase
+  test "recovers spelling and spacing misses before single-word searches" do
+    examples = [
+      [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
+      [ "Stick togetther", "stick together", "Stick Together", "John Mark Nelson" ],
+      [ "Elpaso city", "el paso city", "El Paso City", "Marty Robbins" ],
+      [ "Videophone", "video phone", "Video Phone", "Beyoncé" ],
+      [ "Babycomback Player", "baby come back player", "Baby Come Back", "Player" ],
+      [ "Lost and Found by Revivialists", "lost and found revivalists", "Lost and Found", "The Revivalists" ],
+      [ "Colours of the Wind", "colors of the wind", "Colors of the Wind", "Vanessa Williams" ],
+      [ "Itts a heartache", "its a heartache", "It's a Heartache", "Bonnie Tyler" ],
+      [ "Obssesed Olivia Rodrigo", "obsessed olivia rodrigo", "obsessed", "Olivia Rodrigo" ],
+      [ "Gratefull Heart", "grateful heart", "Grateful Heart", "ManifestMusic.Studio" ],
+      [ "Pop! Illlt", "pop illit", "Pop", "ILLIT" ],
+      [ "Wedding Song by Paul Stokey", "wedding song paul stookey", "The Wedding Song", "Paul Stookey" ],
+      [ "Texa Hold'em", "texas hold 'em", "Texas Hold 'Em", "Beyoncé" ],
+      [ "A Living Prayer Allison Kraus", "a living prayer alison krauss", "A Living Prayer", "Alison Krauss" ]
+    ]
+    examples.each_with_index do |(_, _, title, artist), index|
+      Song.create!(source_id: index + 1, title: title, artist: artist, last_verified_at: Time.current)
+    end
+
+    examples.each do |query, request, title, artist|
+      wanted = row(title: title, artist: artist)
+      calls = []
+      client = client_recording(calls) { |words| words == request ? [ wanted ] : [] }
+      client.define_singleton_method(:search_by_fields) { |**| [] }
+
+      search = SongSearch.new(query: query)
+      assert search.perform(client: client)
+      assert_equal [ wanted ], search.results, query
+      assert_equal request, calls.second, query
     end
   end
 
-  def row(id: 1, title:, artist: "Somebody", album: "Some Album")
-    LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
-      duration: 214.0,
-      plain_lyrics: "A printable line",
-      synced_lyrics: nil,
-      instrumental: false
-    )
+  test "retries a number word as a digit without accepting another number" do
+    wanted = row(title: "7 Years", artist: "Lukas Graham")
+    other = row(title: "8 Years", artist: "Lukas Graham")
+    calls = []
+    client = client_recording(calls) { |words| words == "7 lucas graham" ? [ other, wanted ] : [] }
+
+    search = SongSearch.new(query: "Seven Lucas Graham")
+    assert search.perform(client: client)
+
+    assert_equal [ wanted ], search.results
+    assert_equal [ "seven lucas graham", "7 lucas graham" ], calls
+  end
+
+  test "tries a full phrase minus one word while the budget still allows it" do
+    wanted = row(title: "Never Grow Up", artist: "Taylor Swift")
+    calls = []
+    client = client_recording(calls) { |words| words == "never grow up swift" ? [ wanted ] : [] }
+
+    search = SongSearch.new(query: "Never grow up Tayor Swift")
+    assert search.perform(client: client, clock: -> { calls.size.to_f })
+
+    assert_equal [ wanted ], search.results
   end
 end

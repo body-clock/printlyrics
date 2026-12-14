@@ -1,6 +1,42 @@
 require "test_helper"
 
-class LrcLibClientTest < ActiveSupport::TestCase
+class LrcLibClientTestCase < ActiveSupport::TestCase
+  private
+
+  def connection_with
+    stubs = Faraday::Adapter::Test::Stubs.new
+    yield stubs
+    Faraday.new(url: "https://lrclib.net") { |faraday| faraday.adapter(:test, stubs) }
+  end
+
+  def json_headers
+    { "Content-Type" => "application/json" }
+  end
+
+  def result(
+    id:,
+    title:,
+    artist: "Judee Sill",
+    album: "Heart Food",
+    duration: 214.0,
+    plain_lyrics: "Love, rising from the mists",
+    synced_lyrics: nil,
+    instrumental: false
+  )
+    {
+      id: id,
+      trackName: title,
+      artistName: artist,
+      albumName: album,
+      duration: duration,
+      plainLyrics: plain_lyrics,
+      syncedLyrics: synced_lyrics,
+      instrumental: instrumental
+    }
+  end
+end
+
+class LrcLibClientTest < LrcLibClientTestCase
   test "search returns every unique result that contains lyrics" do
     rows = [
       result(id: 0, title: ""),
@@ -64,7 +100,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
       LrcLibClient.new(connection: connection).find(404)
     end
   end
+end
 
+class LrcLibRetryTest < LrcLibClientTestCase
   test "retries once when the source is busy and answers on the second try" do
     rows = [ result(id: 1, title: "The Kiss") ]
     calls = 0
@@ -164,7 +202,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
     assert_empty waits
     assert_equal 1, error.attempts
   end
+end
 
+class LrcLibFailureTest < LrcLibClientTestCase
   test "a busy source reads as unavailable rather than a defect in this app" do
     connection = connection_with do |stub|
       stub.get("/api/search") { [ 503, json_headers, JSON.generate(name: "ServerOverloaded") ] }
@@ -244,7 +284,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
     assert_equal 2, calls
     assert_equal [ LrcLibClient::DEFAULT_RETRY_WAIT ], waits
   end
+end
 
+class LrcLibBackoffTest < LrcLibClientTestCase
   test "backs off between retries so the source can recover" do
     connection = connection_with do |stub|
       stub.get("/api/search") { [ 503, json_headers, "{}" ] }
@@ -342,7 +384,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
 
     assert_predicate error, :source_unavailable?
   end
+end
 
+class LrcLibSearchTest < LrcLibClientTestCase
   test "search by fields asks the title and artist separately" do
     rows = [ result(id: 7, title: "Battle Belongs", artist: "Phil Wickham") ]
     connection = connection_with do |stub|
@@ -402,7 +446,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
     assert_equal 214.0, found.duration
     assert_empty found.lyrics
   end
+end
 
+class LrcLibCacheTest < LrcLibClientTestCase
   test "a repeated search is answered from the cache without asking the source" do
     calls = 0
     connection = connection_with do |stub|
@@ -470,7 +516,9 @@ class LrcLibClientTest < ActiveSupport::TestCase
 
     assert_equal 2, calls
   end
+end
 
+class LrcLibStaleCacheTest < LrcLibClientTestCase
   test "serves the last answered search when the source is down after the cache expires" do
     cache = ActiveSupport::Cache::MemoryStore.new
     calls = 0
@@ -557,39 +605,5 @@ class LrcLibClientTest < ActiveSupport::TestCase
     travel(LrcLibClient::EMPTY_CACHE_TTL + 1.minute) do
       assert_raises(LrcLibClient::ServiceError) { client.search("a song nobody wrote") }
     end
-  end
-
-  private
-
-  def connection_with
-    stubs = Faraday::Adapter::Test::Stubs.new
-    yield stubs
-    Faraday.new(url: "https://lrclib.net") { |faraday| faraday.adapter(:test, stubs) }
-  end
-
-  def json_headers
-    { "Content-Type" => "application/json" }
-  end
-
-  def result(
-    id:,
-    title:,
-    artist: "Judee Sill",
-    album: "Heart Food",
-    duration: 214.0,
-    plain_lyrics: "Love, rising from the mists",
-    synced_lyrics: nil,
-    instrumental: false
-  )
-    {
-      id: id,
-      trackName: title,
-      artistName: artist,
-      albumName: album,
-      duration: duration,
-      plainLyrics: plain_lyrics,
-      syncedLyrics: synced_lyrics,
-      instrumental: instrumental
-    }
   end
 end

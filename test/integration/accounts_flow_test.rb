@@ -1,6 +1,22 @@
 require "test_helper"
 
-class AccountsFlowTest < ActionDispatch::IntegrationTest
+class AccountsFlowTestCase < ActionDispatch::IntegrationTest
+  private
+
+  def create_user
+    User.create!(
+      email_address: "writer@example.test",
+      password: "long-password",
+      password_confirmation: "long-password"
+    )
+  end
+
+  def sign_in(user)
+    post session_path, params: { email_address: user.email_address, password: "long-password" }
+  end
+end
+
+class AccountsFlowTest < AccountsFlowTestCase
   test "the public tool still works without an account" do
     get root_path
 
@@ -81,7 +97,9 @@ class AccountsFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[role=alert]", /didn't match/
   end
+end
 
+class PasswordResetFlowTest < AccountsFlowTestCase
   test "a reset link sets a new password and invalidates the old sessions" do
     user = create_user
     sign_in(user)
@@ -117,7 +135,9 @@ class AccountsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".form-errors", /can't be blank/
     assert user.reload.authenticate("long-password")
   end
+end
 
+class AccountLibraryFlowTest < AccountsFlowTestCase
   test "a saved lyric is kept, appears in the library, and can be removed" do
     user = create_user
     sign_in(user)
@@ -215,7 +235,9 @@ class AccountsFlowTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", /Saved\. You can open it here any time/
     assert_select ".library-prompt", /Saved in/
   end
+end
 
+class AccountPromptFlowTest < AccountsFlowTestCase
   test "an expired page cannot be saved and an unknown item type is refused" do
     user = create_user
     sign_in(user)
@@ -313,19 +335,5 @@ class AccountsFlowTest < ActionDispatch::IntegrationTest
     get library_path
 
     assert_redirected_to new_session_path
-  end
-
-  private
-
-  def create_user
-    User.create!(
-      email_address: "writer@example.test",
-      password: "long-password",
-      password_confirmation: "long-password"
-    )
-  end
-
-  def sign_in(user)
-    post session_path, params: { email_address: user.email_address, password: "long-password" }
   end
 end
