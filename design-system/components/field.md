@@ -1,5 +1,5 @@
 ---
-sourcesHash: 719cc781a5d0bad3dfd9ec6d051675c046e283c83d112e67cae084255030007f
+sourcesHash: 1d82330b179a4d342a8930f3945024ed58b8ccba439a24b723ba2f7733e1bb4b
 id: field
 description: >-
   Pair one label with one text, email, password, search, select, or textarea
@@ -8,6 +8,7 @@ status: discoverable
 sources:
   - app/assets/tailwind/application.css
   - app/views/lyrics/new.html.erb
+  - app/helpers/application_helper.rb
   - app/views/sessions/new.html.erb
   - app/views/registrations/new.html.erb
   - app/views/passwords/new.html.erb
@@ -78,6 +79,12 @@ tests:
 - The field does not render its own error text. A failed form renders the
   page-level error summary and the field returns with its submitted value where
   the controller does so.
+- For a validated field pass `aria: field_aria(record.errors, :attribute)`.
+  The helper sets `aria-invalid` and links to the matching summary paragraph
+  with `aria-describedby` on failure. The border uses `--ui-danger`.
+  Include `:base` after the attribute for a shared error that applies to this
+  control. Pass `hint:` with a visible hint's ID to keep it associated in both
+  valid and invalid states.
 - There is no inline success state.
 
 ## Accessibility

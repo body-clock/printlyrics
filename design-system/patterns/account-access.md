@@ -1,5 +1,5 @@
 ---
-sourcesHash: e73b121e0b3a3116abb5ee03964035379a316a860048fc6555bc1b922a04db9b
+sourcesHash: f5e943c6e9d21cc6800644fe35fda6dee444e1672a668d924fb997bc7cf8c15c
 id: account-access
 description: >-
   Sign in, create an account, or reset a password while keeping the sheet the
@@ -50,7 +50,7 @@ The email form differs by page:
 - **Sign in** — email and current password; submit "Sign in with email".
 - **Register** — email, new password, confirmation, and the length hint;
   submit "Create account".
-- **Reset request** — email; submit "Email reset instructions".
+- **Reset request** — email; submit "Send reset link".
 - **Reset** — new password and confirmation; submit "Save password".
 
 ## Composition
@@ -66,6 +66,8 @@ The email form differs by page:
   block when present.
 - The password hint is advisory and does not replace the native length
   constraint.
+- When a save is pending, the sign-in and registration introductions explain
+  that saving finishes automatically and returns the visitor to the page.
 - After success, return to the sheet or library the visitor was trying to keep.
   Do not land on a generic dashboard.
 
@@ -79,8 +81,8 @@ Static:
 
 Behavioural:
 
-- A wrong password re-renders the page with the error summary and a flash-free
-  form.
+- A wrong sign-in password shows one inline alert above the panel. Do not
+  identify either the email or the password as incorrect in isolation.
 - A short password on registration shows the model's message.
 - Google sign-in creates or signs into an account and returns to the intended
   destination; an unconfigured deployment hides the control and refuses the

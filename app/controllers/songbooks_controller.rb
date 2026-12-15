@@ -16,8 +16,8 @@ class SongbooksController < ApplicationController
     # a one-song draft instead, and only becomes a set later.
     remember_created_songbook(songbook, origin: "offer")
 
-    # "Add another song" is a request to keep adding, so it continues into the
-    # entry form instead of stopping at a set of one. Anything else — including
+    # Starting a songbook from a sheet goes straight to the entry form
+    # for the next song. Anything else — including
     # the offer that gathers sheets a visitor already made — wants the set it
     # just created. Only this one value is honoured, so the parameter cannot
     # send anyone anywhere else.

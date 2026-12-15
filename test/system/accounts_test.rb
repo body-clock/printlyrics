@@ -20,7 +20,7 @@ class AccountsTest < ApplicationSystemTestCase
     visit root_path
     fill_in "Song title", with: "Saved Song"
     fill_in "Lyrics", with: "A line kept for later"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_text "Saved Song"
     click_button "Save to your library"

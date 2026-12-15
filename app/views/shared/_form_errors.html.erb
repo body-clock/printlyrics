@@ -1,5 +1,8 @@
-<% if local_assigns[:errors].present? && errors.any? %>
+<%# locals: (errors: nil, messages: {}) %>
+<% if errors&.any? %>
   <div class="form-errors" role="alert">
-    <%= errors.full_messages.to_sentence %>
+    <% errors.attribute_names.each do |attribute| %>
+      <p id="error-<%= attribute %>"><%= messages.fetch(attribute) { errors.full_messages_for(attribute).to_sentence } %></p>
+    <% end %>
   </div>
 <% end %>

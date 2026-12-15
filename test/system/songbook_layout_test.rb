@@ -57,6 +57,8 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     assert_equal "paper size-m", second_paper[:class]
     assert_equal 1, second_paper.all(".lyric-column").length
 
+    assert_selector ".songbook-track-format", text: "XL · 2 columns", count: 1
+    assert_selector ".songbook-track-format", text: "M · 1 column", count: 1
     wait_for_entry_layout(first, size: "xl", columns: 2)
     wait_for_entry_layout(second, size: "m", columns: 1)
 
@@ -82,7 +84,7 @@ class SongbookLayoutTest < SongbookLayoutTestCase
 
     find("[data-preview-layout='size'] [data-preview-value='xl']").click
     find("[data-preview-layout='columns'] [data-preview-value='2']").click
-    click_button "Add another song"
+    click_button "Start songbook"
     assert_text "Adding to a songbook with 1 song"
 
     entry = SongbookEntry.find_by!(lyric: lyric)
@@ -178,6 +180,7 @@ class SongbookBulkLayoutTest < SongbookLayoutTestCase
 
     assert_selector ".paper.size-s .lyrics.cols-2", count: 2
 
+    assert_selector ".songbook-track-format", text: "S · 2 columns", count: 2
     wait_for_entry_layout(first, size: "s", columns: 2)
     wait_for_entry_layout(second, size: "s", columns: 2)
 

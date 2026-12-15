@@ -105,8 +105,25 @@ module ApplicationHelper
     end
   end
 
+  def pending_save?
+    session[PendingSave::SESSION_KEY].present?
+  end
+
   def google_sign_in_available?
     GoogleSignIn.configured?
+  end
+
+  # Point each invalid field to its own line in the form's single alert.
+  # A shared error (a note or a song title is needed) describes both fields.
+  def field_aria(errors, *attributes, hint: nil)
+    messages = attributes.select { |attribute| errors.include?(attribute) }
+    descriptions = messages.map { |attribute| "error-#{attribute}" }
+    descriptions << hint if hint
+
+    aria = {}
+    aria[:invalid] = true if messages.any?
+    aria[:describedby] = descriptions.join(" ") if descriptions.any?
+    aria
   end
 
   def password_hint

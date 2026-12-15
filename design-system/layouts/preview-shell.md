@@ -1,5 +1,5 @@
 ---
-sourcesHash: cd323365abf541b57221ba01cc8c494bfc0f8307d9cc76f382999face10f3e1f
+sourcesHash: ba273068055e3adf7812214c642120aa9827b84872714ba05283f5ce566dd320
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
@@ -41,7 +41,9 @@ tests:
 ```erb
 <div class="preview-shell"
      data-controller="preview"
-     data-action="resize@window->preview#fitPagePreview afterprint@window->preview#restorePagePreview">
+     data-action="beforeprint@window->preview#reportPrint
+                  resize@window->preview#fitPagePreview
+                  afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
 
   <nav class="control-bar no-print" aria-label="...">
@@ -50,19 +52,17 @@ tests:
       <div class="control-groups">
         <%# A sheet puts size and columns here; a songbook keeps only Print. %>
         <%= render "shared/preview_controls" %>
-        <button type="button" class="button button-print" data-action="preview#print">...</button>
       </div>
+      <button type="button" class="button button-print" data-action="preview#print">...</button>
     </div>
   </nav>
 
   <p class="page-summary no-print" data-preview-target="pageSummary" aria-live="polite"></p>
-  <p class="layout-status sr-only" role="status" aria-live="polite"
-     data-preview-target="layoutStatus"></p>
   <%= render "shared/sheet_mark" unless @songbook&.upgraded? %>
 
   <section class="songbook-binder no-print" aria-labelledby="songbook-heading">
     <div class="songbook-binder-head">
-      <h2 id="songbook-heading">This songbook</h2>
+      <h1 id="songbook-heading">Your songbook</h1>
       <p class="songbook-binder-count">3 songs</p>
     </div>
     <section class="songbook-format" id="songbook-format">
@@ -76,7 +76,10 @@ tests:
     <% end %>
     <ol class="songbook-tracks">
       <li class="songbook-track" data-preview-binder-song="...">
-        <a class="songbook-track-link" href="#song-...">...</a>
+        <a class="songbook-track-link" href="#song-...">
+          <span class="songbook-track-title">...</span>
+          <span class="songbook-track-format" data-preview-binder-format>...</span>
+        </a>
         <%= button_to "Remove", "...", method: :delete %>
       </li>
     </ol>
@@ -93,6 +96,7 @@ tests:
          data-preview-target="songFormatGroup">
       <%= render "shared/preview_controls", scope: "active" %>
     </div>
+    <p class="layout-status" role="status" data-preview-target="layoutStatus"></p>
   </aside>
 </div>
 ```
@@ -103,14 +107,15 @@ tests:
   padding. The `.preview-body` background is `--elevation-preview`.
 - `.control-bar` is fixed, full width, and `no-print`. `.control-inner` uses
   `--layout-toolbar` and `--control-md` actions.
-- `.control-start` holds the back link and, on a sheet, the add-to-songbook
-  action. `.control-groups` holds the segmented controls and the print action.
-  On a sheet the pair formats that sheet. A songbook's bar keeps only the print
-  action; its set-wide formatting lives in the binder.
+- On a sheet `.control-start` holds New sheet and Start songbook.
+  `.control-groups` holds the segmented controls. Print is their sibling so
+  it can share the first row with the actions on a phone. A songbook's bar
+  contains Add a song and Print all. At the song limit, the capacity link
+  replaces Add a song. Formatting lives in the binder and dock.
 - `.page-summary` reports paper size, margins, and page count; the preview
   controller updates it and it is `aria-live="polite"`.
-- `.layout-status` is a polite, visually hidden region. The controller fills it
-  only when a songbook layout save fails.
+- `.layout-status` is a polite status region inside the dock. It becomes
+  visible when a layout save fails and clears on the next successful save.
 - `.song-format-dock` is a fixed `no-print` bar for a songbook. It names the song
   crossing the middle of the viewport and holds that song's size and columns
   controls. The controller updates the title, the group label, and the pressed
@@ -120,12 +125,18 @@ tests:
   scroll clear of it.
 - `.paper-frame` > `.paper-pages` holds the sheets. The controller owns
   pagination, per-song layout, `--preview-scale`, and the frame height.
+  Compare the frame and sheet widths at every viewport size. Only the screen
+  preview scales down. Printing restores the natural height and letter width.
+  Keep original stanzas and current song layouts in an inert template so
+  Turbo can paginate the whole book again on Back.
 - A songbook adds `.songbook-binder` before the paper. It is `no-print`, widens
   past the paper on desktop, and holds the heading, set-wide `.songbook-format`
   card, and `.songbook-tracks` as one card per song. Cards are links into the
   set; they carry no formatting controls.
 - A card gets `.is-current` and `aria-current="location"` while its song is in
-  view. Its "Reading" label is hidden otherwise.
+  view. Its "Reading" label is hidden otherwise. Its
+  `data-preview-binder-format` summary follows the preview, using the shell's
+  translated `data-one-column-label` and `data-two-column-label` templates.
 - The forms that start a songbook carry the current size and columns from the
   visitor's stored preference. `layout_preference_controller.js` fills their
   hidden fields on connect and again on submit, so the sheet keeps the format it
@@ -133,6 +144,8 @@ tests:
 - A songbook's shell carries `data-songbook-size`, `data-songbook-layout-url`,
   and `data-layout-error`; each song source carries `data-preview-size`,
   `data-preview-columns`, and `data-preview-layout-url`.
+- The songbook suggestion and sheet mark precede the paper. Save and
+  feedback actions follow it.
 - `#songbook-capacity` sits between `#songbook-format` and `.songbook-tracks`
   when an upgrade is available, the book is full, or the book is upgraded.
   At capacity, the toolbar's add link points to this section, where the
@@ -144,14 +157,17 @@ tests:
 
 ## Composition
 
-- Exactly one print action. A sheet has one pair of segmented controls; a
+- The bar has one print action when there is paper to print. An empty
+  songbook keeps Add a song, the count and an explanation. It omits print
+  and formatting actions and hides the page summary.
+- A sheet has one pair of segmented controls. A
   songbook has one set-wide pair in the binder and one current-song pair in the
   dock. Do not add a second action to the bar that competes with Print.
 - The sheet is the content; chrome is `no-print` and must not overlap the paper.
 - The shell owns the fixed-bar offset. A child must not add its own top padding
   to clear the bar.
 - On a phone a sheet's control bar becomes a two-row grid. A songbook's bar has
-  only the add action and Print, so it stays one row and its shell top padding
+  only a navigation link and Print, so it stays one row and its shell top padding
   shrinks with it. The paper is scaled rather than clipped, and the page must
   not scroll horizontally.
 - A songbook may render many sheets. Songs follow binder order after any

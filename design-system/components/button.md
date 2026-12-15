@@ -1,5 +1,5 @@
 ---
-sourcesHash: 5e2e93b6daa011c5bfc634bb2e9be4462a745e473b91eb79f18a4348f82f42be
+sourcesHash: 4ef69bb9981d717bc041d55f6f4b24961c5dc1bbf9055ca7078de3d5342dac78
 id: button
 description: >-
   Invoke one immediate action or styled navigation step through the shared
@@ -71,8 +71,8 @@ tests:
   `--border-default` edge. It is the normal partner to a primary action.
 - `.button-print` fills with `--ui-primary` at `--control-md` height. The print
   control bar owns its placement.
-- `.button-wide` stretches to the available width and separates its label from
-  a trailing glyph. The manual-entry submit uses it.
+- `.button-wide` stretches to the available width and centres its label.
+  The manual-entry submit uses it.
 - `.button-text` is the quiet action: no border or fill, `--text-meta`,
   underline, `--content-secondary`, and a 24px minimum pointer target.
   `.button-text-danger` changes the hover colour to `--ui-danger`.

@@ -1,5 +1,5 @@
 ---
-sourcesHash: 61646f4fd99633df3c974195499f02f9bf86f71b8dc777adedd7bb968f581ad3
+sourcesHash: b533415f55ac07365d586c0f9e3f7596c9cf0532a1d01d3a5fcf3ac141a1cc63
 id: form-errors
 description: >-
   Summarise the validation errors of one form in a single announced alert above
@@ -8,10 +8,15 @@ status: discoverable
 sources:
   - app/assets/tailwind/application.css
   - app/views/shared/_form_errors.html.erb
+  - app/helpers/application_helper.rb
+  - app/views/lyrics/new.html.erb
+  - app/views/feedbacks/new.html.erb
   - app/views/registrations/new.html.erb
   - app/views/passwords/edit.html.erb
 tests:
   - test/integration/accounts_flow_test.rb
+  - test/integration/feedback_flow_test.rb
+  - test/integration/lyrics_flow_test.rb
 ---
 
 # Form errors
@@ -36,8 +41,11 @@ tests:
 ```
 
 - The partial renders nothing when `errors` is absent or empty.
-- When present, it prints `errors.full_messages.to_sentence()` in
-  `.form-errors`.
+- Supply the model's `errors`. Each attribute gets one paragraph with
+  `id="error-<attribute>"` inside a single `.form-errors` alert. Use one
+  summary per page. By default the paragraph lists its full messages.
+- The optional `messages` hash maps an attribute to a translated instruction
+  when the model message needs more context, as with blank lyrics.
 - The panel owns the spacing above the summary; inside an account panel the
   summary sits at the top with no added outer margin.
 
@@ -46,8 +54,8 @@ tests:
 - The block appears only on a failed submission; there is no success variant.
 - It uses `--ui-danger-surface` with a `--border-danger` edge and
   `--ui-danger` text.
-- It lists every message in one sentence rather than one row per field. The
-  fields themselves are not annotated by this component.
+- Pair controls with their messages using `field_aria` from the
+  [Field contract](field.md). A shared error can describe multiple controls.
 - A Turbo response may replace the panel; the summary is part of that render.
 
 ## Accessibility

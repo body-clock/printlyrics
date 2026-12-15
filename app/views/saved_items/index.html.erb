@@ -51,7 +51,8 @@
           <h2><%= link_to saved_item_title(saved_item), item_path %></h2>
 
           <div class="library-card-actions">
-            <%= link_to t("accounts.library.open"), item_path, class: "library-open" %>
+            <%= link_to t("accounts.library.open"), item_path, class: "library-open",
+                  aria: { label: t("accounts.library.open_label", title: saved_item_title(saved_item)) } %>
             <%= button_to t("accounts.library.remove"),
                   saved_item_path(saved_item),
                   method: :delete,

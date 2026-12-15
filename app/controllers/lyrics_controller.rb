@@ -30,7 +30,7 @@ class LyricsController < ApplicationController
       # A valid lyric whose verified metadata was rejected can only fail again
       # with the same token, so the form falls back to manual entry.
       @catalog_token = @lyric.errors.empty? ? nil : params[:catalog_token]
-      flash.now[:alert] = lyric_failure_message(@lyric)
+      flash.now[:alert] = t("lyrics.errors.metadata") if @lyric.errors.empty?
       return render :new, status: :unprocessable_content
     end
 
@@ -85,13 +85,6 @@ class LyricsController < ApplicationController
 
   def lyric_params
     params.require(:lyric).permit(:title, :artist, :lyrics)
-  end
-
-  def lyric_failure_message(lyric)
-    return t("lyrics.errors.blank") if lyric.errors[:lyrics].any?
-    return lyric.errors.full_messages.to_sentence if lyric.errors.any?
-
-    t("lyrics.errors.metadata")
   end
 
   def lyric_not_found

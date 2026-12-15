@@ -1,5 +1,5 @@
 ---
-sourcesHash: 70e4eb69f046442fa86affd4e6d56aa65cb70fe43246631cb7caa2d0a9294ca8
+sourcesHash: c90c618b58958da5d63d28af82e6f7962201628c36bbcb31f1fa9825563bd88c
 id: print-preview
 description: >-
   Review a lyric sheet or songbook, adjust size and columns, and print or save
@@ -35,13 +35,13 @@ tests:
 
 ## Structure
 
-Required regions:
+Required regions for a nonempty preview (an empty songbook keeps the add
+action, song count and empty state until a song is added):
 
-1. **Control bar** — back link and print action. A single sheet has its size and
-   columns controls here; a songbook's bar keeps only the two actions, so it can
-   be one row on a phone. On a sheet the bar also offers "Add another song"; on a
-   songbook the back link adds a song or points to the capacity message when
-   the book is full.
+1. **Control bar** — New sheet, Start songbook, size, columns and Print on a
+   single sheet. On a phone the actions share the first row and formatting
+   occupies the second. A songbook keeps Add a song and Print all in one row.
+   At the song limit, the capacity link replaces Add a song.
 2. **Page summary** — paper size, margins, and page count, updated after
    pagination.
 3. **Paper** — one or more sheets from the paper-sheet contract.
@@ -107,7 +107,9 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
   last song in the set.
 - A songbook renders its binder before the paper. Removing a song updates the
   set and may change the page count; the summary follows the new render.
-- The server selects offers. When checkout is enabled, new books hold ten
+- The server decides which offers appear. The songbook suggestion precedes
+  the paper, and save and feedback actions follow it.
+- When checkout is enabled, new books hold ten
   songs for free. Books made before checkout retain their 25-song allowance.
   One $6.99 purchase unlocks 100 songs on the same shared link. Free printing
   and browser PDF saving remain available even at the limit.
@@ -137,7 +139,8 @@ Behavioural:
 - The binder's controls change every song and stay active only while all songs
   agree.
 - A binder card scrolls to its song and marks that card current.
-- A songbook reloads with each entry's saved layout.
+- Each card's format summary follows both per-song and bulk changes immediately.
+  A songbook reloads with each entry's saved layout.
 - At capacity the add link jumps to the upgrade or removal guidance. Canceling
   checkout preserves the book. A confirmed upgrade removes the purchase button.
 - If another tab fills the book during entry, the new sheet still opens on

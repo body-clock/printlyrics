@@ -80,13 +80,16 @@ export default class extends Controller {
     this.queryTarget.focus()
   }
 
-  // A search that found nothing is not the end of the task: the manual form is
-  // on this page and already carries the query. The panel's action points at the
-  // lyrics box, and the anchor scrolls there; focusing it means the words a
-  // visitor already has can go straight in.
+  // Keep the query that the miss filled in as the title. Following the
+  // fragment through Turbo can reload the empty entry frame on a restored page.
   continueManually(event) {
     const field = document.getElementById(event.currentTarget.hash.slice(1))
-    field?.focus()
+    if (!field) return
+
+    event.preventDefault()
+    this.hideResults()
+    field.focus()
+    field.scrollIntoView({ block: "center" })
   }
 
   dismissFromOutside(event) {
