@@ -1,5 +1,5 @@
 ---
-sourcesHash: cb1be96204412f47fb7e173295a3fa486b93aa6651a3186682bdc0ddf8bbcfd6
+sourcesHash: 56b89e6f6424eac863893be76e0db8b706b1b86bfb9510d93f036ad01da23be4
 id: saved-library
 description: >-
   Show a signed-in visitor's ten library slots, the saved sheets and songbooks
@@ -55,8 +55,10 @@ paragraph, and a primary action back to the entry page.
   limit.
 - A songbook counts as one slot even though it contains many sheets. The list
   does not expand a songbook into its songs.
-- Removing an item uses the card's quiet danger action. It returns the item to
-  the anonymous retention window; the page re-renders with the new count.
+- Removing an item uses the card's quiet danger action and frees one slot.
+  An upgraded book and its songs remain available through the book link even
+  when the last library removes the book. Unkept items resume the anonymous
+  retention window.
 - The empty state is not an error and does not use danger styling.
 - The page reuses the account shell for width (`--layout-library`) but is not a
   single-form account page. Do not add an account panel around the grid.
@@ -76,6 +78,8 @@ Behavioural:
 
 - Saving a sheet from the preview adds it and the count/meter increase.
 - Removing an item decreases the count/meter and the card disappears.
+- An upgraded book occupies one slot. After the card is removed, the upgrade
+  remains active and the link still has no expiry.
 - A full library shows the full state and does not offer an eleventh save.
 - At 390px the grid is one column and no card overflows.
 

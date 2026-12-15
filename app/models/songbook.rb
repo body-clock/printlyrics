@@ -6,16 +6,37 @@ class Songbook < ApplicationRecord
   # this is the threshold the creation event reports.
   SET_SIZE = 2
 
-  # A set holds a few songs, not a catalog. The offer gathers the sheets a visit
-  # already made, so the visit's own list is bounded by the same number, and a
-  # set built by hand in one request cannot exceed it either.
+  # Existing books keep their original allowance, including one-song drafts.
+  # Only new books use the smaller limit when an upgrade is available.
   MAX_SONGS = 25
+  FREE_LIMIT = 10
+  UPGRADED_LIMIT = 100
+
+  attribute :free_song_limit, :integer, default: -> { Songbook.new_book_limit }
 
   class LimitReached < StandardError; end
 
   has_many :entries, -> { order(:position) },
     class_name: "SongbookEntry", dependent: :destroy, inverse_of: :songbook
   has_many :lyrics, through: :entries
+
+  def self.new_book_limit = SongbookCheckout.enabled? ? FREE_LIMIT : MAX_SONGS
+
+  def upgraded? = upgraded_at.present?
+  def song_limit = upgraded? ? UPGRADED_LIMIT : free_song_limit
+  def full? = entries.size >= song_limit
+
+  # The checkout return and a payment notification can arrive together. Only
+  # the first grants the upgrade and keeps the book and every current sheet.
+  def upgrade!
+    with_lock do
+      next false if upgraded?
+
+      self.upgraded_at = Time.current
+      preserve!
+      true
+    end
+  end
 
   # A set starts from the sheets the visitor already made, in the order they
   # made them, so the first song is the one that carried them here.
@@ -51,7 +72,7 @@ class Songbook < ApplicationRecord
     # Two tabs adding a song at the same time would otherwise choose the same
     # next position.
     with_lock do
-      raise LimitReached if entries.count >= MAX_SONGS
+      raise LimitReached if full?
 
       # The sheet that starts a set carries the format it was viewed in. Later
       # songs join the format the set is already using, so formatting one song
@@ -71,15 +92,16 @@ class Songbook < ApplicationRecord
   end
 
   def remove!(lyric)
-    removed = entries.find_by(lyric_id: lyric.id)&.destroy!
-    return unless removed
+    transaction do
+      removed = entries.find_by(lyric_id: lyric.id)&.destroy!
+      next unless removed
 
-    # A kept set keeps its songs. Once a song leaves the set, it is kept only if
-    # it is on a shelf or inside another kept set. The passed object can predate
-    # the set's preservation, so ask the row rather than its cached state.
-    lyric.reload
-    lyric.release! if lyric.expires_at.nil? && !SavedItem.keeps?(lyric)
-    removed
+      entries.reset
+      # The passed object can predate a save or an upgrade in another tab.
+      lyric.reload
+      lyric.release! if lyric.expires_at.nil? && !SavedItem.keeps?(lyric)
+      removed
+    end
   end
 
   def a_set?

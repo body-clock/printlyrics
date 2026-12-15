@@ -57,7 +57,7 @@
       <% %i[count own_sheet add_later customize word account].each do |question| %>
         <details>
           <summary><%= t(".faq.questions.#{question}.heading") %></summary>
-          <p><%= t(".faq.questions.#{question}.body") %></p>
+          <p><%= songbook_faq_answer(question) %></p>
         </details>
       <% end %>
     </section>

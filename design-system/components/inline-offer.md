@@ -1,10 +1,10 @@
 ---
-sourcesHash: 685ffe68d1d99539df6c94920e23e95b2d7e90f287f66b5b7325436cf762379c
+sourcesHash: 912065b2836a4d4834a942a7f999108267eb3dad3c01e5f0a1abee657251b9a5
 id: inline-offer
 description: >-
   Offer one optional next step tied to a result or visit, such as keeping a
-  sheet, gathering sheets into a songbook, saving to a library, or reporting a
-  print problem.
+  sheet, gathering sheets into a songbook, upgrading that book, or reporting
+  a print problem.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
@@ -12,7 +12,9 @@ sources:
   - app/views/shared/_library_prompt.html.erb
   - app/views/shared/_songbook_prompt.html.erb
   - app/views/shared/_feedback_prompt.html.erb
+  - app/views/songbooks/_capacity.html.erb
 tests:
+  - test/models/songbook_capacity_test.rb
   - test/system/organic_conversion_test.rb
   - test/system/accounts_test.rb
 ---
@@ -37,13 +39,14 @@ tests:
 
 ## Public API
 
-Four partials with distinct anatomy and one shared visual role:
+The partials share one visual role.
 
 ```erb
 <%= render "shared/account_prompt", item: @lyric, surface: "sheet" %>
 <%= render "shared/library_prompt", item: @lyric %>
 <%= render "shared/songbook_prompt", surface: "sheet" %>
 <%= render "shared/feedback_prompt", page_key: @generated_page_key %>
+<%= render "songbooks/capacity", songbook: @songbook, upgrade_available: upgrade_available %>
 ```
 
 - **Account offer** (`.account-prompt`): title, body, a primary save action,
@@ -57,9 +60,12 @@ Four partials with distinct anatomy and one shared visual role:
   server-gated by `visit.offer_pending?`; `surface` is required.
 - **Feedback line** (`.feedback-prompt`): one line of copy and a link to the
   feedback page. It only renders when `page_key` is present.
+- The **songbook upgrade** uses the binder's `.songbook-format` layout. A
+  secondary button shows the one-time $6.99 price and opens Stripe Checkout.
+  The copy explains that this book can hold 100 songs and that anyone with the
+  link can edit it. Keep the print action available throughout.
 
-All variants are `no-print`. The offer width follows
-the result (sheet width on the preview, full width on the entry panel).
+All variants are `no-print` and follow the width of their sheet, panel, or binder.
 
 ## Behaviour and states
 
@@ -70,15 +76,22 @@ the result (sheet width on the preview, full width on the entry panel).
   The shared 24px target keeps the secondary action usable in a compact row.
 - A prompt is not interactive until its server condition is true. Do not hide
   or reveal it with client-side state.
+- When checkout is enabled, show the upgrade from the second song in a free
+  book. At the limit, explain how to make room by removing a song. A full book
+  still prints free.
+- After payment is confirmed, replace the offer with the upgraded song count
+  and directions for saving a PDF. Returning from checkout alone grants no
+  upgrade. A visitor who cancels can continue using the same book.
 - On a phone the sheet-width prompts shrink to the viewport; the entry prompt is
   already fluid.
 
 ## Accessibility
 
-- The songbook message uses `role="status"`; the other prompts are ordinary
-  landmarks-free content and need no live region.
+- The gathering message uses `role="status"`. The capacity section takes
+  its accessible name from its heading. Other prompts need no live region.
 - Every action names its outcome: "Save this sheet", "Make a songbook",
   "Remove…", "Send feedback". A dismiss action is labelled by its visible text
   or an `aria-label` on the containing form.
 - Do not make the whole strip clickable; the action is a real button or link.
 - Keep DOM order consistent with the visible order of the offers and paper.
+- Place the upgrade button after the songbook count and set-wide controls.

@@ -12,8 +12,7 @@ module Retained
 
     validates :token, presence: true, uniqueness: true, length: { is: 16 }
 
-    # A nil expiry belongs to a page an account has kept. Everything else is on
-    # the anonymous 180-day clock.
+    # Library items, upgraded books and the songs they hold have no expiry.
     scope :active, -> { where("expires_at IS NULL OR expires_at > ?", Time.current) }
   end
 
@@ -39,7 +38,13 @@ module Retained
   def touch_retention!
     return if expires_at.nil?
 
-    update_column(:expires_at, RETENTION_PERIOD.from_now)
+    # A simultaneous purchase or save may already have cleared the expiry.
+    expiry = RETENTION_PERIOD.from_now
+    renewed = self.class.where(id: id).where.not(expires_at: nil).update_all(expires_at: expiry)
+    return reload if renewed.zero?
+
+    self.expires_at = expiry
+    clear_attribute_change(:expires_at)
   end
 
   # A saved page stops expiring. Removing it from the library puts it back on

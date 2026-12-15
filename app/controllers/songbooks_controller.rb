@@ -21,7 +21,7 @@ class SongbooksController < ApplicationController
     # the offer that gathers sheets a visitor already made — wants the set it
     # just created. Only this one value is honoured, so the parameter cannot
     # send anyone anywhere else.
-    if params[:then] == "add_song"
+    if params[:then] == "add_song" && !songbook.full?
       redirect_to root_path(songbook: songbook.token)
     else
       redirect_to songbook
@@ -29,7 +29,9 @@ class SongbooksController < ApplicationController
   end
 
   def show
-    @songbook = Songbook.renew_retention!(params[:token])
+    @songbook = Songbook.preload(entries: :lyric).renew_retention!(params[:token])
+    @upgrade_available = SongbookCheckout.available_for?(@songbook)
+    session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
     @generated_page_key = generated_page_key
     @created_songbook = created_songbook
     # A song added to a set lands here rather than on its own page, and the
@@ -109,7 +111,7 @@ class SongbooksController < ApplicationController
     tokens = Array(params[:lyric_tokens].presence || params[:lyric_token])
       .map(&:to_s)
       .uniq
-      .first(Songbook::MAX_SONGS)
+      .first(Songbook.new_book_limit)
     by_token = Lyric.active.where(token: tokens).index_by(&:token)
 
     tokens.filter_map { |token| by_token[token] }

@@ -38,6 +38,10 @@ Rails.application.routes.draw do
     end
   end
   resources :songbooks, only: %i[create show update], param: :token
+  post "songbooks/:token/checkout", to: "songbook_checkouts#create", as: :songbook_checkout
+  get "checkout/:reference/return", to: "songbook_checkouts#show", as: :songbook_checkout_return
+  get "checkout/:reference/cancel", to: "songbook_checkouts#cancel", as: :songbook_checkout_cancel
+  post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook
   patch "songbooks/:token/songs/:lyric_token",
     to: "songbooks#update_song",
     as: :update_songbook_song

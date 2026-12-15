@@ -47,7 +47,7 @@ generation-success check, not a funnel. Read it as the two event counts. The
 account flow adds one: `Account to saved item` reads `Account Prompt Shown` →
 `Account Created` → `Library Item Saved` over 24 hours.
 
-The twenty-two names in use, grouped by the flow that fires them:
+The twenty-four names in use, grouped by the flow that fires them:
 
 - Print flow: `Print Page Generated`, `Second Print Page Generated`, `Print
   Dialog Opened`, `Songbook Created`, `Songbook Created From Offer`, `Songbook
@@ -55,6 +55,9 @@ The twenty-two names in use, grouped by the flow that fires them:
 - Entry flow: `Song Search Submitted`, `Song Search Missed`, `Song Result
   Selected`, `Manual Entry Submitted`, `Feedback Submitted`, `Feedback Prompt
   Shown`.
+- The two upgrade events are `Songbook Upgrade Shown` and
+  `Songbook Checkout Requested`. Paid orders are counted in the application
+  database and reconciled against Stripe.
 - Account flow: `Account Created`, `Account Signed In`, `Account Prompt Shown`,
   `Account Prompt Dismissed`, `Library Item Saved`, `Account Library Opened`.
   These answer whether optional accounts are used at all, which is the decision
@@ -163,6 +166,15 @@ six carry `page_count_in_session`, and their properties travel in
 
 The page-response path reports to Umami alone, so account events are ordinary
 Umami readings.
+
+On an eligible book the binder reports `Songbook Upgrade Shown` once per
+book in a tab when session storage works. Its local response key deduplicates
+reloads and it carries the usual `page_count_in_session` bucket. A form submit
+reports `Songbook Checkout Requested` without properties. This counts attempts,
+including canceled and interrupted checkouts. A redirect cannot prove payment.
+Keep tokens, local keys, Stripe URLs, references, payment IDs and buyer details
+out of analytics. Strip a Stripe Checkout referrer and reduce any local
+checkout return URL to `/checkout` before reporting.
 
 Page-level markers ride `<body>` data attributes and are reported on
 `turbo:load`: `trackPageview`, `trackGeneratedPage`, and `trackCreatedSongbook`,

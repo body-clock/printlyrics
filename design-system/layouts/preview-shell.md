@@ -1,21 +1,24 @@
 ---
-sourcesHash: 10e30700e4c7f446057f4781a2df01d6dcec77ff3f431866797801bbcadf8462
+sourcesHash: ba273068055e3adf7812214c642120aa9827b84872714ba05283f5ce566dd320
 id: preview-shell
 description: >-
-  Own the print-preview page: a fixed control bar, the neutral stage, one or
-  more paper sheets with per-song formatting, and optional offers.
+  Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
+  with per-song formatting, and optional offers on the print preview.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
   - app/views/lyrics/show.html.erb
   - app/views/songbooks/show.html.erb
+  - app/views/songbooks/_capacity.html.erb
   - app/views/shared/_preview_controls.html.erb
   - app/views/shared/_sheet_mark.html.erb
   - app/javascript/controllers/preview_controller.js
+  - app/javascript/lib/songbook_contents.js
   - app/javascript/controllers/layout_preference_controller.js
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_contents_test.rb
 ---
 
 # Preview shell
@@ -38,8 +41,7 @@ tests:
 ```erb
 <div class="preview-shell"
      data-controller="preview"
-     data-action="turbo:before-cache@document->preview#restoreSources
-                  beforeprint@window->preview#reportPrint
+     data-action="beforeprint@window->preview#reportPrint
                   resize@window->preview#fitPagePreview
                   afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
@@ -56,7 +58,7 @@ tests:
   </nav>
 
   <p class="page-summary no-print" data-preview-target="pageSummary" aria-live="polite"></p>
-  <%= render "shared/sheet_mark" %>
+  <%= render "shared/sheet_mark" unless @songbook&.upgraded? %>
 
   <section class="songbook-binder no-print" aria-labelledby="songbook-heading">
     <div class="songbook-binder-head">
@@ -69,6 +71,9 @@ tests:
         <%= render "shared/preview_controls", scope: "all" %>
       </div>
     </section>
+    <% if upgrade_available || @songbook.upgraded? || @songbook.full? %>
+      <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: upgrade_available %>
+    <% end %>
     <ol class="songbook-tracks">
       <li class="songbook-track" data-preview-binder-song="...">
         <a class="songbook-track-link" href="#song-...">
@@ -105,7 +110,8 @@ tests:
 - On a sheet `.control-start` holds New sheet and Start songbook.
   `.control-groups` holds the segmented controls. Print is their sibling so
   it can share the first row with the actions on a phone. A songbook's bar
-  contains Add a song and Print all. Its formatting lives in the binder and dock.
+  contains Add a song and Print all. At the song limit, the capacity link
+  replaces Add a song. Formatting lives in the binder and dock.
 - `.page-summary` reports paper size, margins, and page count; the preview
   controller updates it and it is `aria-live="polite"`.
 - `.layout-status` is a polite status region inside the dock. It becomes
@@ -121,8 +127,8 @@ tests:
   pagination, per-song layout, `--preview-scale`, and the frame height.
   Compare the frame and sheet widths at every viewport size. Only the screen
   preview scales down. Printing restores the natural height and letter width.
-  Before Turbo caches a preview, restore the original song sources with their
-  current book layouts so Back can paginate all the lyrics again.
+  Keep original stanzas and current song layouts in an inert template so
+  Turbo can paginate the whole book again on Back.
 - A songbook adds `.songbook-binder` before the paper. It is `no-print`, widens
   past the paper on desktop, and holds the heading, set-wide `.songbook-format`
   card, and `.songbook-tracks` as one card per song. Cards are links into the
@@ -140,6 +146,14 @@ tests:
   `data-preview-columns`, and `data-preview-layout-url`.
 - The songbook suggestion and sheet mark precede the paper. Save and
   feedback actions follow it.
+- `#songbook-capacity` sits between `#songbook-format` and `.songbook-tracks`
+  when an upgrade is available, the book is full, or the book is upgraded.
+  At capacity, the toolbar's add link points to this section, where the
+  visitor can see how to make room.
+- Only an upgraded shell carries `data-contents-heading`. The preview builds
+  numbered contents and song pages inside `.paper-pages` and leaves out the
+  sheet mark. The summary counts both kinds of pages. The dock follows only
+  song pages.
 
 ## Composition
 
@@ -153,26 +167,25 @@ tests:
 - The shell owns the fixed-bar offset. A child must not add its own top padding
   to clear the bar.
 - On a phone a sheet's control bar becomes a two-row grid. A songbook's bar has
-  only the add action and Print, so it stays one row and its shell top padding
+  only a navigation link and Print, so it stays one row and its shell top padding
   shrinks with it. The paper is scaled rather than clipped, and the page must
   not scroll horizontally.
-- A songbook may render many sheets. The binder order and the page order are
-  the same; the controller measures pages but does not reorder songs. A binder
-  card jumps to its song; the dock formats the song in view; the binder's format
-  card changes every song.
+- A songbook may render many sheets. Songs follow binder order after any
+  contents pages. A binder card jumps to its song, the dock formats the song
+  in view, and the binder's format card changes every song.
 - The binder is one column on a phone and two columns from the desktop
   breakpoint. The dock is the always-reachable per-song control and must not
   become a second bulk control. On a phone the dock wraps its heading above the
   two controls.
-- The shell supports zero offers (a shared page) through all offers (a freshly
-  generated sheet). Visibility is server-owned.
+- The server determines which offers to render. The shell works with none.
 
 ## Accessibility
 
 - The control bar is a `<nav>` with a visible label and native buttons.
 - The page summary is a polite live region; it must not be the only way to know
   the page count. The paper itself remains readable.
-- Print hides chrome, so the printed document starts with the sheet's title.
+- Print hides chrome. The document starts with the contents heading in an
+  upgraded book and with the song title on free sheets and books.
 - The paper is not focusable; controls remain the only tab stops.
 - The dock's scrolling title is not a live region: scrolling through a set must
   not announce every song. Its control group carries an `aria-label` that names

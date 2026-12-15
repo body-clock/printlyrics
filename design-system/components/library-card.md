@@ -61,9 +61,9 @@ tests:
 
 - The card itself is not a link. Opening happens through the title or the
   "Open" action.
-- Removing returns the item to the anonymous retention window. There is no
-  confirmation step in this component; the action's label and danger hover are
-  the only signals.
+- Remove takes the item off this shelf in one step. The anonymous retention
+  window resumes only when no library or upgraded book still keeps it.
+  Removing an upgraded book leaves its link and upgrade intact.
 - A songbook's kind is "Songbook"; its title names the first song and the count.
 - The saved date uses a `<time datetime>` so it stays machine-readable.
 - Cards wrap their title anywhere and truncate nothing else; a long title must

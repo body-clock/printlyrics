@@ -19,7 +19,7 @@
   - Contract: [contract](components/form-errors.md)
 
 - **Inline offer**
-  - Description: Offer one optional next step tied to a result or visit, such as keeping a sheet, gathering sheets into a songbook, saving to a library, or reporting a print problem.
+  - Description: Offer one optional next step tied to a result or visit, such as keeping a sheet, gathering sheets into a songbook, upgrading that book, or reporting a print problem.
   - Contract: [contract](components/inline-offer.md)
 
 - **Library card**
@@ -27,7 +27,7 @@
   - Contract: [contract](components/library-card.md)
 
 - **Paper sheet**
-  - Description: Render one letter-size, print-first lyric sheet with a title, optional artist, stanzas, and the scan mark, in one of four supported size variants.
+  - Description: Render a letter-size lyric sheet in one of four sizes, or a contents page for an upgraded songbook. Preview and print share the same paper.
   - Contract: [contract](components/paper-sheet.md)
 
 - **Segmented control**

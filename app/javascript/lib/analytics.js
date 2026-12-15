@@ -1,9 +1,7 @@
 import { rememberCreatedSongbook, rememberReportedResponse, rememberReportedSheet } from "lib/reported_events"
 
-// The trailing slash is optional because Rails serves `/lyrics/<token>/` as the
-// same page, and a shared link that gained one would otherwise report the real
-// token.
-const TOKEN_PATHS = /^\/(lyrics|songbooks)\/[^/]+\/?$/
+// Redact the entire saved path, including nested routes and format suffixes.
+const TOKEN_PATHS = /^\/(lyrics|songbooks)\/[^/]+/
 
 // A share token is the only way to reach someone's saved page, so no reported
 // location may carry a real one. Paths become the synthetic `:token` form, and
@@ -13,7 +11,10 @@ export function analyticsUrl(href = window.location.href) {
   const url = new URL(href)
   const tokenPath = TOKEN_PATHS.exec(url.pathname)
 
-  if (tokenPath) {
+  if (url.pathname.startsWith("/checkout/")) {
+    url.pathname = "/checkout"
+    url.search = ""
+  } else if (tokenPath) {
     url.pathname = `/${tokenPath[1]}/:token`
     url.search = ""
   } else if (url.searchParams.has("songbook")) {
@@ -36,6 +37,7 @@ export function analyticsTitle() {
 // through: they are the acquisition signal.
 export function analyticsReferrer() {
   if (!document.referrer) return null
+  if (new URL(document.referrer).hostname === "checkout.stripe.com") return null
 
   return new URL(document.referrer).origin === window.location.origin ?
     analyticsUrl(document.referrer) : document.referrer

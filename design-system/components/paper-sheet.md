@@ -1,9 +1,9 @@
 ---
-sourcesHash: b46316b3d2937623798f45ba9fd437d0e2b4e74c3be845765ff194045827f075
+sourcesHash: 8e3ff5143fcadc8ebeb3dbfcfb6a1f81cdd2fdff1a0c26a59e0faafba018b1e8
 id: paper-sheet
 description: >-
-  Render one letter-size, print-first lyric sheet with a title, optional artist,
-  stanzas, and the scan mark, in one of four supported size variants.
+  Render a letter-size lyric sheet in one of four sizes, or a contents page
+  for an upgraded songbook. Preview and print share the same paper.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
@@ -12,9 +12,11 @@ sources:
   - app/views/shared/_sheet_mark.html.erb
   - app/helpers/application_helper.rb
   - app/javascript/controllers/preview_controller.js
+  - app/javascript/lib/songbook_contents.js
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_contents_test.rb
   - test/models/sheet_mark_test.rb
 ---
 
@@ -68,9 +70,13 @@ tests:
 - `.lyric-header` holds the title `h1` and optional artist `<p>`. The title
   falls back to the application's untitled translation; the consumer supplies
   the resolved title.
-- `.sheet-mark` is rendered once per response from the shared template and
-  cloned onto each page by the preview controller. Its code and label are
-  helper-owned; the component only positions it in the paper's bottom margin.
+- Single sheets and free songbooks use the shared `.sheet-mark` template.
+  The controller clones it onto each page, including continuation sheets.
+- Upgraded books omit the scan mark. Each `.paper` carries a centered
+  `.songbook-page-number` in the bottom margin, outside the text flow.
+- `.songbook-contents` uses `.paper.size-m` with a heading and an ordered list.
+  Each row has the title, optional artist, dotted leader and a fixed-width
+  `.contents-reference` for the first physical page of that song.
 
 ## Behaviour and states
 
@@ -78,8 +84,11 @@ tests:
   and the same margins. A theme change must not tint the sheet.
 - Interactivity lives outside the sheet: size, columns, pagination, and print
   are preview-shell controls.
-- The sheet can appear more than once in a songbook. Page order follows DOM
-  order and the binder order.
+- In an upgraded book, contents sheets precede the songs and count toward the
+  page total. Long titles and artists wrap. Move a row to the next contents
+  sheet when it no longer fits. Number the pages in DOM order from 1.
+- Songs follow binder order. Every layout change recalculates the contents
+  references, including shifts caused by continuation sheets.
 - `size-m` is the default. Other sizes are chosen only through the segmented
   control.
 - Each songbook entry carries its own size and column count. A song's
@@ -88,8 +97,10 @@ tests:
 
 ## Accessibility
 
-- Each sheet is an `<article>` with a real `h1`; a songbook repeats the pattern
-  for each song. Do not replace headings with styled paragraphs.
+- Each sheet is an `<article>`. The opening sheet of each song and each
+  contents page have a real `h1`. A continuation needs no repeated heading.
+- Keep references readable in the contents list. The repeated page number in
+  the margin is `aria-hidden`.
 - Stanza text remains selectable, readable, and in DOM order. Two columns do not
   change reading order for assistive technology.
 - The scan mark is decorative (`aria-hidden`) and has a visible domain label; a

@@ -33,11 +33,15 @@
 
 <div class="preview-shell"
      data-controller="preview"
-     data-action="turbo:before-cache@document->preview#restoreSources
-                  beforeprint@window->preview#reportPrint
+     data-action="beforeprint@window->preview#reportPrint
                   resize@window->preview#fitPagePreview
                   afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
+  <% if @full_songbook_token %>
+    <p class="page-summary no-print">
+      <%= link_to t("songbooks.errors.back"), songbook_path(@full_songbook_token), class: "back-link" %>
+    </p>
+  <% end %>
 
   <nav class="control-bar no-print" aria-label="<%= t(".controls.label") %>">
     <div class="control-inner">

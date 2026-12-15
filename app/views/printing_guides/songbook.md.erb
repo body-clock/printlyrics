@@ -19,7 +19,7 @@
 <% %i[count own_sheet add_later customize word account].each do |question| %>
 ### <%== t(".faq.questions.#{question}.heading") %>
 
-<%== t(".faq.questions.#{question}.body") %>
+<%== songbook_faq_answer(question) %>
 
 <% end %>
 ## <%== t(".callout.heading") %>

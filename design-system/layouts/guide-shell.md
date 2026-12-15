@@ -1,5 +1,5 @@
 ---
-sourcesHash: 6cd28ffbfb6c344be28936713c68473781a516bce1314592255dfe6e946e9b1e
+sourcesHash: ff9882e68147b1d236b9b50f2069009c519fbf2f7d3529c7fc6fd23982dd1c57
 id: guide-shell
 description: >-
   Lay out a public long-form printing guide as one readable article with a
@@ -9,6 +9,8 @@ sources:
   - app/assets/tailwind/application.css
   - app/views/printing_guides/one_page.html.erb
   - app/views/printing_guides/songbook.html.erb
+  - app/views/printing_guides/songbook.md.erb
+  - app/helpers/printing_guides_helper.rb
 tests:
   - test/integration/printing_guides_test.rb
 ---
@@ -64,6 +66,9 @@ tests:
   callout. Do not skip a level for visual size.
 - The header's structured data is built from the same locale keys as the visible
   steps. When copy changes, both the visible and structured versions change.
+- In the songbook FAQ, `songbook_faq_answer` keeps the capacity and retention
+  answers consistent in HTML and Markdown. Describe the paid option only
+  while checkout is enabled.
 - The answer section is optional only when the guide has no single sentence
   answer; the steps and FAQ are required for a complete guide.
 - The callout contains one action and one paragraph. Do not stack two competing

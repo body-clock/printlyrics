@@ -141,3 +141,36 @@ class SavedItemRemovalTest < SavedItemTestCase
     assert_in_delta Retained::RETENTION_PERIOD.from_now, second.reload.expires_at, 1.minute
   end
 end
+
+class UpgradedSongbookRetentionTest < SavedItemTestCase
+  test "a book upgraded after it was saved stays available after the last library removal" do
+    lyric = Lyric.create!(lyrics: "First")
+    book = Songbook.start_with(lyric)
+    saved = SavedItem.add(user: create_user, item: book)
+    Songbook.find(book.id).upgrade!
+
+    saved.release!
+
+    assert_nil book.reload.expires_at
+    assert_nil lyric.reload.expires_at
+    assert_not SavedItem.exists?(item: book)
+  end
+
+  test "an upgraded book keeps a song when its sheet and another book leave the library" do
+    user = create_user
+    lyric = Lyric.create!(lyrics: "Shared")
+    upgraded = Songbook.start_with(lyric)
+    upgraded.upgrade!
+    other = Songbook.start_with(lyric)
+    saved_book = SavedItem.add(user: user, item: other)
+    saved_sheet = SavedItem.add(user: user, item: lyric)
+
+    saved_book.release!
+    saved_sheet.release!
+    assert_nil lyric.reload.expires_at
+    assert_not_nil other.reload.expires_at
+
+    upgraded.remove!(lyric)
+    assert_in_delta Retained::RETENTION_PERIOD.from_now, lyric.reload.expires_at, 1.minute
+  end
+end
