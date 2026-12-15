@@ -94,6 +94,8 @@ aliases:
   purge: app exec --reuse "bin/rails lyrics:purge_expired"
   feedback: app exec --reuse "bin/rails feedback:list"
   feedback-demand: app exec --reuse "bin/rails feedback:demand"
+  search-misses: app exec --reuse "bin/rails search_misses:report"
+  search-miss-list: app exec --reuse "bin/rails search_misses:list"
 
 asset_path: /rails/public/assets
 

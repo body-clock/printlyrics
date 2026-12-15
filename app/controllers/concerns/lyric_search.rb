@@ -17,6 +17,8 @@ module LyricSearch
       @results = search.results
 
       if search.empty?
+        SearchMiss.record(search, in_songbook: @songbook.present?, visit_sheet_count: visit.sheet_count)
+
         # A search that found nothing still tells us the song's name, and the
         # manual form on this page can use it: the sheet is made from the
         # visitor's own words either way.

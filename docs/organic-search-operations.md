@@ -61,43 +61,18 @@ Umami is the only analytics destination. It is self-hosted beside the
 application, and the earlier third-party service and the Google Analytics dual
 run are gone: their tags, bootstraps, and CSP origins are not in the code.
 
-Umami needs no event registration: a name the tracker receives is a row in its
-Events report, and the properties sent with it are available beside the count.
-Keep this vocabulary short deliberately. Each event answers one question, and
-every addition costs dashboard legibility and has to earn its place:
-
-| Event | Question it answers |
-| --- | --- |
-| `Song Search Submitted` | Did a visit look for a song by name? |
-| `Song Search Missed` | Did that search find nothing? |
-| `Song Result Selected` | Did the visit choose a match the search found? |
-| `Manual Entry Submitted` | Did a visit paste its own lyrics instead? |
-| `Print Page Generated` | Did the tool produce a sheet? |
-| `Print Dialog Opened` | Did a sheet reach the printer? |
-| `Second Print Page Generated` | Is a visit assembling more than one sheet? |
-| `Songbook Created` | Did a set of sheets come into being? |
-| `Songbook Created From Offer` | Did the suggestion produce that set? |
-| `Songbook Printed` | Did a set reach the printer as one job? |
-
-[The measurement contract](measurement-contract.md) holds the rule behind this
-list: the naming, the slots every tool fills, and what must never travel.
+Umami lists each event as soon as it receives it. Use the measurement
+contract's [event reference](measurement-contract.md#event-reference) to
+check names, triggers and properties against the dashboard.
 
 ### Events, properties, and subsets
-
-Umami reads both counts and event properties. The application sends
-`entry_method`, `songbook_size`, `songbook_origin`, `page_count_in_session`,
-`songbook_offer_surface`, `account_method`, `account_prompt_surface`,
-`saved_item_type`, `save_source`, and `feedback_reason` with the events that
-carry them, so a split can be read as a property rather than only as another
-row. The subset events below remain because a total and its split are clearer as
-one count over another, and because a funnel step has to be an event.
 
 Four events are subsets of another:
 
 - `Song Search Missed` is the subset of `Song Search Submitted` whose query
-  found nothing. It counts the searches that failed to serve the visitor; what
-  they were looking for sits in the feedback table, and submitting the miss
-  prompt also reports it as `Feedback Submitted`.
+  found nothing. The application records the wording in `search_misses`.
+  Submitting the optional miss prompt separately records feedback and reports
+  it as `Feedback Submitted`.
 - `Second Print Page Generated` is the subset of `Print Page Generated` at the
   second distinct sheet of a visit — the visit's own generation, not every route
   to a two-song packet. A set finished by adding a song to a draft an earlier
@@ -108,29 +83,21 @@ Four events are subsets of another:
   surface was a set. `Print Dialog Opened` still counts every print, so its
   series and its 90-day target stay continuous.
 - `Songbook Created From Offer` is the subset of `Songbook Created` where the
-  suggestion started the set. The offer's conversion rate is one over the other.
+  suggestion started the set.
 
-`Song Search Missed` and `Song Result Selected` split `Song Search Submitted`,
-which is neither's subset: the first is the searches that found nothing, the
-second the searches that found something the visitor chose. Searches that found
-something and were abandoned are the remainder, and they are only visible as the
-gap between the three.
+Use the search funnels to compare misses and selections. Retries, invalid
+submissions and source errors mean the gap between those counts and total
+submissions cannot isolate abandoned searches.
 
 A songbook counts as a set from its second song. `Songbook Created` is pinned to
 that threshold rather than to the row being inserted, because the row is created
 by a click: a one-song songbook is a draft, and a visitor who starts one and
 leaves is not counted as having made a set.
 
-Do not constrain these events with song titles, artist names, source IDs, lyric
-tokens, or URLs, and never send lyrics, titles, or real share tokens in an event
-payload.
-
-Umami's automatic pageviews and automatic event capture are off. Every pageview
-and every event is sent by application code through `lib/analytics.js`, which is
-also the only place that replaces a saved page's location and title. That makes
-`test/integration/analytics_test.rb` the guard: it asserts the tracker's
-`data-auto-track="false"` attribute, so a tag edit cannot silently restore
-automatic capture.
+Keep [browser privacy rules](measurement-contract.md#browser-privacy-rules)
+in force. The browser dispatcher redacts saved locations and titles.
+Rails sends only [verified feedback](measurement-contract.md#where-search-terms-go)
+to Umami directly.
 
 Campaign performance is read from Umami's native attribution, not from the
 application. Umami records `utm_source`, `utm_medium`, and `utm_campaign` from
@@ -267,7 +234,7 @@ Host, database, and application are Kamal accessories. They are booted once, and
 Do not turn on the tracker's own capture. It reports the live `location.href`,
 `document.title`, and `document.referrer`, and a saved page carries its share
 token and its song title in all three. The application has sent every pageview
-and every event through `app/javascript/lib/analytics.js` for that reason, and
+and every browser event through `app/javascript/lib/analytics.js` for that reason, and
 the script tag in `app/views/layouts/application.html.erb` carries
 `data-auto-track="false"` so the tracker only ever sends what it is handed.
 `test/integration/analytics_test.rb` holds that flag, so a tag edit cannot drop
@@ -289,8 +256,8 @@ name mapping to keep in step, and no per-event charge.
 | --- | --- |
 | **Events** | The row's **Events** count is the total; **Visitors** is the unique count. |
 | **Goals** | Optional saved conversions for the readings below. Umami counts an event without one. |
-| **Funnels** | The six saved funnels: **Search to printer** (`Song Search Submitted` → `Song Result Selected` → `Print Page Generated` → `Print Dialog Opened`, 60 min), **Search to miss** (`Song Search Submitted` → `Song Search Missed`, 60 min), **Sheet to printer** (`Print Page Generated` → `Print Dialog Opened`, 60 min, single sheet), **Set to printer** (`Songbook Created` → `Songbook Printed`, 24 h), **Offer to printed set** (`Songbook Offer Shown` → `Songbook Created From Offer` → `Songbook Printed`, 24 h), and **Account to saved item** (`Account Prompt Shown` → `Account Created` → `Library Item Saved`, 24 h). |
-| **Event data** | Each property with its value counts: `entry_method`, `songbook_size`, `songbook_origin`, `page_count_in_session`, `songbook_offer_surface`, `account_method`, `account_prompt_surface`, `saved_item_type`, `save_source`, and the feedback event's `feedback_surface`, `song_query`, `feedback_note`, and `feedback_reason`. |
+| **Funnels** | Check the [saved funnels](measurement-contract.md#saved-funnels) for step order and time windows. |
+| **Event data** | Read value counts for the [properties attached to each event](measurement-contract.md#event-reference). |
 | **Reports**, **Segments**, **Cohorts**, **Journeys** | Ad-hoc queries over the same events and properties. |
 
 Rules that make those surfaces read correctly:
@@ -527,10 +494,9 @@ it, and it never reads the database.
   and nothing loads it. A recording captures the DOM of whatever page it runs on,
   and some of those pages are somebody's saved sheet, so loading it would be the
   privacy incident the smoke test looks for rather than a feature to switch on.
-- **No retention.** A cohort here is the salted visitor hash, which rotates
-  monthly and which no product surface can be tied to: `docs/measurement-contract.md`
-  declines durable identity, so a returning-visitor reading would describe a hash
-  rather than a visitor.
+- **No account-level retention.** Umami's visitor hash rotates monthly.
+  The application keeps account identifiers out of analytics, so this
+  report cannot measure returning account holders.
 - **No revenue.** Nothing on the site is sold, so the report has nothing to read.
 
 ### Production event smoke test
@@ -552,11 +518,10 @@ No other analytics host should receive a request.
    arrives once and that no `Song Result Selected` follows it. Open the panel's
    **Find the lyrics** link and confirm it carries the query to a search engine
    in a new tab and that no event payload carries that URL.
-   Submit the miss prompt with the song you wanted: the note is stored, and
-   `Feedback Submitted`
-   arrives at `analytics.printlyrics.app` carrying the song, the note, and
-   `feedback_surface=search_miss` — from the server, so the request carries no
-   browser event.
+   Check that the miss event carries no query. With a synthetic test query,
+   confirm one matching row in `bin/kamal search-miss-list` before sending
+   feedback. Submit the miss prompt and check Umami for the server event
+   `Feedback Submitted` with `song_query` and `feedback_surface=search_miss`.
    The sheet that generation produced carries a line under the paper —
    "Something wrong with this print?" — which reports `Feedback Prompt Shown`,
    and whose link lands on `/feedback` with the surface and the print answer
@@ -589,14 +554,11 @@ No other analytics host should receive a request.
    `Print Dialog Opened` and one `Songbook Printed`, and that the print preview
    shows one sheet per song. Adding a third song must not report the creation
    again.
-8. Confirm no other event arrives, custom or automatic. The application emits
-   exactly twenty names — nineteen the browser sends and one the server sends
-   (`Feedback Submitted`) — so an unexpected custom event means stale
-   instrumentation. There is no automatic form, download, or outbound-link
-   event: the tag carries `data-auto-track="false"`. Submit a `button_to` form
-   on a saved page — **Make a songbook**, **Add another song**, or a set's
-   **Remove** — and confirm the only analytics request is the pageview, whose
-   `url` reads `/lyrics/:token` or `/songbooks/:token`.
+8. Compare the observed events with the [event reference](measurement-contract.md#event-reference).
+   Only `Feedback Submitted` comes from the server. Confirm the tracker has
+   `data-auto-track="false"` and sends no automatic form, download or
+   outbound-link events. Submitting a saved page's **Remove** form must
+   produce no automatic submit event or real share token.
 9. Inspect every event payload. A saved page must report the synthetic location
    `/lyrics/:token`, never the real token, and a songbook must report
    `/songbooks/:token`; that holds for the trailing-slash form Rails serves as
@@ -660,12 +622,10 @@ one for every frame response beneath it, and the count is of renderings. Read
 both names by session — whether the strip was there, and what the visits that
 saw it went on to do.
 
-Read the offer's conversion as the subset over the total the contract names —
-`Songbook Created From Offer` over `Songbook Created` — and not over
-`Songbook Offer Shown`: a rate over renderings answers how often a response
-converted, not how often the offer did. Read the two surfaces apart before
-drawing anything from either total: one name over both placements reports a strip
-nobody saw and a strip nobody acted on as the same number.
+Divide `Songbook Created From Offer` by `Songbook Created` for the share of
+songbooks created through the offer. To follow visits from the offer to a
+print, use the **Offer to printed set** funnel. Check each placement
+separately because one visit can produce several showings.
 
 `Second Print Page Generated` is the demand the suggestion can reach, because the
 offer renders only to a visit that already holds two sheets, and it keeps the
@@ -782,9 +742,14 @@ data. Once reliable conversion data exists, the site owner may replace the
 calibration target with a conversion-informed target without expanding product
 scope.
 
-Every review also reads the feedback visitors sent, because it is the one
-channel that holds what no dashboard can: the songs they asked for and could
-not get, and what was wrong with the prints that did come out. In production the
+Run `bin/kamal search-misses` to find repeated queries and compare empty
+candidate lists with rejected matches. Inspect the attempts and time budget
+with `bin/kamal search-miss-list`. The server counts submissions even when
+the browser blocks analytics, so use Umami alone for funnel rates. Keep raw
+queries private and use aggregate counts in shared reports.
+
+Every review also reads the feedback visitors sent about songs they wanted
+and problems with the prints they made. In production the
 demand is read with `bin/kamal feedback-demand`, which ranks the requested songs
 most-asked-first and counts one request however many spellings of it arrived;
 `bin/kamal feedback` prints the rows themselves, newest first. That ranking is
@@ -928,8 +893,8 @@ searched hit at least one miss. The search-to-sheet loss is larger still, so the
 miss is not the whole leak; abandonment after a successful search is the larger
 one and the `Search to printer` funnel is where it should be read.
 
-The 40 submitted queries are the only miss queries that exist: the event carries
-no query by contract, so the miss form is their only source. All 40 came from
+The 40 submitted queries were the only miss queries available for this period.
+It predates server-side miss recording, and the event carries no query. All 40 came from
 the miss prompt on `/`; the sheet's prompt has 607 showings and no submissions.
 Of the 39 real queries, 9 are reachable by metadata search with the change
 prepared after this reading (five already matched, four newly: `Margarita Ville`,

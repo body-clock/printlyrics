@@ -1,0 +1,55 @@
+# One row per completed, empty search, independent of browser analytics and
+# of whether the visitor chooses to send feedback.
+class SearchMiss < ApplicationRecord
+  RETENTION_PERIOD = 180.days
+  LINKS_AND_EMAILS = %r{(?:https?://|www\.|/(?:lyrics|songbooks)/)\S+|\S+@\S+}i
+
+  scope :recent, -> { order(created_at: :desc, id: :desc) }
+
+  def self.record(search, in_songbook:, visit_sheet_count:)
+    query = search.query.gsub(LINKS_AND_EMAILS, "[redacted]")
+    attempts = search.attempts
+    # Tokenization can turn an address into separate search terms. Keep the
+    # diagnostic counts but omit all request text when redacting a query.
+    if query != search.query
+      attempts = attempts.map { |attempt| attempt.except(:params) }
+    end
+
+    create!(
+      query: query.first(200), attempts: attempts, elapsed_ms: search.elapsed_ms,
+      deadline_reached: search.deadline_reached, in_songbook: in_songbook,
+      visit_sheet_count: visit_sheet_count
+    )
+  rescue ActiveRecord::ActiveRecordError => error
+    # A failed write must leave the manual form available. Database errors
+    # can include the statement and its values, so log only the error class.
+    Rails.logger.warn("Could not record search miss (#{error.class})")
+  end
+
+  def self.purge_expired!
+    where(created_at: ..RETENTION_PERIOD.ago).delete_all
+  end
+
+  def reason
+    return "no_terms" if attempts.empty?
+    return "rejected" if attempts.any? { |attempt| attempt.fetch("candidates").positive? }
+
+    "no_candidates"
+  end
+
+  # Describe the wording without guessing whether someone typed a lyric,
+  # title or artist. "Stand by Me" has a separator too.
+  def query_shape
+    return "redacted" if query.include?("[redacted]")
+
+    parsed = SongQuery.new(query)
+    return "title_artist_separator" if parsed.field_parts
+
+    case parsed.tokens.size
+    when 0 then "no_terms"
+    when 1 then "one_term"
+    when 2..5 then "two_to_five_terms"
+    else "six_or_more_terms"
+    end
+  end
+end

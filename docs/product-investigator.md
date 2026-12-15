@@ -26,7 +26,8 @@ a generator of what to build. Read the brief with that ordering in mind.
 | Channel | Where it lives | What it answers | What it cannot answer |
 | --- | --- | --- | --- |
 | Behaviour | Umami, through the read-only MCP endpoint | What visitors did to the shipped flow, step by step | Why; who they were; anything about a session that did not use JS |
-| Private intent | The feedback table, read on the production host | What a visitor asked for and could not get | Whether that visitor is representative |
+| Search misses | Private `search_misses` records | Which searches returned no matches and what the app tried | Whether the visitor later found the song |
+| Voluntary feedback | The feedback table on the production host | What visitors chose to report | Whether those visitors are representative |
 | External demand | Search Console export, supplied as a file | What the query space wants before it arrives | What those visitors did after arriving |
 | Product change | `CHANGELOG.md`, `version.txt`, git history | When the product changed, which explains step changes in behaviour | Whether a change caused a change in behaviour |
 | Inferred intent | Search results, competitor review pages, forum threads | Candidate jobs and vocabulary | Whether any of it describes this product's actual visitors |
@@ -169,27 +170,18 @@ Run in this order. Each step can end the investigation.
 
 ### 4.1 PrintLyrics instance
 
-The vocabulary, the funnels, and the properties for this deployment live in
-`docs/measurement-contract.md` and `docs/organic-search-operations.md`. The
-load-bearing constraints for the query plan:
+Use the [event reference](measurement-contract.md#event-reference) for
+allowed names and properties and the [saved funnels](measurement-contract.md#saved-funnels)
+for step order and windows. See the [operations runbook](organic-search-operations.md)
+for production checks.
 
-- The twenty event names in `docs/measurement-contract.md` are the vocabulary,
-  and that list is the ceiling. A name not in the list is drift; a name with no
-  events for 30 days is a retirement candidate.
-- `Second Print Page Generated` is not a funnel step. It fires before the second
-  print dialog, so it is read as a standalone packet-intent signal.
-- The six saved funnels are `Search to printer`, `Search to miss`,
-  `Sheet to printer`, `Set to printer`, `Offer to printed set`, and
-  `Account to saved item`; the last three use a 24-hour window, the rest 60
-  minutes.
-- The properties are the thirteen the contract lists — `page_count_in_session`,
-  `songbook_size`, `songbook_origin`, `songbook_offer_surface`, `entry_method`,
-  `account_method`, `account_prompt_surface`, `saved_item_type`, `save_source`,
-  `feedback_surface`, `feedback_reason`, `feedback_note`, and `song_query` — and
-  each rides only on the events that set it. Campaign values are URL attribution,
-  not properties.
-- Saved pages report `/lyrics/:token` and `/songbooks/:token`, so document
-  identity is not recoverable from a reported path.
+- Flag unexpected names and review events with no activity for 30 days.
+- Read `Second Print Page Generated` separately as evidence that a visit
+  produced several sheets.
+- Keep [private miss records](measurement-contract.md#private-search-records)
+  separate from Umami funnel counts. Share only aggregate findings.
+- Read campaigns from URL attribution. Saved paths report `/lyrics/:token`
+  and `/songbooks/:token`, which conceal document identity.
 
 ## 5. The output contract
 
