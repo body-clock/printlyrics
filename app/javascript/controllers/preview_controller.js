@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { sessionPageCountProperties, songbookSizeProperties, trackEvent } from "lib/analytics"
+import { renderSongbook } from "lib/songbook_contents"
 import { SettingsStore } from "lib/settings_store"
 
 const SIZE_KEY = "printlyrics-size"
@@ -28,10 +29,7 @@ export default class extends Controller {
     this.lastPrintReport = 0
 
     this.songs = this.songSources()
-    // Read before the first render replaces the sources with the pages it
-    // builds, the way the songs above it are. The mark is one element however
-    // many songs the surface holds, because it is cloned onto every page rather
-    // than repeated in the markup.
+    // Each marked sheet gets a clone of the same template.
     this.mark = this.element.querySelector("template[data-preview-mark]")?.content.firstElementChild.cloneNode(true)
 
     this.onScroll = this.onScroll.bind(this)
@@ -48,17 +46,26 @@ export default class extends Controller {
     if (this.scrollFrame) window.cancelAnimationFrame(this.scrollFrame)
   }
 
-  // The markup carries one source per song. A songbook source also carries the
-  // layout the server saved for that entry; a single sheet has no saved layout
-  // and follows the visitor's stored preference. Sources are read once, because
-  // the first render replaces them with the pages it builds.
+  // Keep the original stanzas in an inert template. A Turbo snapshot or a
+  // reconnect must build from those sources, never from the measured pages
+  // where a stanza may already be split across several sheets.
   songSources() {
-    return [...this.pagesTarget.querySelectorAll("[data-preview-song]")].map((source) => ({
+    let originals = this.element.querySelector("template[data-preview-sources]")
+    if (!originals) {
+      originals = document.createElement("template")
+      originals.dataset.previewSources = ""
+      originals.content.append(...this.pagesTarget.querySelectorAll("[data-preview-song]"))
+      this.element.append(originals)
+    }
+
+    return [...originals.content.children].map((source) => ({
+      source,
       token: source.dataset.previewSongToken,
       layoutUrl: source.dataset.previewLayoutUrl,
       size: source.dataset.previewSize || this.defaults.size,
       columns: String(source.dataset.previewColumns || this.defaults.columns),
       title: source.querySelector(".lyric-header h1")?.textContent.trim(),
+      artist: source.querySelector(".lyric-header p")?.textContent.trim(),
       header: source.querySelector(".lyric-header")?.cloneNode(true),
       stanzas: [...source.querySelectorAll(".stanza")].map((node) => node.textContent)
     }))
@@ -189,7 +196,12 @@ export default class extends Controller {
   renderPages() {
     this.pagesTarget.replaceChildren()
 
-    this.songs.forEach((song) => this.renderSong(song))
+    const heading = this.element.dataset.contentsHeading
+    if (heading) {
+      renderSongbook(this.pagesTarget, heading, this.songs, (song) => this.renderSong(song))
+    } else {
+      this.songs.forEach((song) => this.renderSong(song))
+    }
 
     const count = this.pagesTarget.querySelectorAll(".paper").length
     this.pageSummaryTarget.textContent = count === 1 ?
@@ -204,31 +216,35 @@ export default class extends Controller {
   // song that outgrows one sheet continues onto a bare page, in that same
   // format.
   renderSong(song) {
+    if (song.token) {
+      song.source.dataset.previewSize = song.size
+      song.source.dataset.previewColumns = song.columns
+    }
+
     let page = this.appendPage(song, song.header)
     if (song.token) page.id = `song-${song.token}`
     let column = page.querySelector(".lyric-column")
+    const advance = () => {
+      column = this.nextColumn(page)
+      if (!column) {
+        page = this.appendPage(song)
+        column = page.querySelector(".lyric-column")
+      }
+      return column
+    }
 
     song.stanzas.forEach((text) => {
       const stanza = this.stanzaElement(text)
       column.append(stanza)
-      if (this.overflows(column)) {
-        stanza.remove()
-        column = this.nextColumn(page)
-        if (!column) {
-          page = this.appendPage(song)
-          column = page.querySelector(".lyric-column")
-        }
-        column.append(stanza)
+      if (!this.overflows(column)) return
 
-        if (this.overflows(column)) this.splitOversizedStanza(stanza, () => {
-          column = this.nextColumn(page)
-          if (!column) {
-            page = this.appendPage(song)
-            column = page.querySelector(".lyric-column")
-          }
-          return column
-        })
+      // Move a whole stanza when possible. An oversized first stanza must
+      // start under its title instead of leaving a sheet with just a heading.
+      if (column.childElementCount > 1) {
+        stanza.remove()
+        advance().append(stanza)
       }
+      this.splitOversizedStanza(stanza, advance)
     })
   }
 
@@ -247,9 +263,6 @@ export default class extends Controller {
       lyrics.append(column)
     }
     paper.append(lyrics)
-    // A printed set carries the code on each of its sheets, including the bare
-    // one a long song continues onto: a loose page still says where it came
-    // from.
     if (this.mark) paper.append(this.mark.cloneNode(true))
     this.pagesTarget.append(paper)
     return paper

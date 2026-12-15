@@ -1,20 +1,22 @@
 ---
-sourcesHash: 823032e6386d1afd6c92f024f566f8f0ee6355044be19da0ec00bd73eeb8d50d
+sourcesHash: 70e4eb69f046442fa86affd4e6d56aa65cb70fe43246631cb7caa2d0a9294ca8
 id: print-preview
 description: >-
-  Let a visitor review a generated sheet or songbook, adjust lyric size and
-  columns for a sheet or for each song in a set, print or save it as PDF, and
-  optionally gather sheets into a songbook.
+  Review a lyric sheet or songbook, adjust size and columns, and print or save
+  as PDF. Upgraded books include a table of contents and numbered pages.
 status: discoverable
 sources:
   - app/views/lyrics/show.html.erb
   - app/views/songbooks/show.html.erb
+  - app/views/songbooks/_capacity.html.erb
   - app/views/shared/_preview_controls.html.erb
   - app/javascript/controllers/preview_controller.js
+  - app/javascript/lib/songbook_contents.js
   - app/javascript/controllers/layout_preference_controller.js
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_contents_test.rb
 ---
 
 # Print preview
@@ -38,7 +40,8 @@ Required regions:
 1. **Control bar** — back link and print action. A single sheet has its size and
    columns controls here; a songbook's bar keeps only the two actions, so it can
    be one row on a phone. On a sheet the bar also offers "Add another song"; on a
-   songbook the back link is the add action.
+   songbook the back link adds a song or points to the capacity message when
+   the book is full.
 2. **Page summary** — paper size, margins, and page count, updated after
    pagination.
 3. **Paper** — one or more sheets from the paper-sheet contract.
@@ -51,6 +54,12 @@ Optional regions:
 - **Songbook binder** — on a songbook, the home above the paper: a heading and
   count, a set-wide format card, and one navigable card per song with its title,
   artist, format summary, remove action, and a current-song marker.
+- **Songbook capacity** — an optional [inline offer](../components/inline-offer.md)
+  between the set-wide controls and the track list. After payment, this
+  section shows the upgraded allowance and instructions for saving a PDF.
+- **Contents** — an upgraded book starts with one or more
+  [paper sheets](../components/paper-sheet.md) listing each song and its
+  starting page. Page numbers replace the scan mark throughout the book.
 - **Song format dock** — on a songbook, a fixed `no-print` bar that names the
   song occupying the middle of the viewport and carries that song's size and
   columns controls. Its "All songs" link returns to the binder's format card.
@@ -98,7 +107,13 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
   last song in the set.
 - A songbook renders its binder before the paper. Removing a song updates the
   set and may change the page count; the summary follows the new render.
-- Offers appear after the paper; their server conditions decide visibility.
+- The server selects offers. When checkout is enabled, new books hold ten
+  songs for free. Books made before checkout retain their 25-song allowance.
+  One $6.99 purchase unlocks 100 songs on the same shared link. Free printing
+  and browser PDF saving remain available even at the limit.
+- A return to the preview rebuilds the pages from the original stanzas. Keep
+  the latest layout with each source so a browser restoration cannot duplicate
+  a contents list or split a stanza a second time.
 - The page summary is updated by the controller after measurement; it is not a
   static string.
 
@@ -112,7 +127,7 @@ Static:
 - Binder cards have no formatting controls and do link to their sheets.
 - A songbook renders a fixed format dock with the song's two controls and an
   "All songs" link.
-- Each sheet has a title `h1` and stanzas in DOM order.
+- Each song starts with a title `h1` followed by its stanzas in DOM order.
 
 Behavioural:
 
@@ -123,6 +138,15 @@ Behavioural:
   agree.
 - A binder card scrolls to its song and marks that card current.
 - A songbook reloads with each entry's saved layout.
+- At capacity the add link jumps to the upgrade or removal guidance. Canceling
+  checkout preserves the book. A confirmed upgrade removes the purchase button.
+- If another tab fills the book during entry, the new sheet still opens on
+  its own page with a link back to the full songbook.
+- Free books keep their scan marks. Upgraded books include every title and
+  artist in the contents, even for a 100-song set with long names. Verify
+  that changing columns shifts page references when a song changes length.
+- Count the pages in the resulting PDF. Each contents page and continuation
+  sheet counts once, and the total matches the preview.
 - Scrolling to another song updates the dock's title and pressed options, and a
   dock change leaves every other song's layout alone.
 - The dock is absent from the printed result.
@@ -136,6 +160,7 @@ Commands:
 
 ```sh
 bin/rails test test/system/organic_conversion_test.rb
+bin/rails test test/system/songbook_contents_test.rb
 bin/rails test test:system
 ```
 

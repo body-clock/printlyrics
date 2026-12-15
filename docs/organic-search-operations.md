@@ -78,6 +78,8 @@ every addition costs dashboard legibility and has to earn its place:
 | `Songbook Created` | Did a set of sheets come into being? |
 | `Songbook Created From Offer` | Did the suggestion produce that set? |
 | `Songbook Printed` | Did a set reach the printer as one job? |
+| `Songbook Upgrade Shown` | Did the binder show the one-time price? |
+| `Songbook Checkout Requested` | Did a visitor submit the checkout form? |
 
 [The measurement contract](measurement-contract.md) holds the rule behind this
 list: the naming, the slots every tool fills, and what must never travel.
@@ -289,7 +291,7 @@ name mapping to keep in step, and no per-event charge.
 | --- | --- |
 | **Events** | The row's **Events** count is the total; **Visitors** is the unique count. |
 | **Goals** | Optional saved conversions for the readings below. Umami counts an event without one. |
-| **Funnels** | The six saved funnels: **Search to printer** (`Song Search Submitted` → `Song Result Selected` → `Print Page Generated` → `Print Dialog Opened`, 60 min), **Search to miss** (`Song Search Submitted` → `Song Search Missed`, 60 min), **Sheet to printer** (`Print Page Generated` → `Print Dialog Opened`, 60 min, single sheet), **Set to printer** (`Songbook Created` → `Songbook Printed`, 24 h), **Offer to printed set** (`Songbook Offer Shown` → `Songbook Created From Offer` → `Songbook Printed`, 24 h), and **Account to saved item** (`Account Prompt Shown` → `Account Created` → `Library Item Saved`, 24 h). |
+| **Funnels** | The six saved funnels: **Search to printer** (`Song Search Submitted` → `Song Result Selected` → `Print Page Generated` → `Print Dialog Opened`, 60 min), **Search to miss** (`Song Search Submitted` → `Song Search Missed`, 60 min), **Sheet to printer** (`Print Page Generated` → `Print Dialog Opened`, 60 min, single sheet), **Set to printer** (`Songbook Created` → `Songbook Printed`, 24 h), **Offer to printed set** (`Songbook Offer Shown` → `Songbook Created From Offer` → `Songbook Printed`, 24 h), and **Account to saved item** (`Account Prompt Shown` → `Account Created` → `Library Item Saved`, 24 h). See [measuring songbook upgrades](#measure-songbook-upgrades) for the separate sales check. |
 | **Event data** | Each property with its value counts: `entry_method`, `songbook_size`, `songbook_origin`, `page_count_in_session`, `songbook_offer_surface`, `account_method`, `account_prompt_surface`, `saved_item_type`, `save_source`, and the feedback event's `feedback_surface`, `song_query`, `feedback_note`, and `feedback_reason`. |
 | **Reports**, **Segments**, **Cohorts**, **Journeys** | Ad-hoc queries over the same events and properties. |
 
@@ -365,6 +367,20 @@ Rules that make those surfaces read correctly:
   from About. The tipping provider records completed payments.
 - In **Event data**, read `About Outbound Link Clicked` by `about_destination`
   to see which Body Clock links visitors followed.
+
+#### Measure songbook upgrades
+
+Use `Songbook Upgrade Shown` → `Songbook Checkout Requested` over 24 hours to
+see how many exposed visitors try checkout. Exposures include shared links and
+older books. A repeat attempt counts as another submit. An impression counts
+the first render per tab and book when session storage is available.
+
+For actual sales, count [confirmed orders](../README.md#songbook-upgrades) by
+`paid_at` for the same dates. Separate the original free allowances of 10 and
+25. Reconcile payments, refunds and disputes in Stripe. Book sales and Umami
+visitor counts have different units. A visitor may use several books, a link
+may be shared and analytics may be blocked. Compare free print completion
+before and after launch alongside sales.
 
 #### Read account adoption in Umami
 
@@ -590,7 +606,7 @@ No other analytics host should receive a request.
    shows one sheet per song. Adding a third song must not report the creation
    again.
 8. Confirm no other event arrives, custom or automatic. The application emits
-   exactly twenty names — nineteen the browser sends and one the server sends
+   twenty-four names — twenty-three the browser sends and one the server sends
    (`Feedback Submitted`) — so an unexpected custom event means stale
    instrumentation. There is no automatic form, download, or outbound-link
    event: the tag carries `data-auto-track="false"`. Submit a `button_to` form
@@ -620,6 +636,12 @@ No other analytics host should receive a request.
     two Body Clock links and the support links on the homepage and About.
     Confirm the events and their labels in **Event data**. Inspect the click
     payloads for the fixed labels and verify that they omit the outgoing URLs.
+12. In a sandbox book, check the priced offer at two songs, reload and verify
+    a single showing. Check the limit at ten songs and confirm printing still
+    works. Start checkout, cancel, then complete a test purchase. Check Umami
+    for the impression and submit events without private data and the database
+    for one paid order. Reopen the same book, add song 11 and verify contents,
+    page numbering and QR-free output. Keep test activity out of live counts.
 
 `Print Dialog Opened` is the product's **organic print completion** proxy. It
 means the visitor opened the browser dialog; it does not prove that a physical

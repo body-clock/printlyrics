@@ -22,19 +22,14 @@ class SavedItem < ApplicationRecord
     { "Lyric" => Lyric, "Songbook" => Songbook }[type]
   end
 
-  # Whether a page is still kept by any shelf: saved on its own, or held by a
-  # songbook some account has saved. Removing one association is not enough to
-  # return the page to the anonymous clock while another keeps it.
+  # An upgrade can happen after a shelf loaded its copy, so check the current
+  # book in the database. A saved or upgraded book keeps every song it holds.
   def self.keeps?(item)
-    exists?(item: item) || (item.is_a?(Lyric) && saved_songbook_containing(item).exists?)
-  end
+    return true if exists?(item: item)
+    return Songbook.where.not(upgraded_at: nil).exists?(id: item.id) if item.is_a?(Songbook)
 
-  def self.saved_songbook_containing(lyric)
-    where(item_type: "Songbook").where(
-      item_id: Songbook.joins(:entries)
-        .where(songbook_entries: { lyric_id: lyric.id })
-        .select(:id)
-    )
+    item.is_a?(Lyric) &&
+      Songbook.joins(:entries).where(expires_at: nil).exists?(songbook_entries: { lyric_id: item.id })
   end
 
   def self.add(user:, item:)
@@ -54,22 +49,14 @@ class SavedItem < ApplicationRecord
     end
   end
 
-  # Removing an item puts it back on the anonymous 180-day clock, unless it is
-  # still reachable through any saved item: token pages can be saved by more
-  # than one account, and a song can sit in a kept songbook.
+  # Release a free book before asking whether any other book keeps its songs.
   def release!
     transaction do
       destroy!
-      next if item.nil?
+      next if item.nil? || SavedItem.keeps?(item)
 
-      if item.is_a?(Songbook)
-        next if SavedItem.exists?(item: item)
-
-        item.release!
-        release_songbook_lyrics
-      elsif !SavedItem.keeps?(item)
-        item.release!
-      end
+      item.release!
+      release_songbook_lyrics if item.is_a?(Songbook)
     end
   end
 

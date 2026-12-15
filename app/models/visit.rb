@@ -37,7 +37,8 @@ class Visit
   def sheets
     return [] unless current?
 
-    Array(stored["sheets"]).grep(String)
+    # An older session may hold more sheets than a new book can now gather.
+    Array(stored["sheets"]).grep(String).last(Songbook.new_book_limit)
   end
 
   def sheet_count = sheets.size
@@ -84,7 +85,7 @@ class Visit
 
   def write(sheets, answered:)
     @session[SESSION_KEY] = {
-      "sheets" => sheets.last(Songbook::MAX_SONGS),
+      "sheets" => sheets.last(Songbook.new_book_limit),
       "at" => @clock.call.to_i,
       "offer_answered" => answered
     }
