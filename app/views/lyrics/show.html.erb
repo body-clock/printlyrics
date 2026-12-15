@@ -33,7 +33,10 @@
 
 <div class="preview-shell"
      data-controller="preview"
-     data-action="beforeprint@window->preview#reportPrint resize@window->preview#fitPagePreview afterprint@window->preview#restorePagePreview">
+     data-action="turbo:before-cache@document->preview#restoreSources
+                  beforeprint@window->preview#reportPrint
+                  resize@window->preview#fitPagePreview
+                  afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
 
   <nav class="control-bar no-print" aria-label="<%= t(".controls.label") %>">
@@ -55,12 +58,11 @@
 
       <div class="control-groups">
         <%= render "shared/preview_controls" %>
-
-        <button type="button" class="button button-print" data-action="preview#print">
-          <span aria-hidden="true">↗</span>
-          <span><%= t(".controls.print") %></span>
-        </button>
       </div>
+
+      <button type="button" class="button button-print" data-action="preview#print">
+        <%= t(".controls.print") %>
+      </button>
     </div>
   </nav>
 
@@ -102,8 +104,7 @@
   <% if @generated_page_key %>
     <div class="sheet-actions no-print">
       <button type="button" class="button button-primary" data-action="preview#print">
-        <span aria-hidden="true">↗</span>
-        <span><%= t(".actions.print_sheet") %></span>
+        <%= t(".actions.print_sheet") %>
       </button>
     </div>
   <% end %>

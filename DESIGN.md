@@ -224,7 +224,7 @@ dot, or a circle.
 | `--elevation-preview` | The neutral stage behind the paper. |
 | `--elevation-shadow-card` | The printed sheet resting on the stage. |
 | `--elevation-shadow-panel` | The floating search-results panel. |
-| `--elevation-shadow-notice` | The fixed flash notice. |
+| `--elevation-shadow-notice` | The fixed song formatting dock. |
 
 Shadows communicate layering; they are not decoration. Only the three named
 shadows exist. Do not invent a fourth.
@@ -272,12 +272,12 @@ Rules:
 | Token | Width | Surface |
 | --- | --- | --- |
 | `--layout-landing` | `43rem` | Entry and manual form |
-| `--layout-reading` | `46rem` | Guides and account pages |
+| `--layout-reading` | `46rem` | Guides |
 | `--layout-library` | `60rem` | Saved-items grid |
 | `--layout-wide` | `62rem` | Site header and footer |
 | `--layout-toolbar` | `76rem` | Print-preview control bar |
 | `--measure-prose` | `39rem` | Long-form copy inside a shell |
-| `--measure-panel` | `32rem` | Account panels and forms |
+| `--measure-panel` | `32rem` | Account pages, panels and forms |
 
 - The single responsive breakpoint is `700px`. Below it, the header hides its
   one-item nav, metadata grids and card grids collapse to one column, and the
@@ -285,8 +285,8 @@ Rules:
 - The header keeps one height across pages. Every header item occupies
   `--control-xs`; do not let one page's controls make the band taller.
 - Standalone controls target at least 24px; the back link and the search header
-  reserve `--control-touch` (44px). The remaining sub-24px inline links are an
-  open target-size gap recorded in the journal, not an approved exception.
+  reserve `--control-touch` (44px). Footer navigation and account links are
+  standalone controls even when their labels look like text.
 - No page may scroll horizontally at 320px. The paper is wider than a phone by
   design; the preview scales it with `--preview-scale` rather than clipping the
   page.

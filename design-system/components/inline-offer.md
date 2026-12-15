@@ -1,8 +1,8 @@
 ---
-sourcesHash: 4afeb3e04e2a67ba59d535eadc0556153f1dcd6df5ab1726bcff14480561a36a
+sourcesHash: 685ffe68d1d99539df6c94920e23e95b2d7e90f287f66b5b7325436cf762379c
 id: inline-offer
 description: >-
-  Offer one optional next step beneath the page's main result, such as keeping a
+  Offer one optional next step tied to a result or visit, such as keeping a
   sheet, gathering sheets into a songbook, saving to a library, or reporting a
   print problem.
 status: discoverable
@@ -21,11 +21,10 @@ tests:
 
 ## When to use
 
-- The page has already delivered its main result (a generated sheet, a library
-  page, a search miss) and there is one optional next step tied to that result.
+- The visitor has generated one or more sheets and can take a related action.
 - The offer can be declined without losing the result.
-- The offer is placed after the thing it refers to: under the paper, under the
-  entry panel, or under the search miss.
+- Place save and feedback actions under the paper. The songbook suggestion
+  relates to earlier sheets and sits above the entry form or preview.
 
 ## When not to use
 
@@ -49,7 +48,7 @@ Four partials with distinct anatomy and one shared visual role:
 
 - **Account offer** (`.account-prompt`): title, body, a primary save action,
   and a `.button-text` dismiss. `surface` is required and is either `sheet` or
-  `entry`; it labels the analytics property and selects the copy.
+  `songbook`. It labels the analytics property and selects the copy.
 - **Library offer** (`.library-prompt`): a one-line signed-in save, a
   "already saved" line, or a "library is full" line. The save action is
   secondary. No dismiss is needed because the visitor already has an account.
@@ -59,7 +58,7 @@ Four partials with distinct anatomy and one shared visual role:
 - **Feedback line** (`.feedback-prompt`): one line of copy and a link to the
   feedback page. It only renders when `page_key` is present.
 
-All variants are `no-print` and sit below the result. The offer width follows
+All variants are `no-print`. The offer width follows
 the result (sheet width on the preview, full width on the entry panel).
 
 ## Behaviour and states
@@ -67,9 +66,8 @@ the result (sheet width on the preview, full width on the entry panel).
 - An offer never auto-dismisses and never steals focus.
 - Dismiss sends a request; the visit stores the answer, so the offer disappears
   on the next server render for the rest of the visit.
-- The songbook offer's dismiss is a compact bordered control
-  (`.songbook-prompt-dismiss`) rather than a bare text action, because it sits
-  beside a primary action in a narrow strip.
+- Both the songbook and account offers use `.button-text` for dismissal.
+  The shared 24px target keeps the secondary action usable in a compact row.
 - A prompt is not interactive until its server condition is true. Do not hide
   or reveal it with client-side state.
 - On a phone the sheet-width prompts shrink to the viewport; the entry prompt is
@@ -83,5 +81,4 @@ the result (sheet width on the preview, full width on the entry panel).
   "Remove…", "Send feedback". A dismiss action is labelled by its visible text
   or an `aria-label` on the containing form.
 - Do not make the whole strip clickable; the action is a real button or link.
-- The account and songbook offers appear after the result in DOM order, so a
-  screen-reader user reaches the result first.
+- Keep DOM order consistent with the visible order of the offers and paper.

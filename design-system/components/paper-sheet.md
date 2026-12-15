@@ -1,5 +1,5 @@
 ---
-sourcesHash: 5b91f2547063c2c5f40f734d03bef68059216d03b69397010e993a9dda49d366
+sourcesHash: b46316b3d2937623798f45ba9fd437d0e2b4e74c3be845765ff194045827f075
 id: paper-sheet
 description: >-
   Render one letter-size, print-first lyric sheet with a title, optional artist,

@@ -130,6 +130,7 @@
 
 html {
   min-width: 320px;
+  scroll-padding-top: 4.75rem;
   background: var(--elevation-canvas);
 }
 
@@ -157,6 +158,8 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
 textarea:focus-visible {
   /* Opaque: a mixed ring can fall below the 3:1 non-text contrast minimum. */
   outline: 3px solid var(--ui-focus);
@@ -303,7 +306,6 @@ textarea:focus-visible {
   padding: 0;
   background: transparent;
   cursor: pointer;
-  font: inherit;
   text-decoration: underline;
 }
 
@@ -317,19 +319,18 @@ textarea:focus-visible {
   display: block;
 }
 
-.landing-frame > .flash {
-  position: static;
-  width: 100%;
-  margin-bottom: var(--space-4);
-  transform: none;
-}
-
 .entry-panel {
   width: 100%;
 }
 
 .intro {
-  padding: 0 0 var(--space-6);
+  padding: 0 0 var(--space-4);
+}
+
+.intro h1,
+.account-heading h1,
+.guide h1 {
+  text-wrap: balance;
 }
 
 .intro h1 {
@@ -353,7 +354,7 @@ textarea:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1-5) var(--space-5);
-  margin: 0 0 var(--space-10);
+  margin: 0 0 var(--space-8);
   padding: 0;
   color: var(--content-secondary);
   font-size: var(--text-meta);
@@ -410,11 +411,6 @@ textarea:focus-visible {
   background: var(--elevation-sunken);
   color: var(--content-secondary);
   font-size: var(--text-label);
-}
-
-.songbook-context a {
-  color: var(--ui-accent);
-  font-weight: var(--weight-bold);
 }
 
 .search-form {
@@ -505,6 +501,8 @@ textarea:focus-visible {
 }
 
 .search-results {
+  /* Reserve space for the focus ring inside the scrolling panel. */
+  padding: var(--space-1-5);
   background: var(--elevation-surface);
 }
 
@@ -525,7 +523,7 @@ textarea:focus-visible {
   align-items: center;
   gap: var(--space-5);
   border: 0;
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-1-5);
   background: transparent;
   color: var(--content-primary);
   cursor: pointer;
@@ -593,7 +591,7 @@ textarea:focus-visible {
   text-align: right;
 }
 
-.search-result-meta span:last-child {
+.search-result-meta span:not(.search-result-album) {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
 }
@@ -641,7 +639,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin: var(--space-8) 0;
+  margin: var(--space-6) 0;
   padding: 0;
   color: var(--content-secondary);
   font-size: var(--text-meta);
@@ -663,6 +661,13 @@ textarea:focus-visible {
   gap: var(--space-5);
 }
 
+.entry-link-note {
+  margin-top: calc(-1 * var(--space-3));
+  color: var(--content-secondary);
+  font-size: var(--text-meta);
+  text-align: center;
+}
+
 .metadata-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -671,6 +676,8 @@ textarea:focus-visible {
 
 .field {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
@@ -699,7 +706,7 @@ textarea:focus-visible {
 }
 
 .field textarea {
-  min-height: 20rem;
+  min-height: 12rem;
   resize: vertical;
   padding: var(--space-3);
   font-family: var(--font-serif);
@@ -765,7 +772,6 @@ textarea:focus-visible {
 
 .button-wide {
   width: 100%;
-  justify-content: space-between;
   padding-inline: var(--space-5);
 }
 
@@ -835,6 +841,13 @@ textarea:focus-visible {
   flex-wrap: wrap;
   gap: var(--space-1-5) var(--space-4);
   font-weight: var(--weight-bold);
+}
+
+.site-footer-nav a,
+.account-links a {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
 }
 
 .site-footer-nav a {
@@ -915,6 +928,7 @@ textarea:focus-visible {
 .explainer-steps h3,
 .use-cases h3 {
   margin: 0;
+  font-weight: var(--weight-bold);
   font-size: var(--text-label);
 }
 
@@ -922,7 +936,7 @@ textarea:focus-visible {
 .use-cases p {
   margin: var(--space-2) 0 0;
   color: var(--content-secondary);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
 }
 
 .explainer-note {
@@ -931,9 +945,14 @@ textarea:focus-visible {
   font-size: var(--text-label);
 }
 
+.guide-answer a,
+.songbook-context a,
+.feedback-prompt a,
+.library-prompt a,
 .explainer-note a {
   color: var(--ui-accent);
   font-weight: var(--weight-bold);
+  text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
@@ -976,7 +995,7 @@ textarea:focus-visible {
   max-width: var(--measure-prose);
   margin: calc(var(--space-1-5) * -1) 0 var(--space-4);
   color: var(--content-secondary);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
 }
 
 .guide-shell {
@@ -1011,6 +1030,12 @@ textarea:focus-visible {
 .guide-answer h2 {
   margin: 0;
   font-size: var(--text-title);
+}
+
+.guide-answer p,
+.guide-steps p,
+.guide-callout p {
+  max-width: var(--measure-prose);
 }
 
 .guide-answer p {
@@ -1057,12 +1082,14 @@ textarea:focus-visible {
 .guide-callout {
   margin-top: var(--space-10);
   border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
   padding: var(--space-6);
   background: var(--elevation-surface);
 }
 
 .guide-callout h2 {
   margin: 0;
+  font-size: var(--text-heading);
 }
 
 .guide-callout p {
@@ -1085,6 +1112,10 @@ textarea:focus-visible {
 
 .library-shell {
   width: min(100% - 2rem, var(--layout-library));
+}
+
+.account-shell:not(.library-shell) {
+  max-width: var(--measure-panel);
 }
 
 .account-heading {
@@ -1116,8 +1147,7 @@ textarea:focus-visible {
   background: var(--elevation-surface);
 }
 
-.account-panel > .account-form:first-child,
-.account-panel > .form-errors:first-child + .account-form {
+.account-panel > .account-form:first-child {
   margin-top: 0;
 }
 
@@ -1186,25 +1216,29 @@ textarea:focus-visible {
 }
 
 .account-links a {
+  text-decoration: underline;
   color: var(--ui-accent);
   font-weight: var(--weight-bold);
   text-underline-offset: 0.2em;
 }
 
+.field [aria-invalid="true"] {
+  border-color: var(--ui-danger);
+}
+
 .form-errors {
-  max-width: var(--measure-panel);
-  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
   border: 1px solid var(--border-danger);
   border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3);
   background: var(--ui-danger-surface);
   color: var(--ui-danger);
   font-size: var(--text-label);
 }
 
-.account-panel .form-errors {
-  max-width: none;
-  margin: 0 0 var(--space-4);
+.account-panel .account-divider + .form-errors {
+  margin-top: var(--space-5);
 }
 
 .library-capacity {
@@ -1322,7 +1356,8 @@ textarea:focus-visible {
 }
 
 .library-open::after {
-  content: " →";
+  margin-left: var(--space-1);
+  content: "→";
 }
 
 .library-open:hover {
@@ -1360,7 +1395,7 @@ textarea:focus-visible {
 .account-prompt,
 .library-prompt {
   display: flex;
-  width: var(--sheet-width);
+  width: min(100%, var(--sheet-width));
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -1401,8 +1436,8 @@ textarea:focus-visible {
   margin: 0;
 }
 
-.library-prompt {
-  padding-block: var(--space-3);
+p.library-prompt {
+  display: block;
 }
 
 .library-prompt p {
@@ -1418,13 +1453,10 @@ textarea:focus-visible {
   min-height: var(--control-sm);
 }
 
+/* Outcomes stay with the form or preview that produced them. */
 .flash {
-  position: fixed;
-  z-index: 50;
-  top: 5.25rem;
-  left: 50%;
   display: flex;
-  width: min(calc(100% - 2rem), 34rem);
+  margin-bottom: var(--space-4);
   align-items: flex-start;
   gap: var(--space-3);
   border: 1px solid;
@@ -1433,11 +1465,17 @@ textarea:focus-visible {
   border-left-width: 3px;
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
-  box-shadow: var(--elevation-shadow-notice);
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
   line-height: var(--leading-body);
-  transform: translateX(-50%);
+}
+
+.account-shell > .flash {
+  margin: var(--space-6) 0 0;
+}
+
+.account-shell > .flash + .account-panel {
+  margin-top: var(--space-4);
 }
 
 .flash-success {
@@ -1456,6 +1494,7 @@ textarea:focus-visible {
 
 .flash-message {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* A filled mark stays legible as a shape when the notice is read in a
@@ -1484,10 +1523,9 @@ textarea:focus-visible {
   background: var(--elevation-preview);
 }
 
-/* The preview's own control bar owns the top of the page, and the site header
-   is not rendered there, so its notices sit just below that bar. */
-.preview-body .flash {
-  top: 5.5rem;
+.preview-shell > .flash {
+  width: min(100% - 1rem, var(--sheet-width));
+  margin-inline: auto;
 }
 
 /* The sheet is taller than a phone, and the scrollbar that appears partway
@@ -1498,6 +1536,7 @@ textarea:focus-visible {
    the height is set can rule this out. */
 html:has(body.preview-body) {
   scrollbar-gutter: stable;
+  scroll-padding-top: 0;
 }
 
 .preview-shell {
@@ -1530,6 +1569,20 @@ html:has(body.preview-body) {
   padding: var(--space-2) var(--space-3);
   background: var(--elevation-surface);
   box-shadow: var(--elevation-shadow-notice);
+}
+
+.song-format-dock:has(.layout-status:not(:empty)) {
+  flex-wrap: wrap;
+}
+
+.layout-status {
+  flex-basis: 100%;
+  color: var(--ui-danger);
+  font-size: var(--text-label);
+}
+
+.layout-status:empty {
+  position: absolute;
 }
 
 .song-format-dock-heading {
@@ -1604,7 +1657,7 @@ html:has(body.preview-body) {
   min-height: 4.75rem;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: var(--space-3);
   margin: 0 auto;
 }
 
@@ -1625,15 +1678,16 @@ html:has(body.preview-body) {
 
 .control-groups {
   display: flex;
+  margin-left: auto;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .segmented-control {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
   margin: 0;
   border: 0;
   padding: 0;
@@ -1680,12 +1734,13 @@ html:has(body.preview-body) {
 
 .button-print:hover {
   background: var(--ui-accent);
+  color: var(--content-on-accent);
 }
 
 .control-start {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
 .control-start form,
@@ -1696,6 +1751,8 @@ html:has(body.preview-body) {
 
 .button-add-song {
   min-height: var(--control-md);
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
 }
 
 /* The songbook reads as a binder: a small set-wide format card, then one
@@ -1714,7 +1771,7 @@ html:has(body.preview-body) {
   margin-bottom: var(--space-3);
 }
 
-.songbook-binder-head h2 {
+.songbook-binder-head h1 {
   margin: 0;
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
@@ -1741,7 +1798,7 @@ html:has(body.preview-body) {
   scroll-margin-top: 6rem;
 }
 
-.songbook-format-copy h3 {
+.songbook-format-copy h2 {
   margin: 0;
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
@@ -1761,7 +1818,7 @@ html:has(body.preview-body) {
 
 .songbook-tracks {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -1803,7 +1860,7 @@ html:has(body.preview-body) {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: var(--space-0-5);
 }
 
 .songbook-track-number {
@@ -1882,6 +1939,21 @@ html:has(body.preview-body) {
   margin: 0 auto;
 }
 
+@media screen {
+  /* A sheet can be wider than the stage even above the phone breakpoint.
+     Contain its unscaled layout box while leaving room for the shadow. */
+  .paper-frame {
+    max-width: 100%;
+    overflow: clip;
+    overflow-clip-margin: var(--space-12);
+  }
+
+  .paper-pages {
+    transform: scale(var(--preview-scale, 1));
+    transform-origin: top left;
+  }
+}
+
 /* The bar's print action is fixed at the top of the stage and the reading ends
    at the bottom of the sheet, so the same commitment is offered where the eye
    already is. */
@@ -1897,7 +1969,7 @@ html:has(body.preview-body) {
 }
 
 .page-summary {
-  width: var(--sheet-width);
+  width: min(100%, var(--sheet-width));
   margin: 0 auto var(--space-3);
   color: var(--content-secondary);
   font-size: var(--text-meta);
@@ -1908,7 +1980,7 @@ html:has(body.preview-body) {
 /* The sheet's own line, under the paper: an invitation, not the next step, so it
    stays quieter than the songbook prompt above it. */
 .feedback-prompt {
-  width: var(--sheet-width);
+  width: min(100%, var(--sheet-width));
   margin: var(--space-3) auto 0;
   color: var(--content-secondary);
   font-size: var(--text-meta);
@@ -1917,7 +1989,7 @@ html:has(body.preview-body) {
 
 .songbook-prompt {
   display: flex;
-  width: var(--sheet-width);
+  width: min(100%, var(--sheet-width));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -1944,24 +2016,6 @@ html:has(body.preview-body) {
   min-height: var(--control-sm);
   flex: 0 0 auto;
   white-space: nowrap;
-}
-
-.songbook-prompt-dismiss {
-  flex: 0 0 auto;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--content-secondary);
-  cursor: pointer;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  padding: var(--space-2) var(--space-2);
-}
-
-.songbook-prompt-dismiss:hover {
-  border-color: var(--border-default);
-  background: var(--elevation-sunken);
-  color: var(--content-primary);
 }
 
 .paper {
@@ -2101,29 +2155,20 @@ html:has(body.preview-body) {
 
 @media screen and (max-width: 700px) {
   .landing-shell {
-    width: min(100% - 2rem, var(--layout-landing));
-    padding-top: var(--space-10);
-  }
-
-  .intro,
-  .search-section,
-  .lyrics-form {
-    padding-right: 0;
-    padding-left: 0;
-  }
-
-  .intro {
-    padding-top: 0;
-  }
-
-  .intro h1 {
-    font-size: var(--text-display);
+    padding-top: var(--space-8);
   }
 
   .tool-benefits {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .tool-benefits li {
+    gap: var(--space-1);
+  }
+
+  .search-submit {
+    min-width: 0;
   }
 
   .explainer-steps {
@@ -2140,16 +2185,16 @@ html:has(body.preview-body) {
     padding-left: 0;
   }
 
-  .divider {
-    padding-inline: 0;
-  }
-
   .metadata-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .search-form {
-    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .search-miss-actions .button {
+    padding-inline: var(--space-2);
   }
 
   .search-result-button {
@@ -2162,7 +2207,7 @@ html:has(body.preview-body) {
     max-width: 7rem;
   }
 
-  .search-result-meta span:first-child {
+  .search-result-album {
     display: none;
   }
 
@@ -2217,18 +2262,17 @@ html:has(body.preview-body) {
     display: grid;
     width: 100%;
     min-height: 7rem;
-    grid-template-columns: 1fr;
-    gap: 0;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-2);
     padding: var(--space-2) var(--space-3) var(--space-3);
   }
 
-  .back-link {
-    min-height: 2.2rem;
-  }
-
   .control-groups {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
     justify-content: space-between;
-    gap: var(--space-1-5);
+    gap: var(--space-1);
   }
 
   .segmented-control {
@@ -2245,20 +2289,14 @@ html:has(body.preview-body) {
   }
 
   .button-print {
+    grid-area: 1 / 2;
     min-height: var(--control-sm);
     padding-inline: var(--space-3);
   }
 
-  .paper-frame {
-    width: calc(100% - 1rem);
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .page-summary {
-    width: calc(100% - 1rem);
-  }
-
+  .paper-frame,
+  .preview-shell .songbook-prompt,
+  .page-summary,
   .feedback-prompt,
   .account-prompt,
   .library-prompt {
@@ -2266,7 +2304,7 @@ html:has(body.preview-body) {
   }
 
   .site-header-inner {
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-2);
     padding: var(--space-3) 0;
     min-height: calc(var(--site-header-control) + 1.5rem);
   }
@@ -2282,12 +2320,12 @@ html:has(body.preview-body) {
     display: none;
   }
 
-  .flash {
-    top: 6rem;
+  .site-account {
+    gap: var(--space-2);
   }
 
-  .preview-body .flash {
-    top: 7.5rem;
+  .site-account a.site-account-register {
+    padding-inline: var(--space-2);
   }
 
   .account-shell {
@@ -2296,11 +2334,6 @@ html:has(body.preview-body) {
 
   .account-panel {
     padding: var(--space-5);
-  }
-
-  .account-heading h1,
-  .library-heading h1 {
-    font-size: var(--text-display);
   }
 
   .library-grid {
@@ -2322,7 +2355,6 @@ html:has(body.preview-body) {
   }
 
   .songbook-prompt {
-    width: calc(100% - 1rem);
     flex-wrap: wrap;
     gap: var(--space-2);
   }
@@ -2375,31 +2407,25 @@ html:has(body.preview-body) {
     padding: var(--space-2) var(--space-3);
   }
 
-  .preview-shell[data-songbook-size] .control-groups {
-    width: auto;
-    justify-content: flex-end;
-  }
-
   .paper[id^="song-"] {
     scroll-margin-top: 5rem;
   }
 
   .control-start {
-    gap: var(--space-3);
+    gap: var(--space-2);
+    justify-content: space-between;
+  }
+
+  .back-link {
+    gap: var(--space-1);
   }
 
   .button-add-song {
     min-height: var(--control-sm);
-    padding-inline: var(--space-3);
   }
 
-  .paper {
-    transform: none;
-  }
-
-  .paper-pages {
-    transform: scale(var(--preview-scale, 1));
-    transform-origin: top left;
+  .button-add-song > [aria-hidden] {
+    display: none;
   }
 }
 
@@ -2468,6 +2494,7 @@ html:has(body.preview-body) {
 
   .paper-frame {
     width: var(--sheet-width);
+    height: auto !important;
     margin: 0;
     overflow: visible;
   }

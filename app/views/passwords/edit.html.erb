@@ -6,6 +6,7 @@
   <header class="account-heading">
     <p class="eyebrow"><%= t("accounts.eyebrow") %></p>
     <h1><%= t("accounts.password_reset.edit_heading") %></h1>
+    <p><%= t("accounts.password_reset.edit_intro") %></p>
   </header>
 
   <%= render "shared/flash" %>
@@ -16,13 +17,15 @@
       <div class="field">
         <div class="field-label-row">
           <%= form.label :password, t("accounts.password") %>
-          <span><%= password_hint %></span>
+          <span id="password-hint"><%= password_hint %></span>
         </div>
-        <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72 %>
+        <%= form.password_field :password, required: true, autocomplete: "new-password",
+              minlength: User::PASSWORD_MINIMUM_LENGTH, maxlength: 72, aria: field_aria(@user.errors, :password, hint: "password-hint") %>
       </div>
       <div class="field">
         <%= form.label :password_confirmation, t("accounts.password_confirmation") %>
-        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72 %>
+        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password",
+              maxlength: 72, aria: field_aria(@user.errors, :password_confirmation) %>
       </div>
       <%= form.submit t("accounts.password_reset.save_submit"), class: "button button-secondary" %>
     <% end %>

@@ -582,7 +582,7 @@ No other analytics host should receive a request.
    Now return to the entry panel with two sheets in the visit, confirm the same
    suggestion appears there, and confirm **Not now** leaves it out of the next
    page rendered.
-7. From a generated page, choose **Add another song**, add a second song, and
+7. From a generated page, choose **Start songbook**, add a second song, and
    print the set. Confirm exactly one `Songbook Created` arrives for the second
    song and no `Songbook Created From Offer`, because a set built by adding a
    song did not come from the suggestion. Confirm printing sends one
@@ -594,7 +594,7 @@ No other analytics host should receive a request.
    (`Feedback Submitted`) — so an unexpected custom event means stale
    instrumentation. There is no automatic form, download, or outbound-link
    event: the tag carries `data-auto-track="false"`. Submit a `button_to` form
-   on a saved page — **Make a songbook**, **Add another song**, or a set's
+   on a saved page — **Make a songbook**, **Start songbook**, or a set's
    **Remove** — and confirm the only analytics request is the pageview, whose
    `url` reads `/lyrics/:token` or `/songbooks/:token`.
 9. Inspect every event payload. A saved page must report the synthetic location

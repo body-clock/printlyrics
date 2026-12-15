@@ -1,5 +1,5 @@
 ---
-sourcesHash: 5e5515ad089be3bf57706e94b9c0d9e78cfd342778d2c6d128a5967b54935a78
+sourcesHash: 232f0705330855b6ea78a2a9d716b1b8be7b99760ec88c51da6ff34c1a3f7d26
 id: account-shell
 description: >-
   Arrange a narrow account page with one heading, a single bordered panel for
@@ -55,7 +55,8 @@ tests:
 </div>
 ```
 
-- `.account-shell` is `--layout-reading` wide with the page-shell top padding.
+- Single-form account pages centre the heading, panel and links as one column
+  bounded by `--measure-panel`. The library keeps its wider shell.
 - `.account-heading` is bounded by `--measure-prose`; the `h1` uses
   `--text-display`; the intro uses `--content-secondary`.
 - `.account-panel` is bounded by `--measure-panel`, has a

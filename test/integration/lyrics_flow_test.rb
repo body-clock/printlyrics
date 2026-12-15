@@ -58,7 +58,7 @@ class LyricsFlowTest < LyricsFlowTestCase
     assert_select "script[type='application/ld+json']", /WebApplication/
     assert_select "script[type='application/ld+json']", /UtilitiesApplication/
     assert_select "script[type='application/ld+json']", /\"price\":\"0\"/
-    assert_select ".intro p", /no copying from another lyrics site/i
+    assert_select ".intro p", /paste your own lyrics/i
     assert_select ".site-footer .app-version[aria-label='PrintLyrics version #{app_version}']", "v#{app_version}"
     assert_select "main", /No account/
     assert_select "script[data-website-id][data-auto-track='false']", count: 1
@@ -118,7 +118,8 @@ class LyricsFlowTest < LyricsFlowTestCase
     end
 
     assert_response :unprocessable_content
-    assert_select "[role='alert']", /Please paste your lyrics/
+    assert_select "[role='alert'] #error-lyrics", /Please paste your lyrics/
+    assert_select "#lyric_lyrics[aria-invalid='true'][aria-describedby='error-lyrics']"
     assert_select "input[name='lyric[source_url]']", count: 0
   end
 end
@@ -541,7 +542,7 @@ class SharedLyricPageTest < LyricsFlowTestCase
 
     assert_redirected_to root_path
     follow_redirect!
-    assert_select "[role='alert']", /That lyric page expired or wasn't found/
+    assert_select "[role='alert'] .flash-message", I18n.t("lyrics.errors.expired")
   end
 
   test "sitemap does not publish saved shareable lyric pages" do

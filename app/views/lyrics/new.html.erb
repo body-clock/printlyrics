@@ -50,8 +50,8 @@
 
     <section class="entry-panel" aria-labelledby="page-heading">
       <div class="intro">
-        <h1 id="page-heading"><%= t(".heading") %></h1>
-        <p><%= t(".intro") %></p>
+        <h1 id="page-heading"><%= t(@songbook ? ".songbook.heading" : ".heading") %></h1>
+        <p><%= t(@songbook ? ".songbook.intro" : ".intro") %></p>
       </div>
 
       <% if @songbook %>
@@ -62,18 +62,15 @@
                 count: @songbook.entries.size,
                 view_link: link_to(t(".songbook.view"), songbook_path(@songbook), data: { turbo_frame: "_top" })) %>
         </p>
+      <% else %>
+        <ul class="tool-benefits" aria-label="<%= t(".benefits.label") %>">
+          <% t(".benefits.items").each do |benefit| %>
+            <li><%= benefit %></li>
+          <% end %>
+        </ul>
+
+        <%= render "shared/songbook_prompt", class_name: "songbook-prompt-landing", surface: "entry" %>
       <% end %>
-
-      <ul class="tool-benefits" aria-label="<%= t(".benefits.label") %>">
-        <% t(".benefits.items").each do |benefit| %>
-          <li><%= benefit %></li>
-        <% end %>
-      </ul>
-
-      <%# The entry panel is where a visit that already made sheets comes back
-          for the next one, so the offer belongs here as well as on the sheet.
-          A visit already adding to a set is not offered another one. %>
-      <%= render "shared/songbook_prompt", class_name: "songbook-prompt-landing", surface: "entry" unless @songbook %>
 
       <div class="search-section">
         <div class="section-heading">
@@ -83,7 +80,9 @@
 
         <div class="search-composer"
           data-controller="lyric-search"
-          data-action="click@window->lyric-search#dismissFromOutside keydown.esc@window->lyric-search#close">
+          data-action="click@window->lyric-search#dismissFromOutside
+                       focusin@window->lyric-search#dismissFromOutside
+                       keydown.esc@window->lyric-search#close">
           <%= form_with url: search_lyrics_path,
             method: :post,
             data: {
@@ -178,7 +177,7 @@
                           <span><%= result.artist %></span>
                         </span>
                         <span class="search-result-meta" data-lyric-search-target="resultIdle">
-                          <% if result.album.present? %><span><%= result.album %></span><% end %>
+                          <% if result.album.present? %><span class="search-result-album"><%= result.album %></span><% end %>
                           <% if result.duration.positive? %><span><%= song_duration(result.duration) %></span><% end %>
                         </span>
                         <span class="search-result-loading search-busy-label"
@@ -216,7 +215,7 @@
                   <div class="search-miss-actions">
                     <%= link_to t(".search.miss.find"),
                           lyrics_lookup_url(@query),
-                          class: "button button-primary",
+                          class: "button button-secondary",
                           target: "_blank",
                           rel: "noopener" %>
 
@@ -254,7 +253,9 @@
         </div>
       </div>
 
-      <div class="divider"><span><%= t(".manual_divider") %></span></div>
+      <div class="divider">
+        <span><%= t(@lyric.lyrics.present? ? ".review_divider" : ".manual_divider") %></span>
+      </div>
 
       <%= form_with model: @lyric, url: lyrics_path, data: { turbo: false, analytics_submit: "Manual Entry Submitted" }, class: "lyrics-form" do |form| %>
         <% if @loaded_status.present? %>
@@ -263,14 +264,18 @@
         <%= hidden_field_tag :catalog_token, @catalog_token if @catalog_token.present? %>
         <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
 
+        <%= render "shared/form_errors", errors: @lyric.errors, messages: { lyrics: t("lyrics.errors.blank") } %>
+
         <div class="metadata-grid">
           <div class="field">
             <%= form.label :title, t(".form.title") %>
-            <%= form.text_field :title, placeholder: t(".form.optional"), autocomplete: "off" %>
+            <%= form.text_field :title, placeholder: t(".form.optional"), autocomplete: "off",
+                  aria: field_aria(@lyric.errors, :title) %>
           </div>
           <div class="field">
             <%= form.label :artist, t(".form.artist") %>
-            <%= form.text_field :artist, placeholder: t(".form.optional"), autocomplete: "off" %>
+            <%= form.text_field :artist, placeholder: t(".form.optional"), autocomplete: "off",
+                  aria: field_aria(@lyric.errors, :artist) %>
           </div>
         </div>
 
@@ -280,12 +285,14 @@
             <span><%= t(".form.required") %></span>
           </div>
           <%= form.text_area :lyrics,
-            rows: 15,
+            rows: @lyric.lyrics.present? ? 15 : 8,
             placeholder: t(".form.lyrics_placeholder"),
+            aria: field_aria(@lyric.errors, :lyrics),
             required: true %>
         </div>
 
-        <%= form.button t(".form.submit"), class: "button button-primary button-wide" %>
+        <%= form.button t(@songbook ? ".songbook.submit" : ".form.submit"), class: "button button-primary button-wide" %>
+        <p class="entry-link-note"><%= t(@songbook ? ".songbook.link_note" : ".form.link_note") %></p>
       <% end %>
     </section>
   <% end %>

@@ -1,9 +1,9 @@
 ---
-sourcesHash: 27758e811567c1b86302904101ac4a28419a1dc30704293f21c5a42ccbd49c61
+sourcesHash: fecbf1f0a41ea57dc08eb83087cab20d48b5beccd9271b8deef477d41e054c99
 id: flash
 description: >-
-  Announce one page-level success or error outcome from the server in a fixed
-  notice that the visitor can read without leaving the page.
+  Announce one page-level success or error outcome from the server in an inline
+  notice that leaves the heading and controls visible.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
@@ -47,9 +47,9 @@ tests:
 
 ## Behaviour and states
 
-- The notice is fixed, centred, and bounded to `34rem`. It does not push
-  content and does not auto-dismiss; the next navigation or Turbo render
-  replaces it.
+- The notice sits in the document flow at the width of the form or preview.
+  It stays until the next navigation or Turbo render replaces it. Long
+  messages expand the notice without covering headings, controls or lyrics.
 - `detail` success and error surfaces use `--ui-success-surface` /
   `--ui-danger-surface` with `--border-success` / `--border-danger`. A 3px
   status rule on the leading edge carries `--ui-success` or `--ui-danger`, and
@@ -57,8 +57,8 @@ tests:
   `--elevation-surface`, so the outcome reads at a glance and without colour.
 - The message is body-size, medium-weight text in `.flash-message`; it is the
   one sentence the visitor must read, so it is not set at label size.
-- On preview pages the notice sits below the fixed control bar through the
-  `.preview-body .flash` offset.
+- On preview pages the shell reserves space below the fixed control bar.
+  The notice sits above the summary and paper.
 - Print hides `.flash`; a notice is never part of the sheet.
 
 ## Accessibility

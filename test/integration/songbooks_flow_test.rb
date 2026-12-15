@@ -338,6 +338,17 @@ class SongbookAccessFlowTest < ActionDispatch::IntegrationTest
     assert_equal [ "First Song" ], css_select("[data-preview-song] .lyric-header h1").map(&:text)
   end
 
+  test "an empty songbook offers to add a song without printing a blank book" do
+    lyric = Lyric.create!(lyrics: "First line")
+    songbook = Songbook.start_with(lyric)
+    delete songbook_song_path(songbook, lyric.token)
+    follow_redirect!
+
+    assert_select ".control-bar a[href=?]", root_path(songbook: songbook.token)
+    assert_select ".songbook-binder", /empty/
+    assert_select "[data-action='preview#print'], .segmented-control, .song-format-dock", count: 0
+  end
+
   test "removing a song from another set leaves this one alone" do
     mine = Lyric.create!(lyrics: "Mine", title: "Mine")
     theirs = Lyric.create!(lyrics: "Theirs", title: "Theirs")

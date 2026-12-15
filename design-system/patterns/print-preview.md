@@ -1,5 +1,5 @@
 ---
-sourcesHash: 823032e6386d1afd6c92f024f566f8f0ee6355044be19da0ec00bd73eeb8d50d
+sourcesHash: 0d4976b272cfccbe6515c4f874e55567e2c710cb81a8dd055cc47d51da87dd04
 id: print-preview
 description: >-
   Let a visitor review a generated sheet or songbook, adjust lyric size and
@@ -33,12 +33,12 @@ tests:
 
 ## Structure
 
-Required regions:
+Required regions for a nonempty preview (an empty songbook keeps the add
+action, song count and empty state until a song is added):
 
-1. **Control bar** — back link and print action. A single sheet has its size and
-   columns controls here; a songbook's bar keeps only the two actions, so it can
-   be one row on a phone. On a sheet the bar also offers "Add another song"; on a
-   songbook the back link is the add action.
+1. **Control bar** — New sheet, Start songbook, size, columns and Print on a
+   single sheet. On a phone the actions share the first row and formatting
+   occupies the second. A songbook keeps Add a song and Print all in one row.
 2. **Page summary** — paper size, margins, and page count, updated after
    pagination.
 3. **Paper** — one or more sheets from the paper-sheet contract.
@@ -98,7 +98,8 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
   last song in the set.
 - A songbook renders its binder before the paper. Removing a song updates the
   set and may change the page count; the summary follows the new render.
-- Offers appear after the paper; their server conditions decide visibility.
+- The server decides which offers appear. The songbook suggestion precedes
+  the paper, and save and feedback actions follow it.
 - The page summary is updated by the controller after measurement; it is not a
   static string.
 
@@ -122,7 +123,8 @@ Behavioural:
 - The binder's controls change every song and stay active only while all songs
   agree.
 - A binder card scrolls to its song and marks that card current.
-- A songbook reloads with each entry's saved layout.
+- Each card's format summary follows both per-song and bulk changes immediately.
+  A songbook reloads with each entry's saved layout.
 - Scrolling to another song updates the dock's title and pressed options, and a
   dock change leaves every other song's layout alone.
 - The dock is absent from the printed result.
