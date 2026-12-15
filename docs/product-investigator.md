@@ -173,7 +173,7 @@ The vocabulary, the funnels, and the properties for this deployment live in
 `docs/measurement-contract.md` and `docs/organic-search-operations.md`. The
 load-bearing constraints for the query plan:
 
-- The twenty event names in `docs/measurement-contract.md` are the vocabulary,
+- The twenty-four event names in `docs/measurement-contract.md` are the vocabulary,
   and that list is the ceiling. A name not in the list is drift; a name with no
   events for 30 days is a retirement candidate.
 - `Second Print Page Generated` is not a funnel step. It fires before the second
@@ -181,15 +181,16 @@ load-bearing constraints for the query plan:
 - The six saved funnels are `Search to printer`, `Search to miss`,
   `Sheet to printer`, `Set to printer`, `Offer to printed set`, and
   `Account to saved item`; the last three use a 24-hour window, the rest 60
-  minutes.
-- The properties are the thirteen the contract lists — `page_count_in_session`,
-  `songbook_size`, `songbook_origin`, `songbook_offer_surface`, `entry_method`,
+  minutes. For [songbook upgrades](organic-search-operations.md#measure-songbook-upgrades),
+  read the 24-hour offer-to-checkout conversion separately from paid orders.
+- The contract lists `page_count_in_session`,
+  `songbook_size`, `songbook_origin`, `songbook_offer_surface`,
+  `entry_method`, `support_surface`, `about_destination`,
   `account_method`, `account_prompt_surface`, `saved_item_type`, `save_source`,
-  `feedback_surface`, `feedback_reason`, `feedback_note`, and `song_query` — and
-  each rides only on the events that set it. Campaign values are URL attribution,
-  not properties.
-- Saved pages report `/lyrics/:token` and `/songbooks/:token`, so document
-  identity is not recoverable from a reported path.
+  `feedback_surface`, `feedback_reason`, `feedback_note`, and `song_query`.
+  Read each property on the events that set it. Campaign values are URL attribution.
+- Saved pages report `/lyrics/:token` or `/songbooks/:token`. Local checkout
+  paths reduce to `/checkout` and hosted checkout referrers are excluded.
 
 ## 5. The output contract
 

@@ -18,14 +18,26 @@ Accounts are optional, not a gate. The homepage, search, manual entry, editing,
 preview, printing, and token-addressed pages all work signed out. Signing in
 lets a visitor keep up to ten lyric sheets or songbooks to print and edit later,
 across devices. Google is the first and loudest sign-in control;
-email and password are the fallback. This release has no paid tier, no billing,
-and no feature withheld from an account: create an account, keep something, and
-come back to it.
+email and password are the fallback. An upgrade belongs to one songbook and
+requires no account.
 
-A saved page is still an unlisted token URL rather than an authorization system.
-The account controls what appears in the library; it does not make a shared link
-private. Saved pages stop expiring while they are kept, and removing one returns
-it to the anonymous retention window.
+A saved page remains an unlisted URL. The library controls which links appear
+on the shelf. Anyone with a songbook link can edit it. A saved page stops
+expiring while it is kept.
+
+## Songbook upgrades
+
+When sales are enabled, new books hold 10 songs for free. Previously created
+books keep their 25-song allowance. From the second song, a one-time $6.99 USD
+purchase through Stripe Checkout expands that book to 100 songs. People can
+print every free book or save it as a PDF using the browser. Keep the upgrade
+off the paper and show the free option clearly at the limit.
+
+An upgraded book adds a table of contents, page numbers and QR-free printing.
+Page references follow the actual layout, including songs that span several
+pages. The book and songs it currently contains have no expiry. The link
+remains editable by anyone who has it, so buyers should bookmark it and share
+a PDF when they want to distribute a read-only copy.
 
 ## Brand Personality
 

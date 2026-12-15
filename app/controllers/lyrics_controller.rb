@@ -6,6 +6,10 @@ class LyricsController < ApplicationController
   def new
     @lyric = Lyric.new
     @songbook = songbook_context
+    if @songbook&.full?
+      return redirect_to @songbook, alert: t("songbooks.errors.at_capacity", limit: @songbook.song_limit)
+    end
+
     expose_markdown_twin(html_path: root_path, markdown_path: "/index.md")
     respond_to do |format|
       format.html
@@ -36,6 +40,7 @@ class LyricsController < ApplicationController
   end
 
   def show
+    @full_songbook_token = session.delete(:full_songbook_token)
     @lyric = Lyric.renew_retention!(params[:token])
     if session[:generated_lyric_token] == @lyric.token
       @generated_page_key = @lyric.token
@@ -73,7 +78,8 @@ class LyricsController < ApplicationController
 
     @songbook
   rescue Songbook::LimitReached
-    flash[:alert] = t("songbooks.errors.full", limit: Songbook::MAX_SONGS)
+    flash[:alert] = t("songbooks.errors.full", limit: @songbook.song_limit)
+    session[:full_songbook_token] = @songbook.token
     lyric
   end
 

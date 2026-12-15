@@ -1,0 +1,23 @@
+<% if upgrade_available %>
+  <section class="songbook-format no-print" id="songbook-capacity" aria-labelledby="capacity-heading"
+           data-analytics-page-response="Songbook Upgrade Shown"
+           data-analytics-response-key="upgrade-<%= songbook.token %>">
+    <div class="songbook-format-copy">
+      <h3 id="capacity-heading"><%= songbook.full? ? t(".full", limit: songbook.song_limit) : t(".heading") %></h3>
+      <p><%= t(".offer") %></p>
+      <p><%= t(".terms") %></p>
+      <% if songbook.full? %><p><%= t(".free") %></p><% end %>
+    </div>
+    <%= button_to t(".action", price: number_to_currency(SongbookPurchase::AMOUNT_CENTS / 100.0)),
+          songbook_checkout_path(songbook), class: "button button-secondary",
+          form: { data: { turbo: false, analytics_submit: "Songbook Checkout Requested" } } %>
+  </section>
+<% else %>
+  <section class="songbook-format no-print" id="songbook-capacity" aria-labelledby="capacity-heading">
+    <div class="songbook-format-copy">
+      <h3 id="capacity-heading"><%= t(songbook.upgraded? ? ".upgraded" : ".full", count: songbook.entries.size, limit: songbook.song_limit) %></h3>
+      <% if songbook.upgraded? %><p><%= t(".ready") %></p><% end %>
+      <% if songbook.full? %><p><%= t(".remove") %></p><% end %>
+    </div>
+  </section>
+<% end %>
