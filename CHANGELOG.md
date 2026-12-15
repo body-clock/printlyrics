@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.25.0](https://github.com/body-clock/printlyrics/compare/v1.24.0...v1.25.0) (2026-12-15)
+
+
+### Features
+
+* **songbook:** sell one-time upgrades for up to 100 songs ([#186](https://github.com/body-clock/printlyrics/issues/186)) ([561e143](https://github.com/body-clock/printlyrics/commit/561e143a6b8753e9449edc8e0d004971c7b847bf))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump debug from 1.11.1 to 1.11.2 ([#178](https://github.com/body-clock/printlyrics/issues/178)) ([00c5f79](https://github.com/body-clock/printlyrics/commit/00c5f79a9b555eb5680a63fe5a5b72d865515122))
+* **deps:** bump faraday from 2.15.1 to 2.16.0 ([#179](https://github.com/body-clock/printlyrics/issues/179)) ([3ceec47](https://github.com/body-clock/printlyrics/commit/3ceec47c3312b8fe3daf7ed9363150f984a1b955))
+* **deps:** bump honeybadger from 6.10.2 to 6.10.3 ([#182](https://github.com/body-clock/printlyrics/issues/182)) ([9bd9d5a](https://github.com/body-clock/printlyrics/commit/9bd9d5add884daeeaadfa6be092c884133ea602e))
+
 ## [1.24.0](https://github.com/body-clock/printlyrics/compare/v1.23.0...v1.24.0) (2026-12-14)
 
 
