@@ -1535,6 +1535,8 @@ p.library-prompt {
    browser reports a new scrollbar asynchronously, so no measurement taken while
    the height is set can rule this out. */
 html:has(body.preview-body) {
+  /* At 320px the gutter leaves less than the site's minimum width for the sheet. */
+  min-width: 0;
   scrollbar-gutter: stable;
   scroll-padding-top: 0;
 }
@@ -2422,6 +2424,7 @@ html:has(body.preview-body) {
 
   .button-add-song {
     min-height: var(--control-sm);
+    flex-shrink: 1;
   }
 
   .button-add-song > [aria-hidden] {

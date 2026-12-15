@@ -844,11 +844,18 @@ class PrintControlsTest < OrganicConversionTestCase
           width: width, height: 844, mobile: false, deviceScaleFactor: 1)
         visit path
         assert_selector ".page-summary", text: /1 page/
-        assert page.evaluate_script(<<~JS), "Clipped paper or controls at #{width}px on #{path}"
-          [...document.querySelectorAll(".control-bar button, .control-bar a, .paper")].every(element => {
+        # The fixed bar excludes the reserved scrollbar gutter even when innerWidth includes it.
+        assert page.evaluate_script(<<~JS), "Clipped paper or page count at #{width}px on #{path}"
+          [...document.querySelectorAll(".paper, .page-summary")].every(element => {
+            const rect = element.getBoundingClientRect()
+            const bar = document.querySelector(".control-bar").getBoundingClientRect()
+            return rect.left >= 0 && rect.right <= Math.min(bar.right, window.innerWidth)
+          })
+        JS
+        assert page.evaluate_script(<<~JS), "Clipped or covered control at #{width}px on #{path}"
+          [...document.querySelectorAll(".control-bar button, .control-bar a")].every(element => {
             const rect = element.getBoundingClientRect()
             if (rect.left < 0 || rect.right > window.innerWidth) return false
-            if (element.matches(".paper")) return true
             return [rect.left + 2, rect.right - 2].every(x =>
               element.contains(document.elementFromPoint(x, rect.top + rect.height / 2))
             )
