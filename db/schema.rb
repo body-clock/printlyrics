@@ -108,6 +108,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
     t.check_constraint "size IN ('s', 'm', 'l', 'xl')", name: "songbook_entries_size_supported"
   end
 
+  create_table "songbook_purchases", force: :cascade do |t|
+    t.integer "songbook_id"
+    t.string "reference", null: false
+    t.string "browser_key", null: false
+    t.string "checkout_session_id"
+    t.string "payment_intent_id"
+    t.integer "amount_cents", null: false
+    t.string "currency", null: false
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["checkout_session_id"], name: "index_songbook_purchases_on_checkout_session_id", unique: true
+    t.index ["payment_intent_id"], name: "index_songbook_purchases_on_payment_intent_id", unique: true
+    t.index ["reference"], name: "index_songbook_purchases_on_reference", unique: true
+    t.index ["songbook_id"], name: "index_songbook_purchases_on_songbook_id", unique: true
+    t.check_constraint "amount_cents > 0", name: "songbook_purchase_amount"
+    t.check_constraint "paid_at IS NULL OR (checkout_session_id IS NOT NULL AND payment_intent_id IS NOT NULL)", name: "songbook_purchase_payment"
+  end
+
   create_table "songbooks", force: :cascade do |t|
     t.string "token", null: false
     t.datetime "expires_at"
@@ -116,6 +135,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
     t.integer "user_id"
     t.string "visitor_key"
     t.string "share_token"
+    t.integer "free_song_limit", default: 25, null: false
+    t.datetime "upgraded_at"
     t.index ["expires_at"], name: "index_songbooks_on_expires_at"
     t.index ["share_token"], name: "index_songbooks_on_share_token", unique: true
     t.index ["token"], name: "index_songbooks_on_token", unique: true
@@ -155,5 +176,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
   add_foreign_key "sessions", "users"
   add_foreign_key "songbook_entries", "lyrics", on_delete: :cascade
   add_foreign_key "songbook_entries", "songbooks", on_delete: :cascade
+  add_foreign_key "songbook_purchases", "songbooks", on_delete: :nullify
   add_foreign_key "songbooks", "users"
 end

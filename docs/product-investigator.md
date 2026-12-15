@@ -180,8 +180,11 @@ for production checks.
   produced several sheets.
 - Keep [private miss records](measurement-contract.md#private-search-records)
   separate from Umami funnel counts. Share only aggregate findings.
+- For [songbook upgrades](organic-search-operations.md#measure-songbook-upgrades),
+  read the 24-hour offer-to-checkout conversion separately from paid orders.
 - Read campaigns from URL attribution. Saved paths report `/lyrics/:token`
-  and `/songbooks/:token`, which conceal document identity.
+  and `/songbooks/:token`, which conceal document identity. Local checkout
+  paths reduce to `/checkout` and hosted checkout referrers are excluded.
 
 ## 5. The output contract
 

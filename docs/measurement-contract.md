@@ -64,9 +64,13 @@ and event through [analytics.js](../app/javascript/lib/analytics.js).
   Use fixed labels for tracked links and omit their destination URLs.
 - Use `analyticsUrl`, `analyticsTitle` and `analyticsReferrer` on every send.
   Saved paths and titles become `/lyrics/:token` or `/songbooks/:token`,
-  including paths with a trailing slash. Drop saved-page query strings, mask
-  the `songbook` parameter elsewhere and strip fragments. Apply the same URL
-  rules to same-origin referrers. Preserve external referrers for attribution.
+  including nested paths, format suffixes and trailing slashes. Reduce local
+  checkout return URLs to `/checkout`. Drop saved-page and checkout query
+  strings, mask the `songbook` parameter elsewhere and strip fragments.
+  Apply the same URL rules to same-origin referrers. Omit Stripe Checkout
+  referrers and preserve other external referrers for attribution.
+- Keep Stripe URLs, checkout references, payment IDs and buyer details out
+  of analytics.
 - Let Umami read campaign parameters from the landing URL. The
   [printed QR code](../app/helpers/application_helper.rb) opens the homepage
   with `utm_source=paper` and no share token. A landing pageview measures a
@@ -92,6 +96,8 @@ name or custom properties.
 | `Songbook Created` | A songbook reached at least two songs | `songbook_origin` (`offer` or `add_song`), `songbook_size` |
 | `Songbook Created From Offer` | The offer produced that songbook | — |
 | `Songbook Printed` | A print attempt from a songbook preview | `songbook_size` |
+| `Songbook Upgrade Shown` | An eligible book displayed the price, once per book per tab when session storage works | `page_count_in_session` |
+| `Songbook Checkout Requested` | The visitor submitted the checkout form, including repeat attempts | — |
 | `Feedback Prompt Shown` | The generated sheet displayed its feedback prompt | `page_count_in_session` |
 | `Feedback Submitted` | Verified feedback saved and reported by Rails | `feedback_surface`, `song_query`, `feedback_note`, `feedback_reason` |
 | `Account Prompt Shown` | A fresh response displayed the save prompt | `account_prompt_surface` (`sheet` or `songbook`), `page_count_in_session` |
@@ -138,6 +144,10 @@ that never used the tool.
   Divide `Songbook Created From Offer` by `Songbook Created` for the share of
   creations from the offer. Use the offer funnel for conversion from exposure
   to print. One visit can render the offer several times.
+- **Upgrades.** Compare `Songbook Upgrade Shown` with `Songbook Checkout Requested`
+  over 24 hours. Submissions include canceled and interrupted checkouts.
+  Count [confirmed orders](organic-search-operations.md#measure-songbook-upgrades)
+  in the application database and reconcile them with Stripe.
 - **Completions.** A print attempt cannot confirm a physical print. Only the
   payment provider can confirm a tip. At low volumes, investigate large losses
   before drawing conclusions from small changes.

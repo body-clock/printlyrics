@@ -1,5 +1,5 @@
 ---
-sourcesHash: 3c518895a85419ff0fa8f70ef031dc32631d4de550e3e333961cb9db891385a5
+sourcesHash: 61f1ce0f08aa17cbf4bfea493e516de9a0a2036ced30b9cff935697aa7ee1745
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
@@ -75,6 +75,10 @@ task.
   Turnstile widget; it is a nested form and must stay outside the manual form.
 - A songbook token travels in hidden fields on search, result selection, and
   manual submission. Do not drop it when composing a new submit.
+- Opening the entry form for a full songbook returns to the book with a
+  capacity message before the visitor starts typing. If it fills while the
+  form is open, preserve the submitted lyrics as a standalone sheet with a
+  link back to the book.
 
 ## Verification
 

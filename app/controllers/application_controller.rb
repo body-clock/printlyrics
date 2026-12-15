@@ -1,6 +1,12 @@
 class ApplicationController < ActionController::Base
   include Authentication
 
+  # Turbo visits retain the policy of the first document, even when the
+  # checkout form comes from a later visit to a book.
+  content_security_policy do |policy|
+    policy.form_action :self, "https://checkout.stripe.com" if SongbookCheckout.enabled?
+  end
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and :has.
   allow_browser versions: :modern
 

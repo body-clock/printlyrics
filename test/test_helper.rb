@@ -62,6 +62,19 @@ module TurnstileSiteKey
   end
 end
 
+module SongbookCheckoutConfiguration
+  def with_songbook_checkout
+    config = Rails.configuration.x
+    previous = [ config.songbook_checkout_enabled, config.stripe_secret_key, config.stripe_webhook_secret ]
+    config.songbook_checkout_enabled = true
+    config.stripe_secret_key = "sk_test_printlyrics"
+    config.stripe_webhook_secret = "whsec_test_printlyrics"
+    yield
+  ensure
+    config.songbook_checkout_enabled, config.stripe_secret_key, config.stripe_webhook_secret = previous
+  end
+end
+
 module GoogleConfiguration
   # The test environment's credentials may or may not hold a Google client,
   # depending on whose machine runs the suite. Every test starts from the host
@@ -125,6 +138,7 @@ module ActiveSupport
     include TurnstileClientInjection
     include UmamiClientInjection
     include TurnstileSiteKey
+    include SongbookCheckoutConfiguration
     include GoogleConfiguration
     include GoogleAuthentication
 
@@ -135,6 +149,7 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     setup do
+      Rails.configuration.x.songbook_checkout_enabled = false
       SongQuery::Vocabulary::CACHE.clear
       Rails.configuration.x.google_client_id = nil
       Rails.configuration.x.google_client_secret = nil

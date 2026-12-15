@@ -20,8 +20,16 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
+<% %w[STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET].each do |name| %>
+<% unless ENV[name].to_s.strip.empty? %>
+    - <%= name %>
+<% end %>
+<% end %>
   clear:
     RAILS_SERVE_STATIC_FILES: true
+<% if %w[true false].include?(ENV["SONGBOOK_CHECKOUT_ENABLED"]) %>
+    SONGBOOK_CHECKOUT_ENABLED: "<%= ENV.fetch("SONGBOOK_CHECKOUT_ENABLED") %>"
+<% end %>
     DONATION_URL: "https://ko-fi.com/patrickperkins"
     # Public by design — it is in the page source. Umami generates it when the
     # site is added to the dashboard, and a blank value renders no tracker; the

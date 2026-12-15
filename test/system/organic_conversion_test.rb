@@ -1089,3 +1089,37 @@ class EntrySubmissionTest < OrganicConversionTestCase
     refute_includes calls.to_json, "Practice Song"
   end
 end
+
+class SongbookUpgradeBrowserTest < OrganicConversionTestCase
+  test "the paid offer stays off paper and an unavailable checkout keeps the free book usable" do
+    previous = SongbookCheckoutsController.checkout_factory
+    SongbookCheckoutsController.checkout_factory = -> { raise SongbookCheckout::Unavailable }
+    with_songbook_checkout do
+      book = Songbook.start_with(*10.times.map { |i| Lyric.create!(title: "Caroling #{i}", lyrics: "Our winter song") })
+      inject_on_new_document(analytics_capture_source)
+      visit songbook_path(book)
+      wait_for_umami_events("Songbook Upgrade Shown")
+      assert_text "10 of 10 free songs"
+      assert_button "Upgrade for $6.99"
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+      page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")
+      assert_no_selector "#songbook-capacity"
+      assert_selector ".paper", count: 10
+      page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "screen")
+      click_button "Upgrade for $6.99"
+      assert_text "Checkout is unavailable"
+      assert_button "Print all"
+      assert_selector ".paper", count: 10
+      assert_equal 1, umami_events_named("Songbook Upgrade Shown").size
+      assert_equal 1, umami_events_named("Songbook Checkout Requested").size
+      payloads = captured_umami_payloads.to_json
+      assert_not_includes payloads, book.token
+      assert_not_includes payloads, "Caroling"
+      assert_not_includes payloads, "checkout.stripe.com"
+    end
+  ensure
+    SongbookCheckoutsController.checkout_factory = previous
+  end
+end

@@ -1,10 +1,9 @@
 ---
-sourcesHash: 4afeb3e04e2a67ba59d535eadc0556153f1dcd6df5ab1726bcff14480561a36a
+sourcesHash: 1ca2f7ce1f3645bcf9b95032be039347db25f7ac3d43a304ddd80b57c6316871
 id: inline-offer
 description: >-
-  Offer one optional next step beneath the page's main result, such as keeping a
-  sheet, gathering sheets into a songbook, saving to a library, or reporting a
-  print problem.
+  Offer one optional next step after a result or songbook summary, such as
+  saving a sheet, gathering songs, or upgrading a songbook.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
@@ -12,7 +11,9 @@ sources:
   - app/views/shared/_library_prompt.html.erb
   - app/views/shared/_songbook_prompt.html.erb
   - app/views/shared/_feedback_prompt.html.erb
+  - app/views/songbooks/_capacity.html.erb
 tests:
+  - test/models/songbook_capacity_test.rb
   - test/system/organic_conversion_test.rb
   - test/system/accounts_test.rb
 ---
@@ -24,8 +25,8 @@ tests:
 - The page has already delivered its main result (a generated sheet, a library
   page, a search miss) and there is one optional next step tied to that result.
 - The offer can be declined without losing the result.
-- The offer is placed after the thing it refers to: under the paper, under the
-  entry panel, or under the search miss.
+- Place the offer below the relevant result, whether that is the paper, the
+  entry panel, a search miss, or a songbook's count and formatting controls.
 
 ## When not to use
 
@@ -38,13 +39,14 @@ tests:
 
 ## Public API
 
-Four partials with distinct anatomy and one shared visual role:
+The partials share one visual role.
 
 ```erb
 <%= render "shared/account_prompt", item: @lyric, surface: "sheet" %>
 <%= render "shared/library_prompt", item: @lyric %>
 <%= render "shared/songbook_prompt", surface: "sheet" %>
 <%= render "shared/feedback_prompt", page_key: @generated_page_key %>
+<%= render "songbooks/capacity", songbook: @songbook, upgrade_available: upgrade_available %>
 ```
 
 - **Account offer** (`.account-prompt`): title, body, a primary save action,
@@ -58,9 +60,12 @@ Four partials with distinct anatomy and one shared visual role:
   server-gated by `visit.offer_pending?`; `surface` is required.
 - **Feedback line** (`.feedback-prompt`): one line of copy and a link to the
   feedback page. It only renders when `page_key` is present.
+- The **songbook upgrade** uses the binder's `.songbook-format` layout. A
+  secondary button shows the one-time $6.99 price and opens Stripe Checkout.
+  The copy explains that this book can hold 100 songs and that anyone with the
+  link can edit it. Keep the print action available throughout.
 
-All variants are `no-print` and sit below the result. The offer width follows
-the result (sheet width on the preview, full width on the entry panel).
+All variants are `no-print` and follow the width of their sheet, panel, or binder.
 
 ## Behaviour and states
 
@@ -72,16 +77,22 @@ the result (sheet width on the preview, full width on the entry panel).
   beside a primary action in a narrow strip.
 - A prompt is not interactive until its server condition is true. Do not hide
   or reveal it with client-side state.
+- When checkout is enabled, show the upgrade from the second song in a free
+  book. At the limit, explain how to make room by removing a song. A full book
+  still prints free.
+- After payment is confirmed, replace the offer with the upgraded song count
+  and directions for saving a PDF. Returning from checkout alone grants no
+  upgrade. A visitor who cancels can continue using the same book.
 - On a phone the sheet-width prompts shrink to the viewport; the entry prompt is
   already fluid.
 
 ## Accessibility
 
-- The songbook message uses `role="status"`; the other prompts are ordinary
-  landmarks-free content and need no live region.
+- The gathering message uses `role="status"`. The capacity section takes
+  its accessible name from its heading. Other prompts need no live region.
 - Every action names its outcome: "Save this sheet", "Make a songbook",
   "Remove…", "Send feedback". A dismiss action is labelled by its visible text
   or an `aria-label` on the containing form.
 - Do not make the whole strip clickable; the action is a real button or link.
-- The account and songbook offers appear after the result in DOM order, so a
-  screen-reader user reaches the result first.
+- Place account and gathering prompts after the result in DOM order. The
+  upgrade button follows the songbook count and set-wide controls in reading order.

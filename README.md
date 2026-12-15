@@ -97,13 +97,67 @@ A generated page can be extended into a songbook: an ordered, token-addressed se
 of lyric sheets that prints as one job. A songbook keeps the generated-page
 contract — unlisted link, no account, and excluded from indexing.
 
+### Songbook upgrades
+
+Checkout is off by default. Books made while it is off keep their 25-song
+allowance. When enabled, new books get 10 free songs. Starting at two songs,
+the buyer can upgrade that book for **$6.99 USD once** through Stripe Checkout.
+The existing link gains space for 100 songs, numbered pages, an automatic table
+of contents and QR-free output. Use the browser’s Print → Save as PDF to keep a
+copy. Anyone with the link can edit the book. No account is required.
+
+#### Enable checkout
+
+1. Choose a [Stripe sandbox](https://docs.stripe.com/sandboxes/dashboard/manage)
+   for PrintLyrics. Use its test API key with permission to create and retrieve
+   Checkout Sessions. The app sets the USD price inline.
+2. Run a [local listener](https://docs.stripe.com/cli/listen) authenticated to
+   that sandbox. Forward `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded` to `/stripe/webhook` on the
+   development server. Set `STRIPE_SECRET_KEY`, the listener’s
+   `STRIPE_WEBHOOK_SECRET`, and `SONGBOOK_CHECKOUT_ENABLED=true` in the
+   development environment. Keep keys out of source control.
+3. Test cancel, completing a sandbox checkout from a book, closing the tab
+   after paying, reopening the original link and adding song 11. Confirm that
+   a book created before activation still allows 25 songs.
+4. Deploy the app and migration with sales off. In live mode create a Stripe
+   snapshot webhook at `https://printlyrics.app/stripe/webhook` for the same
+   events. Follow [Stripe’s fulfillment guide](https://docs.stripe.com/checkout/fulfillment).
+5. In the GitHub environment `printlyrics-prod`, set **secrets**
+   `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to the live API key and
+   the live endpoint's own signing secret. Set the environment **variable**
+   `SONGBOOK_CHECKOUT_ENABLED` to `true` when ready, then deploy. Kamal passes
+   the keys to the web container as secrets. Rails encrypted credentials
+   (`stripe.secret_key`, `stripe.webhook_secret`, `stripe.songbooks_enabled`)
+   remain the fallback when the corresponding settings are absent.
+6. To pause new sales, set the variable to `false` and redeploy. Keep the
+   webhook configured to finish payments in progress. Existing allowances
+   and paid books survive a pause.
+
+The server reserves one checkout per book. The original browser can resume it
+until Stripe marks it expired. A signed notification or a server-side lookup
+after the return verifies the matching session, reference, mode, paid status,
+amount and currency before granting access. Checkout uses an opaque reference
+and never sends lyrics, song titles or book tokens to Stripe. Refunds and
+disputes require manual review. They do not automatically remove songs or
+revoke a purchase.
+
+Count confirmed upgrades by original allowance without exposing payment IDs.
+See [measuring songbook upgrades](docs/organic-search-operations.md#measure-songbook-upgrades)
+for the related Umami events.
+
+```sh
+bin/rails runner 'p SongbookPurchase.where.not(paid_at: nil).joins(:songbook).group("songbooks.free_song_limit").count'
+```
+
 ## Accounts
 
 Accounts are optional, and the tool stays usable signed out. Google is the first
 and primary sign-in control on both account pages; email and password are the
 fallback. A free account keeps up to ten saved pages in `/library`, counting
 lyric sheets and songbooks together. Saved pages stop expiring while they are in
-the library; removing one returns it to the anonymous 180-day clock.
+the library. Removing the last save restores the 180-day window unless an
+upgrade still keeps the page.
 
 Google creates an account when its verified address is not already in use. It
 does not claim an existing email account: without an email-verification step,
@@ -123,12 +177,12 @@ deployment.
 
 ## Retention
 
-Generated pages and songbooks expire 180 days after their last visit, and visits
+Free, unsaved pages and songbooks expire 180 days after their last visit. Visits
 renew the retention window. Visiting a songbook renews it and every song in it.
-A page saved to an account is kept while the account holds it. Search misses
-are eligible for deletion 180 days after submission. Nothing purges
-expired rows on its own: cleanup is the explicit task below, which the
-`kamal purge` alias runs against production.
+An upgraded book and every song still in it have no expiry. A page saved to
+an account is kept while the account holds it. Search misses are eligible
+for deletion 180 days after submission. Run the task below to purge expired
+rows, or use `bin/kamal purge` in production.
 
 ```sh
 bin/rails lyrics:purge_expired

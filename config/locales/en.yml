@@ -83,10 +83,19 @@ en:
       remove_label: "Remove %{title} from your library"
       saved: "Saved. You can open it here any time."
       already_saved: "This page is already in your library."
-      removed: "Removed. The page keeps its share link for 180 days."
+      removed: "Removed from your library. The link still works."
       missing: "That page expired or can't be found."
       full: "You've used all %{limit} spots. Remove something before saving another."
       full_after_sign_in: "Signed in. Your library is full, so this page wasn't saved. Remove something and try again."
+
+  songbook_checkouts:
+    unavailable: "Checkout is unavailable right now. Your songbook is unchanged. Please try again later."
+    pending: "We’re checking your payment. Reopen this book in a moment. You don’t need to pay again."
+    busy: "Checkout is already open for this book. Finish in the original browser or try again later."
+    canceled: "You left checkout. Your songbook is still here."
+    complete: "Your songbook is upgraded. Bookmark this link to come back and print it again."
+    missing: "Open your original songbook link to check your upgrade."
+    limited: "Please wait a moment before starting another checkout."
 
   about:
     show:
@@ -347,6 +356,7 @@ en:
         questions:
           count:
             heading: "How many songs can one songbook hold?"
+            with_upgrade: "New songbooks hold 10 songs for free. Older books keep their 25-song limit. A one-time payment of $6.99 upgrades one book to 100 songs with a table of contents, numbered pages and no QR codes."
             body: "Up to 25 songs. A songbook becomes a set at its second song, so a songbook holding one song is still a draft sheet rather than a set."
           own_sheet:
             heading: "Does each song print on its own page?"
@@ -362,6 +372,7 @@ en:
             body: "You can, but a document editor leaves you managing page breaks and spacing so that each song starts on its own sheet. A songbook here does that already: every song keeps its sheet, the layout you chose applies to all of them, and the set prints as one job."
           account:
             heading: "Do I need an account, and how long does the songbook last?"
+            with_upgrade: "No account is required. Free, unsaved books stay available for 180 days after their last visit. Upgraded books have no expiry. Bookmark the link and share it only with people who can edit the book."
             body: "No account is required. A songbook lives behind an unlisted link and stays available for 180 days after its last visit; opening the set renews every song in it."
       callout:
         heading: "Make your songbook"
@@ -369,16 +380,31 @@ en:
         link: "Open the lyric printing tool"
 
   songbooks:
+    capacity:
+      heading: "Make a larger songbook"
+      full: "You’ve reached %{limit} songs"
+      offer: "Print or save up to 100 songs as a PDF with a table of contents, numbered pages and no QR codes."
+      terms: "Pay once for this book. It won’t expire. Anyone with the link can edit it."
+      action: "Upgrade for %{price}"
+      upgraded: "Upgraded · %{count} of %{limit} songs"
+      ready: "Your contents and page numbers update automatically. Choose Print all, then Save as PDF to keep a copy."
+      remove: "Remove a song to make room for another."
+      free: "You can still print free or remove a song to make room."
     errors:
+      at_capacity: "This book holds %{limit} songs. Open the song list to make room."
+      back: "Back to your songbook"
       expired: "That songbook expired or wasn't found"
       full: "That songbook already holds %{limit} songs. This sheet has its own page."
       layout: "Choose a supported size and column count"
     show:
+      contents: "Contents"
       seo:
         title: "Songbook | PrintLyrics"
         description: "An ordered set of lyric sheets, ready to print in one job."
       controls:
         label: "Songbook controls"
+        upgrade: "Add more songs"
+        full: "Songbook full"
         add_song: "Add a song"
         print: "Print all"
       actions:
@@ -392,6 +418,7 @@ en:
         all_songs_label: "Format all songs"
       binder:
         heading: "This songbook"
+        free_limit: "%{count} of %{limit} free songs"
         count:
           one: "%{count} song"
           other: "%{count} songs"
@@ -431,7 +458,7 @@ en:
       songbook: "Songbook printing guide"
       feedback: "Send feedback"
       about: "About"
-      retention: "Share links remain available for 180 days after their last visit."
+      retention: "Free, unsaved links remain available for 180 days after their last visit."
       version: "PrintLyrics version %{version}"
       version_display: "v%{version}"
     account_prompt:

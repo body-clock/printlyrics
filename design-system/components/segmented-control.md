@@ -1,5 +1,5 @@
 ---
-sourcesHash: c7df2ca65f9ffdc5f4ed13ec265ef8c44546c6ad4fa3d20101c953690a28c849
+sourcesHash: 52a5082f2695fc630074ed19d8f9e8ff60c6c52a4ddd64dce4a22f42747e0890
 id: segmented-control
 description: >-
   Let the visitor choose one value from a small fixed set of display options
@@ -15,6 +15,7 @@ sources:
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_contents_test.rb
 ---
 
 # Segmented control
@@ -93,6 +94,8 @@ The partial renders two fieldsets:
   reverse holds too.
 - A control scoped to the active song updates its pressed options as the visitor
   scrolls between songs. Its change applies only to that song.
+- Contents pages keep their own typography. On an upgraded book, changing
+  either control recalculates the page references as the songs reflow.
 - The selected option uses `--elevation-sunken`, a `--border-default` edge, and
   `--ui-accent` text. Unselected options are transparent and use
   `--content-secondary`.

@@ -256,7 +256,7 @@ name mapping to keep in step, and no per-event charge.
 | --- | --- |
 | **Events** | The row's **Events** count is the total; **Visitors** is the unique count. |
 | **Goals** | Optional saved conversions for the readings below. Umami counts an event without one. |
-| **Funnels** | Check the [saved funnels](measurement-contract.md#saved-funnels) for step order and time windows. |
+| **Funnels** | Check the [saved funnels](measurement-contract.md#saved-funnels) for step order and time windows. See [measuring songbook upgrades](#measure-songbook-upgrades) for the separate sales check. |
 | **Event data** | Read value counts for the [properties attached to each event](measurement-contract.md#event-reference). |
 | **Reports**, **Segments**, **Cohorts**, **Journeys** | Ad-hoc queries over the same events and properties. |
 
@@ -332,6 +332,20 @@ Rules that make those surfaces read correctly:
   from About. The tipping provider records completed payments.
 - In **Event data**, read `About Outbound Link Clicked` by `about_destination`
   to see which Body Clock links visitors followed.
+
+#### Measure songbook upgrades
+
+Use `Songbook Upgrade Shown` → `Songbook Checkout Requested` over 24 hours to
+see how many exposed visitors try checkout. Exposures include shared links and
+older books. A repeat attempt counts as another submit. An impression counts
+the first render per tab and book when session storage is available.
+
+For actual sales, count [confirmed orders](../README.md#songbook-upgrades) by
+`paid_at` for the same dates. Separate the original free allowances of 10 and
+25. Reconcile payments, refunds and disputes in Stripe. Book sales and Umami
+visitor counts have different units. A visitor may use several books, a link
+may be shared and analytics may be blocked. Compare free print completion
+before and after launch alongside sales.
 
 #### Read account adoption in Umami
 
@@ -582,6 +596,12 @@ No other analytics host should receive a request.
     two Body Clock links and the support links on the homepage and About.
     Confirm the events and their labels in **Event data**. Inspect the click
     payloads for the fixed labels and verify that they omit the outgoing URLs.
+12. In a sandbox book, check the priced offer at two songs, reload and verify
+    a single showing. Check the limit at ten songs and confirm printing still
+    works. Start checkout, cancel, then complete a test purchase. Check Umami
+    for the impression and submit events without private data and the database
+    for one paid order. Reopen the same book, add song 11 and verify contents,
+    page numbering and QR-free output. Keep test activity out of live counts.
 
 `Print Dialog Opened` is the product's **organic print completion** proxy. It
 means the visitor opened the browser dialog; it does not prove that a physical

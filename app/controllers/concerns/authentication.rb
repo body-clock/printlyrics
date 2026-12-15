@@ -60,6 +60,7 @@ module Authentication
     Current.session&.destroy
     Current.session = nil
     @resumed_session = nil
+    session.delete(:songbook_buyer)
     cookies.delete(:session_id)
   end
 
