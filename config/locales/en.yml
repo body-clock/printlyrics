@@ -10,6 +10,7 @@ en:
 
   accounts:
     eyebrow: "Your account"
+    pending_save: "After you sign in or create an account, we’ll save this page to your library and take you back to it."
     created: "Account created. You can keep sheets and songbooks here."
     email: "Email"
     password: "Password"
@@ -29,25 +30,25 @@ en:
       title: "Sign in | PrintLyrics"
       description: "Sign in to open your saved lyric sheets and songbooks."
       heading: "Sign in"
-      intro: "Open the sheets and songbooks you've saved, ready to print or edit on any device."
+      intro: "Open your saved lyric sheets and songbooks on any device."
       submit: "Sign in with email"
       failure: "That email and password didn't match."
       rate_limited: "Too many attempts. Please wait a few minutes and try again."
       welcome_back: "Signed in."
     register:
       title: "Create an account | PrintLyrics"
-      description: "Create a free PrintLyrics account to keep up to ten lyric sheets or songbooks for printing and editing later."
+      description: "Create a free PrintLyrics account to keep up to ten lyric sheets or songbooks to print again later."
       heading: "Create a free account"
-      intro: "Keep up to %{limit} lyric sheets or songbooks and come back to them later. Choose an email and password to start."
-      intro_with_google: "Keep up to %{limit} lyric sheets or songbooks and come back to them later. Google takes you in with one click."
+      intro: "Save up to %{limit} lyric sheets or songbooks and print them again from any device."
       submit: "Create account"
       rate_limited: "Too many account attempts. Please wait a few minutes and try again."
     password_reset:
       title: "Reset your password | PrintLyrics"
       description: "Reset the password for your PrintLyrics account."
       new_heading: "Reset your password"
-      new_intro: "Enter the email on the account. If it matches, we'll send a link to choose a new password."
+      new_intro: "Enter your account email and we'll send you a reset link."
       edit_heading: "Choose a new password"
+      edit_intro: "After you save your new password, sign in again on each device."
       email_submit: "Send reset link"
       save_submit: "Save password"
       rate_limited: "Too many attempts. Please wait a few minutes and try again."
@@ -61,16 +62,17 @@ en:
       title: "Your library | PrintLyrics"
       description: "Open the lyric sheets and songbooks saved to your PrintLyrics account."
       heading: "Your library"
-      intro: "Sheets and songbooks you save are here, ready to print or edit on any device."
+      intro: "Save up to %{limit} items. A songbook counts as one, however many songs it holds."
       count:
         one: "%{count} of %{limit} saved"
         other: "%{count} of %{limit} saved"
       capacity_label: "Library space used"
       saved_at: "Saved %{date}"
       open: "Open"
+      open_label: "Open %{title}"
       empty_eyebrow: "Nothing saved yet"
       empty_heading: "Keep your first sheet"
-      empty: "Generate a lyric sheet or build a songbook, then choose Save. It will be waiting here the next time you need it."
+      empty: "Make a sheet, then choose “Save to your library” below the preview."
       make_one: "Make a lyric sheet"
       kinds:
         lyric: "Lyric sheet"
@@ -83,7 +85,7 @@ en:
       remove_label: "Remove %{title} from your library"
       saved: "Saved. You can open it here any time."
       already_saved: "This page is already in your library."
-      removed: "Removed from your library. The link still works."
+      removed: "Removed from your library. The share link still works."
       missing: "That page expired or can't be found."
       full: "You've used all %{limit} spots. Remove something before saving another."
       full_after_sign_in: "Signed in. Your library is full, so this page wasn't saved. Remove something and try again."
@@ -110,7 +112,7 @@ en:
       support: "If you’d like to help, a tip goes toward hosting costs."
       share: "If you’d like to help, share PrintLyrics with someone who could use it."
   feedbacks:
-    created: "Thanks — your note is saved, and I read every one."
+    created: "Thanks for letting me know. I’ve received your note."
     errors:
       blank: "Add a note or a song title"
       verification: "That check didn't pass, so nothing was sent. Please try once more."
@@ -118,11 +120,11 @@ en:
       seo:
         title: "Send Feedback | PrintLyrics"
         description: "Tell me what you were trying to print, what got in the way, or what you would want next."
-      heading: "Tell me what you were trying to do"
-      intro: "PrintLyrics is built and maintained by one person. A sentence about what you were printing, or what stopped you, is what I can act on."
+      heading: "Send feedback"
+      intro: "I read every note. Tell me what went wrong or what would help. If a song is missing, just its title is enough."
       reason: "What's this about?"
       reason_blank: "Choose one"
-      message: "What were you trying to print, and what got in the way?"
+      message: "Your note"
       query: "Song you couldn't find"
       optional: "Optional"
       contact_email: "Email"
@@ -135,22 +137,22 @@ en:
     # already said it.
     reasons:
       missing_song: "A song I couldn't find"
-      print_problem: "Something about the print"
+      print_problem: "A printing problem"
       wrong_lyrics: "The lyrics were wrong"
       idea: "An idea or a request"
 
   lyrics:
     status:
-      loaded: "Lyrics loaded. Review and edit them before generating your print page."
+      loaded: "Lyrics loaded. You can edit any line before you print."
     errors:
       blank: "Please paste your lyrics"
-      expired: "That lyric page expired or wasn't found"
-      metadata: "That song's details couldn't be saved. Your lyrics are ready to generate as a manual page."
+      expired: "This sheet has expired or the link is incorrect."
+      metadata: "That song's details couldn't be saved. Your lyrics are still here. Try again to create a sheet without the song details."
     search:
       status:
         one: "1 match found. Choose a song."
         other: "%{count} matches found. Choose a song."
-      empty: "No matches found. Check the spelling, or find the lyrics and paste them below."
+      empty: "No matches found. Try a different spelling or add the lyrics yourself."
     new:
       seo:
         title: "Printable Song Lyrics - Find, Edit & Print | PrintLyrics"
@@ -166,73 +168,71 @@ en:
           - "Print or save as PDF"
           - "Collect lyric sheets into one songbook and print them as one job"
       heading: "Find, format, and print song lyrics"
-      intro: "Search by song or artist—no copying from another lyrics site. Review the words, fit them on the page, and print or save as PDF. Free, online, and no account required."
+      intro: "Find a song or paste your own lyrics. Edit any line, then print or save as PDF."
       songbook:
+        heading: "Add a song"
+        intro: "Find or paste the lyrics. This song will go at the end of your book."
         context_html:
           one: "Adding to a songbook with %{count} song. %{view_link}"
           other: "Adding to a songbook with %{count} songs. %{view_link}"
         view: "View songbook"
+        submit: "Add to songbook"
+        link_note: "Anyone with the songbook link can view and change the book."
       benefits:
         label: "What PrintLyrics does"
         items:
-          - "Find the song"
-          - "Edit any line"
-          - "Fit one or two columns"
-          - "Print or save as PDF"
+          - "Free"
+          - "No sign-up"
           - "Nothing to install"
       search:
-        heading: "Find song lyrics"
+        heading: "Find a song"
         provider: "via LRCLIB"
         query: "Song title or artist"
         submit: "Search"
-        busy: "Searching..."
+        busy: "Searching…"
         loading: "Loading lyrics…"
-        retry: "Try loading that song again"
+        retry: "Try again"
         results_label: "Song search results"
         close: "Close search results"
         matches_label: "Song matches"
         miss:
-          prompt: "You can still make the sheet. Open a search for the song, then paste the words you find here."
-          find: "Find the lyrics"
-          continue: "Paste lyrics I have"
-          feedback: "Or tell me the song you wanted, and I'll look for it."
+          prompt: "Search the web in a new tab, then paste the lyrics here."
+          find: "Search the web"
+          continue: "Paste lyrics"
+          feedback: "Want me to look for this song?"
           query: "Song title or artist"
-          submit: "Send it"
-      manual_divider: "or enter lyrics manually"
+          submit: "Send request"
+      manual_divider: "or paste your lyrics"
+      review_divider: "Review your lyrics"
       form:
         title: "Song title"
         artist: "Artist"
         lyrics: "Lyrics"
         optional: "Optional"
         required: "Required"
-        lyrics_placeholder: |-
-          [Verse 1]
-          First line
-          Second line
-
-          [Chorus]
-          ...
-        submit: "Generate print page"
+        lyrics_placeholder: "Paste or type your lyrics here. Leave a blank line between verses."
+        submit: "Preview lyric sheet"
+        link_note: "The preview creates an unlisted link. Anyone with the link can view your sheet."
       explainer:
         eyebrow: "From song to paper"
-        heading: "A quicker way to make a readable lyric sheet"
-        introduction: "PrintLyrics brings the search, cleanup, layout, and print preview into one short workflow."
+        heading: "How to print a lyric sheet"
+        introduction: "Choose a match to fill in the words automatically, with no copying from another lyrics site."
         steps:
           find:
-            heading: "1. Find or paste the lyrics"
-            body: "Search by song title or artist, choose the right recording, or paste lyrics you already have."
+            heading: "1. Choose a song"
+            body: "Pick a recording from the search results or paste the words you have."
           edit:
-            heading: "2. Review every word"
-            body: "Correct a line, add section labels, or remove notes you do not need before making the print page."
+            heading: "2. Edit the lyrics"
+            body: "Fix a line, label the chorus, or leave a blank line between verses."
           print:
-            heading: "3. Fit the page and print"
-            body: "Choose a readable font size and one or two columns, then print directly or save the finished lyric sheet as a PDF."
+            heading: "3. Preview and print"
+            body: "Choose a text size and one or two columns. Select Print to print or save as PDF."
         use_cases:
-          heading: "Made for practical use"
-          body: "Create a clear reference sheet for rehearsal, a singer's music stand, a classroom handout, carol or hymn sheets, or large-print reading, without learning a page-layout tool."
-        guide_note_html: "Have a song that runs long? The %{guide_link} walks through the order that keeps every line on one sheet."
+          heading: "Printing for a group?"
+          body: "Before printing a stack of carol or hymn sheets, try one copy on a music stand. Can you read the words from a step away?"
+        guide_note_html: "Need a little more room? Try the %{guide_link}."
         guide_link: "one-page printing guide"
-        songbook_note_html: "Printing several songs for a rehearsal, a class, or a service? See %{songbook_link}: each song keeps its own sheet, and the set prints as one job."
+        songbook_note_html: "To print several songs together, see %{songbook_link}."
         songbook_link: "how to make a songbook"
       faq:
         eyebrow: "Good to know"
@@ -243,7 +243,7 @@ en:
             body: "No. Search by song title or artist and PrintLyrics will show available matches from LRCLIB. You can also paste your own text when you already have the words."
           maker:
             heading: "Is there a lyric sheet maker or generator?"
-            body: "Yes. Search by song or paste the words and PrintLyrics makes the sheet: choose a size and one or two columns, then print it or save it as a PDF. It runs in the browser, so there is nothing to install and no account to create."
+            body: "Yes. The form above makes a printable sheet from a song search or your own text. You can adjust the size and columns in the preview."
           pdf:
             heading: "Can I save the lyric sheet as a PDF?"
             body: "Yes. Open Print, then choose your browser's Save as PDF option instead of a physical printer. The same page layout is used for either choice."
@@ -252,7 +252,7 @@ en:
             body: "Try two columns first, then reduce the font size gradually and check print preview. The one-page printing guide explains the most reliable order."
           privacy:
             heading: "Do I need an account?"
-            body: "No account is required. If a search finds no matches, we save the search terms to improve results. We don’t link them to your account. Generated sheets use an unlisted share link and remain available for 180 days after their last visit."
+            body: "No account is required. Anyone with the unlisted link can open a sheet for 180 days after its last visit. A free account lets you keep it in your library. If a search finds no matches, we save the search terms to improve results. We don’t link them to your account."
     show:
       untitled: "Untitled lyrics"
       seo:
@@ -262,8 +262,8 @@ en:
         description_without_artist: "A clean, print-friendly lyric sheet."
       controls:
         label: "Print page controls"
-        back: "Back"
-        add_to_songbook: "Add another song"
+        back: "New sheet"
+        add_to_songbook: "Start songbook"
         print: "Print"
       actions:
         print_sheet: "Print this sheet"
@@ -281,7 +281,7 @@ en:
       introduction: "Start with the clearest layout you can read comfortably, then make small adjustments until the print preview fits."
       answer:
         heading: "The short answer"
-        body_html: "Use the complete lyrics, switch to two columns, reduce the font only as much as needed, and check the browser's print preview with scale set to 100%. Turn off headers and footers if they take up space. To skip the manual setup, %{tool_link}."
+        body_html: "Try two columns first. If a few lines still spill over, reduce the font size one step at a time. Check print preview at 100% scale before you %{tool_link}."
         tool_link: "print your lyrics with PrintLyrics"
       steps:
         complete:
@@ -292,20 +292,20 @@ en:
           body: "Two columns often fit verses and choruses more naturally than one long column. They also reduce the distance your eyes travel across the page."
         font_size:
           heading: "Reduce font size gradually"
-          body: "Choose the smallest font size that remains easy to read from where the page will sit. Avoid shrinking everything before trying columns."
+          body: "Use the largest size that fits. If you have to squint from your music stand, give the song a second page."
         preview:
           heading: "Check print preview"
           body: "Browser and printer margins vary. Open print preview before printing and confirm that the final lines remain on the first sheet."
         print_settings:
           heading: "Keep print settings predictable"
-          body: "Start at 100% scale and use the correct paper size, usually US Letter or A4. Turn off browser headers and footers, then adjust margins only if the final lines still spill onto a second page."
+          body: "The preview uses US Letter paper. Start at 100% scale and turn off browser headers and footers. If you use A4, check the fit in the print dialog."
       faq:
         eyebrow: "Common problems"
         heading: "One-page lyric printing questions"
         questions:
           template:
             heading: "Do I need a template or a Word document?"
-            body: "No. A lyric sheet has no required layout: title and artist at the top, the stanzas in order, then one or two columns at a size you can read from where the sheet will sit. PrintLyrics builds that format for you, so there is no template to download and no page breaks to fix by hand."
+            body: "No. Add a title and artist if you like, then enter the lyrics. PrintLyrics arranges the verses and handles page breaks."
           columns:
             heading: "Should I use one column or two?"
             body: "Use one column for short songs and two columns for longer lyrics. Two columns usually save more vertical space without making the text uncomfortably small."
@@ -326,30 +326,30 @@ en:
         description: "Gather lyric sheets into one songbook and print every song as a single job. Add songs in order, keep each one on its own sheet, and print the set in one go."
       eyebrow: "A practical songbook guide"
       heading: "Make a songbook of lyric sheets"
-      introduction: "A songbook, sometimes called a lyric book or booklet, is an ordered set of the sheets you have already made, printed as one job instead of one page at a time."
+      introduction: "Print several songs in one job. Each song starts on a fresh page, so you can hand out individual sheets or put them together in a lyric book or booklet."
       answer:
         heading: "The short answer"
-        body_html: "Generate a print page for the first song, then add the next song from that page. Once a second sheet exists, PrintLyrics offers to gather the set: each song keeps its own sheet and the set prints in one job. To start from the tool, %{tool_link}."
+        body_html: "To %{tool_link}, start with one song. Choose “Start songbook” in the preview, then “Add to songbook” when the next song is ready. Choose “Print all” to print the whole book."
         tool_link: "print your lyrics with PrintLyrics"
       steps:
         first_sheet:
           heading: "Make the first song's sheet"
-          body: "Search for a song or paste your own lyrics, then generate the print page. Set the font size and column count to what you can read comfortably, because the same layout applies to every song in the set."
+          body: "Search for a song or paste the words. Choose “Preview lyric sheet” and set a comfortable text size."
         add_songs:
           heading: "Add the next song from that page"
-          body: "Choose Add another song on a generated sheet and enter the next song. Each song joins the end of the set, so the order you add them in is the order they print in."
+          body: "Choose “Start songbook” and enter the next song. Select “Add to songbook” to put it at the end of the book."
         gather:
           heading: "Or gather the sheets you already made"
-          body: "A second sheet generated in the same tab brings an offer to collect the sheets that tab already has. Accepting it puts them into one set in the order they were made, without entering any lyrics again."
+          body: "If you made two or more separate sheets during this visit, choose “Make a songbook” to collect them in the order you made them."
         order:
           heading: "Check the order before printing"
-          body: "The list at the top of the songbook numbers every song in printing order. Moving a song means removing it and adding it again, so the set stays a simple ordered list."
+          body: "The numbered list shows the print order. Select a title to jump to that song. Use the controls at the bottom to adjust just that song."
         remove:
-          heading: "Remove what does not belong"
-          body: "Use the remove button beside a song to drop it from the set. The songs that remain close the gap and keep their order, and the removed sheet still has a page of its own."
+          heading: "Remove a song"
+          body: "Choose “Remove” beside a title to take it out of the book. The other songs stay in order, and the original sheet still has its own link."
         print_all:
           heading: "Print the set as one job"
-          body: "Print sends the whole set in a single job, one sheet per song. Set scale to 100%, turn off browser headers and footers, and check the page count in the preview before printing or saving as a PDF."
+          body: "Choose “Print all” and check the page count. Long songs can take more than one page. Turn off browser headers and footers, then print or save as PDF."
       faq:
         eyebrow: "Common questions"
         heading: "Songbook printing questions"
@@ -357,23 +357,23 @@ en:
           count:
             heading: "How many songs can one songbook hold?"
             with_upgrade: "New songbooks hold 10 songs for free. Older books keep their 25-song limit. A one-time payment of $6.99 upgrades one book to 100 songs with a table of contents, numbered pages and no QR codes."
-            body: "Up to 25 songs. A songbook becomes a set at its second song, so a songbook holding one song is still a draft sheet rather than a set."
+            body: "Up to 25 songs. A long song still counts as one, even if it takes several pages."
           own_sheet:
             heading: "Does each song print on its own page?"
             body: "Yes. Every song opens a sheet of its own, so two titles never share a page, and a song that runs past one sheet continues onto a plain page."
           add_later:
             heading: "Can I add a song to a songbook later?"
-            body: "Yes. Open the songbook and choose Add a song, or use Add another song on any generated sheet. The new song joins the end of the set, and your chosen layout applies to it too."
+            body: "Yes. Open the songbook and choose “Add a song”. The new song goes at the end and starts with the previous song’s layout."
           customize:
             heading: "Can I use a different size or column count for each song?"
-            body: "Yes. Each song keeps its own size and column count, so a two-column chorus and a one-column verse can sit in the same book. The All songs control changes the whole set at once, while a song's own Formatting control changes that song alone."
+            body: "Yes. The bottom bar shows the title of the song you’re formatting. To change the size or columns for the whole book, use “All songs” at the top."
           word:
             heading: "Can I make a songbook in Word instead?"
-            body: "You can, but a document editor leaves you managing page breaks and spacing so that each song starts on its own sheet. A songbook here does that already: every song keeps its sheet, the layout you chose applies to all of them, and the set prints as one job."
+            body: "Yes. In Word, insert a page break before each song. PrintLyrics starts each song on a new page automatically."
           account:
             heading: "Do I need an account, and how long does the songbook last?"
             with_upgrade: "No account is required. Free, unsaved books stay available for 180 days after their last visit. Upgraded books have no expiry. Bookmark the link and share it only with people who can edit the book."
-            body: "No account is required. A songbook lives behind an unlisted link and stays available for 180 days after its last visit; opening the set renews every song in it."
+            body: "No. The link works for 180 days after the last visit. Anyone with the link can open and change the songbook. Save it to your library to keep it longer."
       callout:
         heading: "Make your songbook"
         body: "PrintLyrics searches for lyrics or accepts your own text, keeps every song on its own sheet, and prints the set as one job. No account is required."
@@ -393,7 +393,7 @@ en:
     errors:
       at_capacity: "This book holds %{limit} songs. Open the song list to make room."
       back: "Back to your songbook"
-      expired: "That songbook expired or wasn't found"
+      expired: "This songbook has expired or the link is incorrect."
       full: "That songbook already holds %{limit} songs. This sheet has its own page."
       layout: "Choose a supported size and column count"
     show:
@@ -409,7 +409,7 @@ en:
         print: "Print all"
       actions:
         print_set: "Print this songbook"
-      layout_error: "That formatting didn't save. Try again."
+      layout_error: "Layout not saved. Try again."
       dock:
         label: "Format the song you are reading"
         eyebrow: "Formatting"
@@ -417,13 +417,14 @@ en:
         all_songs: "All songs"
         all_songs_label: "Format all songs"
       binder:
-        heading: "This songbook"
+        heading: "Your songbook"
+        empty: "This songbook is empty. Choose “Add a song” to get started."
         free_limit: "%{count} of %{limit} free songs"
         count:
           one: "%{count} song"
           other: "%{count} songs"
         whole: "All songs"
-        whole_hint: "Apply a size or column count to every song."
+        whole_hint: "Change the text size or columns for the whole book."
       tracks:
         format_summary:
           one: "%{size} · %{count} column"
@@ -464,30 +465,30 @@ en:
     account_prompt:
       sheet:
         title: "Save this sheet for later?"
-        body: "Create a free account and it will be here the next time you want to print it."
+        body: "Sign in or create a free account to keep it in your library."
         save: "Save this sheet"
       songbook:
         title: "Save this songbook?"
-        body: "Keep the set together and open it again before the next rehearsal, class, or service."
+        body: "Sign in or create a free account to keep it in your library."
         save: "Save this songbook"
       dismiss: "No thanks"
     library_prompt:
       saved_html: "Saved in %{library_link}."
       full_html: "Your library is full. Remove something in %{library_link} to save this page."
       library_link: "your library"
-      signed_in: "Save this page with the rest of your library."
+      signed_in: "Want to print this again later?"
       save: "Save to your library"
     sheet_mark:
       # The domain beside the code on a printed sheet. It is the brand for a
       # reader who will not scan, and the site that can make another sheet.
       label: "printlyrics.app"
     songbook_prompt:
-      message: "%{count} sheets so far — put them in a songbook to print as one job."
+      message: "%{count} sheets so far. Print them together?"
       action: "Make a songbook"
       dismiss: "Not now"
     feedback_prompt:
-      message: "Something wrong with this print?"
-      action: "Tell me what's wrong"
+      message: "Trouble printing?"
+      action: "Send feedback"
     preview_controls:
       size: "Size"
       sizes:
@@ -499,6 +500,14 @@ en:
   pwa:
     manifest:
       description: "Search, format, and print lyrics for any song."
+
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            password_confirmation:
+              confirmation: "doesn't match. Enter the same password in both fields."
 
   activemodel:
     errors:

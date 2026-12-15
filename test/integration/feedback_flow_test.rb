@@ -189,7 +189,9 @@ class FeedbackSubmissionTest < FeedbackFlowTestCase
     end
 
     assert_response :unprocessable_content
-    assert_select ".flash-error", /Add a note or a song title/
+    assert_select "[role='alert']", count: 1
+    assert_select "#error-base", /Add a note or a song title/
+    assert_select "[aria-invalid='true'][aria-describedby='error-base']", count: 2
     assert_empty client.tokens
   end
 

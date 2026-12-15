@@ -11,7 +11,7 @@
   - Contract: [contract](components/field.md)
 
 - **Flash**
-  - Description: Announce one page-level success or error outcome from the server in a fixed notice that the visitor can read without leaving the page.
+  - Description: Announce one page-level success or error outcome from the server in an inline notice that leaves the heading and controls visible.
   - Contract: [contract](components/flash.md)
 
 - **Form errors**
@@ -19,7 +19,7 @@
   - Contract: [contract](components/form-errors.md)
 
 - **Inline offer**
-  - Description: Offer one optional next step after a result or songbook summary, such as saving a sheet, gathering songs, or upgrading a songbook.
+  - Description: Offer one optional next step tied to a result or visit, such as keeping a sheet, gathering sheets into a songbook, upgrading that book, or reporting a print problem.
   - Contract: [contract](components/inline-offer.md)
 
 - **Library card**

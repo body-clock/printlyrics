@@ -389,6 +389,16 @@ export default class extends Controller {
   refreshAllControls() {
     this.refreshBulkControls()
     this.refreshActiveControls()
+
+    this.element.querySelectorAll("[data-preview-binder-song]").forEach((card) => {
+      const song = this.songFor(card.dataset.previewBinderSong)
+      if (!song) return
+
+      const { oneColumnLabel, twoColumnLabel } = this.element.dataset
+      const label = song.columns === "2" ? twoColumnLabel : oneColumnLabel
+      const summary = card.querySelector("[data-preview-binder-format]")
+      summary.textContent = label.replace("%{size}", song.size.toUpperCase())
+    })
   }
 
   refreshBulkControls() {
@@ -423,15 +433,14 @@ export default class extends Controller {
   fitPagePreview() {
     if (window.matchMedia("print").matches) return
 
-    if (!window.matchMedia("(max-width: 700px)").matches) {
+    const page = this.pagesTarget.firstElementChild
+    if (!page || this.pageFrameTarget.clientWidth >= page.offsetWidth) {
       this.pagesTarget.style.removeProperty("--preview-scale")
       this.pageFrameTarget.style.removeProperty("height")
       return
     }
 
-    const page = this.pagesTarget.firstElementChild
-    if (!page) return
-    const scale = Math.min(1, this.pageFrameTarget.clientWidth / page.offsetWidth)
+    const scale = this.pageFrameTarget.clientWidth / page.offsetWidth
     this.pagesTarget.style.setProperty("--preview-scale", scale)
     this.pageFrameTarget.style.height = `${this.pagesTarget.scrollHeight * scale}px`
   }

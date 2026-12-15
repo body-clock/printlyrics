@@ -1,5 +1,5 @@
 ---
-sourcesHash: 61f1ce0f08aa17cbf4bfea493e516de9a0a2036ced30b9cff935697aa7ee1745
+sourcesHash: 9c53eea9974e31ccf0ab70bb65c5eaeca99242ee82d0094c7ba3dc17ed998fb2
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
@@ -34,19 +34,19 @@ tests:
 
 Required regions, in order:
 
-1. **Intro** — `h1`, one paragraph, and the benefits list. The benefits are
-   short facts, not marketing claims.
+1. **Intro** — `h1`, one paragraph and a short benefits list. When adding a
+   song, replace the benefits with the songbook count and return link.
 2. **Search** — section heading with the provider note, a labelled search field,
    and a secondary submit. Results appear in the panel attached to the
    composer.
-3. **Divider** — names the manual alternative.
+3. **Divider** — invites pasting on an empty form and review when lyrics
+   have already been loaded or returned after validation.
 4. **Manual form** — title and artist in a two-field row, the lyrics textarea
-   with a required note, and the primary "Generate print page" action.
+   with a required note, and a primary "Preview lyric sheet" or "Add to
+   songbook" action. Explain who can use the resulting link at the action.
 
 Optional regions:
 
-- **Songbook context** — when the visitor is adding to an existing set, one line
-  names the count and links to the set.
 - **Results panel** — a header with status/error and close, a list of matching
   songs, and a miss panel. Each match is a submit that loads the lyrics into the
   form.
@@ -64,6 +64,10 @@ task.
   form.
 - The search results panel is inside the `lyric_entry` Turbo frame and is
   positioned relative to the composer. It does not push the form down.
+- The close control stays private to this panel. It is a native button with
+  a translated accessible name, a visible focus ring, a `--control-icon`
+  target and a sunken hover fill. Revisit a shared icon button if another
+  independent use appears.
 - Selecting a result fills the form; it does not create a record. A record is
   created only when the visitor generates the page.
 - The miss panel's external lookup opens in a new tab and carries no analytics
@@ -72,7 +76,7 @@ task.
 - The manual submit is the one primary action on the page. Search and the miss
   actions are secondary.
 - The feedback form inside a miss carries the query as its value and its own
-  Turnstile widget; it is a nested form and must stay outside the manual form.
+  Turnstile widget. It stays outside both the search and manual forms.
 - A songbook token travels in hidden fields on search, result selection, and
   manual submission. Do not drop it when composing a new submit.
 - Opening the entry form for a full songbook returns to the book with a
@@ -95,8 +99,8 @@ Behavioural:
 - A search with no results shows the miss panel and leaves the manual form
   usable.
 - Submitting the manual form creates the sheet and navigates to the preview.
-- Keyboard: Escape and an outside click close the results panel; focus returns
-  to the composer.
+- Escape and the close button return focus to the composer. Clicking or
+  focusing outside dismisses the panel. Paste lyrics focuses the textarea.
 
 Commands:
 

@@ -24,7 +24,11 @@
      data-songbook-size="<%= @songbook.entries.size %>"
      data-songbook-layout-url="<%= songbook_path(@songbook) %>"
      data-layout-error="<%= t(".layout_error") %>"
-     data-action="beforeprint@window->preview#reportPrint resize@window->preview#fitPagePreview afterprint@window->preview#restorePagePreview">
+     data-one-column-label="<%= t(".tracks.format_summary", count: 1, size: "%{size}") %>"
+     data-two-column-label="<%= t(".tracks.format_summary", count: 2, size: "%{size}") %>"
+     data-action="beforeprint@window->preview#reportPrint
+                  resize@window->preview#fitPagePreview
+                  afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
 
   <nav class="control-bar no-print" aria-label="<%= t(".controls.label") %>">
@@ -39,46 +43,41 @@
         <% end %>
       <% end %>
 
-      <div class="control-groups">
+      <% if first_entry %>
         <button type="button" class="button button-print" data-action="preview#print">
-          <span aria-hidden="true">↗</span>
-          <span><%= t(".controls.print") %></span>
+          <%= t(".controls.print") %>
         </button>
-      </div>
+      <% end %>
     </div>
   </nav>
 
-  <p class="page-summary no-print"
+  <p class="page-summary no-print" <%= "hidden" unless first_entry %>
      data-preview-target="pageSummary"
      data-one-page-label="<%= t(".page_count.one") %>"
      data-many-pages-label="<%= t(".page_count.other") %>"
      aria-live="polite"></p>
 
-  <p class="layout-status sr-only"
-     role="status"
-     aria-live="polite"
-     data-preview-target="layoutStatus"></p>
-
   <%= render "shared/sheet_mark" unless @songbook.upgraded? %>
 
   <section class="songbook-binder no-print" aria-labelledby="songbook-heading">
     <div class="songbook-binder-head">
-      <h2 id="songbook-heading"><%= t(".binder.heading") %></h2>
+      <h1 id="songbook-heading"><%= t(".binder.heading") %></h1>
       <p class="songbook-binder-count"><%= t(@upgrade_available ? ".binder.free_limit" : ".binder.count", count: @songbook.entries.size, limit: @songbook.song_limit) %></p>
     </div>
 
-    <section class="songbook-format" id="songbook-format" aria-labelledby="songbook-format-heading">
-      <div class="songbook-format-copy">
-        <h3 id="songbook-format-heading"><%= t(".binder.whole") %></h3>
-        <p><%= t(".binder.whole_hint") %></p>
-      </div>
-      <div class="songbook-format-controls">
-        <%= render "shared/preview_controls",
-              size: first_entry&.size || "m",
-              columns: first_entry&.columns || 1,
-              scope: "all" %>
-      </div>
-    </section>
+    <% if first_entry %>
+      <section class="songbook-format" id="songbook-format" aria-labelledby="songbook-format-heading">
+        <div class="songbook-format-copy">
+          <h2 id="songbook-format-heading"><%= t(".binder.whole") %></h2>
+          <p><%= t(".binder.whole_hint") %></p>
+        </div>
+        <div class="songbook-format-controls">
+          <%= render "shared/preview_controls", size: first_entry.size, columns: first_entry.columns, scope: "all" %>
+        </div>
+      </section>
+    <% else %>
+      <p><%= t(".binder.empty") %></p>
+    <% end %>
 
     <% if @upgrade_available || @songbook.upgraded? || @songbook.full? %>
       <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: @upgrade_available %>
@@ -96,7 +95,7 @@
                 <% if entry.lyric.artist.present? %>
                   <span class="songbook-track-artist"><%= entry.lyric.artist %></span>
                 <% end %>
-                <span class="songbook-track-format"><%= t(".tracks.format_summary", size: entry.size.upcase, count: entry.columns) %></span>
+                <span class="songbook-track-format" data-preview-binder-format><%= t(".tracks.format_summary", size: entry.size.upcase, count: entry.columns) %></span>
                 <span class="songbook-track-current" data-preview-binder-status hidden><%= t(".tracks.reading") %></span>
               </span>
             </span>
@@ -139,17 +138,14 @@
     </div>
   </div>
 
-  <div class="sheet-actions no-print">
-    <button type="button" class="button button-primary" data-action="preview#print">
-      <span aria-hidden="true">↗</span>
-      <span><%= t(".actions.print_set") %></span>
-    </button>
-  </div>
-
-  <%# Formatting belongs with the sheet being read. The binder is an index and
-      the dock follows the current song, so neither one has to be found again
-      after scrolling. %>
   <% if first_entry %>
+    <div class="sheet-actions no-print">
+      <button type="button" class="button button-primary" data-action="preview#print">
+        <%= t(".actions.print_set") %>
+      </button>
+    </div>
+
+    <%# The dock follows the current song while the visitor reads. %>
     <aside class="song-format-dock no-print" aria-label="<%= t(".dock.label") %>">
       <div class="song-format-dock-heading">
         <p class="song-format-dock-title">
@@ -169,6 +165,7 @@
               columns: first_entry.columns,
               scope: "active" %>
       </div>
+      <p class="layout-status" role="status" data-preview-target="layoutStatus"></p>
     </aside>
   <% end %>
 

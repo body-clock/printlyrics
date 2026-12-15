@@ -191,7 +191,7 @@ class OrganicConversionTest < OrganicConversionTestCase
     fill_in "Song title", with: "Practice Song"
     fill_in "Artist", with: "Home Guitarist"
     fill_in "Lyrics", with: "First line\nSecond line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_text "Practice Song"
     assert_text "Home Guitarist"
@@ -203,7 +203,7 @@ class OrganicConversionTest < OrganicConversionTestCase
 
     screen_layout = preview_layout
     mobile_preview_scale = page.evaluate_script(
-      "document.querySelector('.paper').style.getPropertyValue('--preview-scale')"
+      "document.querySelector('.paper-pages').style.getPropertyValue('--preview-scale')"
     )
     mobile_preview_height = page.evaluate_script(
       "document.querySelector('.paper-frame').style.height"
@@ -220,10 +220,11 @@ class OrganicConversionTest < OrganicConversionTestCase
     end
     page.evaluate_async_script("requestAnimationFrame(arguments[0])")
 
+    assert_not_empty mobile_preview_scale
     assert_equal 2, screen_layout.fetch("columnCount")
     assert_equal print_layout, screen_layout
     assert_equal mobile_preview_scale, page.evaluate_script(
-      "document.querySelector('.paper').style.getPropertyValue('--preview-scale')"
+      "document.querySelector('.paper-pages').style.getPropertyValue('--preview-scale')"
     )
     assert_equal mobile_preview_height, page.evaluate_script(
       "document.querySelector('.paper-frame').style.height"
@@ -258,7 +259,7 @@ class OrganicConversionTest < OrganicConversionTestCase
     visit root_path
     fill_in "Song title", with: "A Long Song"
     fill_in "Lyrics", with: lyrics
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_selector "[data-preview-page]", minimum: 2
     assert_text(/\d+ pages/)
@@ -326,7 +327,7 @@ class SearchSelectionTest < OrganicConversionTestCase
         captured_umami_events.map(&:first)
 
       assert_difference([ "Lyric.count", "Song.count" ], 1) do
-        click_button "Generate print page"
+        click_button "Preview lyric sheet"
         # Wait for the generated page. Asserting the lyric text would not
         # synchronise: it is already on screen in the form's textarea, so this
         # block used to exit and sample the counts while the POST was still in
@@ -349,7 +350,7 @@ class PrintAnalyticsTest < OrganicConversionTestCase
     fill_in "Song title", with: "Test Song"
     fill_in "Artist", with: "Test Artist"
     fill_in "Lyrics", with: "Line one"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_text "Test Song"
 
     lyric = Lyric.last
@@ -386,7 +387,7 @@ class PrintAnalyticsTest < OrganicConversionTestCase
 
     fill_in "Song title", with: "Keyboard Song"
     fill_in "Lyrics", with: "Line one"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_text "Keyboard Song"
 
     reset_analytics_capture
@@ -408,7 +409,7 @@ class PrintAnalyticsTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "Line one"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_selector "body[data-generated-page-key]"
     generated_path = current_path
     page.execute_script(analytics_capture_source)
@@ -430,7 +431,7 @@ class EntryAnalyticsTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     # The lyric text is already on screen in the form's textarea, so asserting it
     # does not wait for the POST: the paper only exists on the generated page.
     assert_selector ".paper .lyrics", text: "First song line"
@@ -439,7 +440,7 @@ class EntryAnalyticsTest < OrganicConversionTestCase
       page.execute_script("Turbo.visit('/')")
       assert_selector "h1", text: "Find, format, and print song lyrics"
       fill_in "Lyrics", with: "Later song line #{index}"
-      click_button "Generate print page"
+      click_button "Preview lyric sheet"
       assert_selector ".paper .lyrics", text: "Later song line #{index}"
     end
 
@@ -457,7 +458,7 @@ class EntryAnalyticsTest < OrganicConversionTestCase
     visit "#{root_path}?utm_source=outreach&utm_campaign=worship_handouts"
 
     fill_in "Lyrics", with: "A congregation line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_text "A congregation line"
 
     pageview = captured_umami_payloads.find { |payload| !payload["name"] }
@@ -522,13 +523,13 @@ class SongbookOfferTest < OrganicConversionTestCase
     visit root_path
     fill_in "Song title", with: "First Song"
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     refute_selector ".songbook-prompt"
 
-    click_link "Back"
+    click_link "New sheet"
     fill_in "Song title", with: "Second Song"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_selector ".songbook-prompt", text: "2 sheets so far"
     click_button "Make a songbook"
@@ -543,13 +544,13 @@ class SongbookOfferTest < OrganicConversionTestCase
     refute_selector ".songbook-prompt"
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_selector ".songbook-prompt", text: "2 sheets so far"
 
-    click_link "Back"
+    click_link "New sheet"
 
     # The entry panel is where a visit that already made sheets returns for the
     # next one, so the offer is there too, not only on the sheet it just made.
@@ -563,25 +564,25 @@ class SongbookOfferTest < OrganicConversionTestCase
   test "declining the songbook suggestion keeps it away for the visit" do
     visit root_path
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_selector ".songbook-prompt", text: "2 sheets so far"
 
     click_button "Not now"
     refute_selector ".songbook-prompt"
 
-    click_link "Back"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Third song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_selector ".paper"
     refute_selector ".songbook-prompt"
 
     # The answer is the visit's, so the next page the server renders leaves the
     # offer out rather than asking again.
-    click_link "Back"
+    click_link "New sheet"
     refute_selector ".songbook-prompt"
   end
 
@@ -591,10 +592,10 @@ class SongbookOfferTest < OrganicConversionTestCase
     page.execute_script(analytics_capture_source)
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_selector ".songbook-prompt", text: "2 sheets so far"
     assert_includes captured_umami_events.map(&:first), "Songbook Offer Shown"
@@ -611,15 +612,15 @@ class SongbookOfferTest < OrganicConversionTestCase
     page.execute_script(analytics_capture_source)
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     # The sheet that crossed two, then the panel the visit came back to for the
     # next one. Both are one event, and only the marker says which is which.
     assert_selector ".songbook-prompt", text: "2 sheets so far"
-    click_link "Back"
+    click_link "New sheet"
     assert_selector ".songbook-prompt", text: "2 sheets so far"
 
     showings = wait_for_umami_events("Songbook Offer Shown", count: 2)
@@ -636,9 +637,9 @@ class SongbookCreationTest < OrganicConversionTestCase
     visit root_path
     fill_in "Song title", with: "First Song"
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
-    click_button "Add another song"
+    click_button "Start songbook"
 
     # One click, not two: the button used to stop at a set of one, so the
     # visitor had to find "Add a song" before doing what they just asked for.
@@ -648,7 +649,7 @@ class SongbookCreationTest < OrganicConversionTestCase
 
     fill_in "Song title", with: "Second Song"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
 
     assert_selector ".songbook-track", count: 2
     assert_equal [ "First Song", "Second Song" ], all(".paper .lyric-header h1").map(&:text)
@@ -659,10 +660,10 @@ class SongbookCreationTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     click_button "Make a songbook"
     assert_selector ".songbook-track", count: 2
 
@@ -684,13 +685,16 @@ class SongbookCreationTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     click_button "Make a songbook"
     assert_selector ".songbook-track", count: 2
     assert_equal 1, created_songbook_calls.length
+
+    within(".song-format-dock") { find("[data-preview-value='xl']").click }
+    assert_selector ".paper.size-xl", count: 1
 
     # Leaving and returning with the Back button restores Turbo's cached copy of
     # this page, creation marker and all. The server's one-shot flag is long
@@ -699,6 +703,8 @@ class SongbookCreationTest < OrganicConversionTestCase
     assert_selector "form[action='#{lyrics_path}']"
     page.go_back
 
+    assert_selector ".paper.size-xl .stanza", text: "First song line"
+    assert_selector ".paper.size-m .stanza", text: "Second song line"
     assert_selector ".songbook-track", count: 2
     assert_equal 1, created_songbook_calls.length
     assert_equal 1, analytics_calls_named("Songbook Created From Offer").length
@@ -709,12 +715,12 @@ class SongbookCreationTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_button "Add another song"
+    click_button "Preview lyric sheet"
+    click_button "Start songbook"
     assert_text "Adding to a songbook with 1 song"
 
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
     assert_selector ".songbook-track", count: 2
 
     assert_equal 1, created_songbook_calls.length
@@ -725,7 +731,7 @@ class SongbookCreationTest < OrganicConversionTestCase
 
     click_link "Add a song"
     fill_in "Lyrics", with: "Third song line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
 
     assert_selector ".songbook-track", count: 3
     assert_equal 1, created_songbook_calls.length
@@ -738,15 +744,15 @@ class SongbookNavigationTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_button "Add another song"
+    click_button "Preview lyric sheet"
+    click_button "Start songbook"
     click_link "View songbook"
 
     assert_selector ".songbook-track", count: 1
     assert_empty created_songbook_calls
   end
 
-  test "the songbook context notice clears the list below it" do
+  test "the songbook context notice clears the search below it" do
     songbook = Songbook.start_with(Lyric.create!(lyrics: "First song line", title: "First Song"))
 
     visit root_path(songbook: songbook.token)
@@ -754,13 +760,11 @@ class SongbookNavigationTest < OrganicConversionTestCase
     gap_below = page.evaluate_script(<<~JS)
       (() => {
         const strip = document.querySelector(".songbook-context").getBoundingClientRect()
-        const below = document.querySelector(".tool-benefits").getBoundingClientRect()
+        const below = document.querySelector(".search-section").getBoundingClientRect()
         return Math.round(below.top - strip.bottom)
       })()
     JS
 
-    # The notice sits between the introduction and the benefit list, and shipped
-    # flush against the list below it while keeping its full gap above.
     assert_operator gap_below, :>=, 8
   end
 
@@ -779,12 +783,12 @@ class SongbookNavigationTest < OrganicConversionTestCase
     visit root_path
     fill_in "Song title", with: "Long Song"
     fill_in "Lyrics", with: long_lyrics
-    click_button "Generate print page"
-    click_button "Add another song"
+    click_button "Preview lyric sheet"
+    click_button "Start songbook"
     assert_text "Adding to a songbook with 1 song"
     fill_in "Song title", with: "Short Song"
     fill_in "Lyrics", with: "One short line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
 
     assert_selector ".paper", minimum: 3
     # One heading per song: the set never runs two titles together, and a
@@ -802,12 +806,12 @@ class SongbookNavigationTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_button "Add another song"
+    click_button "Preview lyric sheet"
+    click_button "Start songbook"
     assert_text "Adding to a songbook with 1 song"
     songbook_token = URI.decode_www_form(URI(current_url).query).to_h.fetch("songbook")
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
 
     assert_selector ".paper", count: 2
     refute_includes captured_analytics_calls.to_json, songbook_token
@@ -830,6 +834,37 @@ class SongbookNavigationTest < OrganicConversionTestCase
 end
 
 class PrintControlsTest < OrganicConversionTestCase
+  test "phone and tablet previews keep the print controls and the entire sheet in view" do
+    lyric = Lyric.create!(title: "First Song", lyrics: "First line")
+    songbook = Songbook.start_with(lyric)
+
+    [ lyric_path(lyric), songbook_path(songbook) ].each do |path|
+      [ 320, 701, 768 ].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+          width: width, height: 844, mobile: false, deviceScaleFactor: 1)
+        visit path
+        assert_selector ".page-summary", text: /1 page/
+        # The fixed bar excludes the reserved scrollbar gutter even when innerWidth includes it.
+        assert page.evaluate_script(<<~JS), "Clipped paper or page count at #{width}px on #{path}"
+          [...document.querySelectorAll(".paper, .page-summary")].every(element => {
+            const rect = element.getBoundingClientRect()
+            const bar = document.querySelector(".control-bar").getBoundingClientRect()
+            return rect.left >= 0 && rect.right <= Math.min(bar.right, window.innerWidth)
+          })
+        JS
+        assert page.evaluate_script(<<~JS), "Clipped or covered control at #{width}px on #{path}"
+          [...document.querySelectorAll(".control-bar button, .control-bar a")].every(element => {
+            const rect = element.getBoundingClientRect()
+            if (rect.left < 0 || rect.right > window.innerWidth) return false
+            return [rect.left + 2, rect.right - 2].every(x =>
+              element.contains(document.elementFromPoint(x, rect.top + rect.height / 2))
+            )
+          })
+        JS
+      end
+    end
+  end
+
   test "printing and pagination survive blocked browser storage" do
     # A browser that blocks storage throws on the property itself and on every
     # method call, which used to take the preview and the print dialog with it.
@@ -852,7 +887,7 @@ class PrintControlsTest < OrganicConversionTestCase
 
     visit root_path
     fill_in "Lyrics", with: "First line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
 
     assert_text "First line"
     assert_selector "[data-preview-page]", count: 1
@@ -868,15 +903,15 @@ class PrintControlsTest < OrganicConversionTestCase
 
     fill_in "Song title", with: "First Song"
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_text "First song line"
 
-    click_button "Add another song"
+    click_button "Start songbook"
     assert_text "Adding to a songbook with 1 song"
 
     fill_in "Song title", with: "Second Song"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Add to songbook"
 
     assert_selector ".paper", count: 2
     assert_equal [ "First Song", "Second Song" ], all(".paper .lyric-header h1").map(&:text)
@@ -924,7 +959,7 @@ class UmamiPayloadTest < OrganicConversionTestCase
     fill_in "Song title", with: "Test Song"
     fill_in "Artist", with: "Test Artist"
     fill_in "Lyrics", with: "Line one"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_selector "body[data-generated-page-key]"
     assert_text "Test Song"
 
@@ -967,10 +1002,10 @@ class UmamiPayloadTest < OrganicConversionTestCase
     install_persistent_analytics_capture
 
     fill_in "Lyrics", with: "First song line"
-    click_button "Generate print page"
-    click_link "Back"
+    click_button "Preview lyric sheet"
+    click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     click_button "Make a songbook"
     assert_selector ".songbook-track", count: 2
 
@@ -1057,9 +1092,14 @@ class EntrySubmissionTest < OrganicConversionTestCase
       assert_equal "A song nobody has", SearchMiss.sole.query
       assert_not_includes captured_umami_payloads.to_json.downcase, "a song nobody has"
 
+      click_link "Paste lyrics"
+      assert_no_selector ".search-miss"
+      assert_selector "#lyric_lyrics:focus"
+      assert_field "Song title", with: "A song nobody has"
+
       # The manual form reports its own attempt, which is the other way in.
       fill_in "Lyrics", with: "A line we typed ourselves"
-      click_button "Generate print page"
+      click_button "Preview lyric sheet"
       assert_selector "body[data-generated-page-key]"
 
       assert_equal 1, analytics_calls_named("Manual Entry Submitted").length
@@ -1074,7 +1114,7 @@ class EntrySubmissionTest < OrganicConversionTestCase
 
     fill_in "Song title", with: "Practice Song"
     fill_in "Lyrics", with: "A line we typed ourselves"
-    click_button "Generate print page"
+    click_button "Preview lyric sheet"
     assert_selector "body[data-generated-page-key]"
 
     calls = captured_analytics_calls

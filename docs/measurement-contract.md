@@ -39,7 +39,7 @@ A browser can block analytics while Rails still records the miss.
 ### Where search terms go
 
 Rails sends search variants to LRCLIB when it needs results from the source.
-**Find the lyrics** opens a search engine with the query only when the visitor
+**Search the web** opens a search engine with the query only when the visitor
 clicks it. Keep that link untracked because its URL contains the query.
 
 [UmamiClient](../app/services/umami_client.rb) sends `Feedback Submitted`,

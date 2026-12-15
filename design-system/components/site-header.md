@@ -1,5 +1,5 @@
 ---
-sourcesHash: 2b3823499de15ba74c592a9d6c2cc74241d2f838648aed5fd7ebbfa7a1e5501e
+sourcesHash: 1ca90b42b8ad91815a233bc6d8c646550dc3d5bce6f127ed5c6d7ab6ddc596cf
 id: site-header
 description: >-
   Provide the site's single global navigation surface with the brand, a

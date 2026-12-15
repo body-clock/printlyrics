@@ -69,7 +69,9 @@ class AccountsFlowTest < AccountsFlowTestCase
     end
 
     assert_response :unprocessable_content
-    assert_select ".form-errors", /too short/i
+    assert_select ".form-errors #error-password", /too short/i
+    assert_select "#user_password[aria-invalid='true'][aria-describedby='error-password password-hint']"
+    assert_select "#user_email_address[aria-invalid]", count: 0
     assert_select "input[name='user[email_address]'][value='short@example.test']"
   end
 
@@ -132,7 +134,8 @@ class PasswordResetFlowTest < AccountsFlowTestCase
     patch password_path(token), params: { password: "", password_confirmation: "" }
 
     assert_response :unprocessable_content
-    assert_select ".form-errors", /can't be blank/
+    assert_select ".form-errors #error-password_confirmation", /can't be blank/
+    assert_select "#password_confirmation[aria-invalid='true'][aria-describedby='error-password_confirmation']"
     assert user.reload.authenticate("long-password")
   end
 end
@@ -219,6 +222,10 @@ class AccountLibraryFlowTest < AccountsFlowTestCase
     assert_redirected_to new_session_path
     assert_equal "Lyric", session[:pending_save]["item_type"]
     assert_equal lyric.token, session[:pending_save]["token"]
+    follow_redirect!
+    assert_select ".account-heading p", I18n.t("accounts.pending_save")
+    get new_registration_path
+    assert_select ".account-heading p", I18n.t("accounts.pending_save")
 
     post registrations_path, params: {
       user: {

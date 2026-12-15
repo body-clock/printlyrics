@@ -1,5 +1,5 @@
 ---
-sourcesHash: 59e980adb8fdb64de6979090118cf427dbf734ca2cdef020c3dc91c69ec2cd79
+sourcesHash: 048122d6427e259fad6b50eb14488aff7ed19b0288d89b2a8f5f3d1899f560e0
 id: site-shell
 description: >-
   Frame a normal page with a skip link, the global site header and footer, one
@@ -52,7 +52,7 @@ The page supplies:
 
 `.landing-shell` is the entry and feedback width (`--layout-landing`) and owns
 the top padding. `.entry-panel` is the content block inside it. A guide or
-account page uses its own shell (`--layout-reading`).
+account page uses its own shell (`--layout-reading` or `--measure-panel`).
 
 ## Composition
 

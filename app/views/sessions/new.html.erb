@@ -6,7 +6,7 @@
   <header class="account-heading">
     <p class="eyebrow"><%= t("accounts.eyebrow") %></p>
     <h1><%= t("accounts.login.heading") %></h1>
-    <p><%= t("accounts.login.intro") %></p>
+    <p><%= t(pending_save? ? "accounts.pending_save" : "accounts.login.intro") %></p>
   </header>
 
   <%= render "shared/flash" %>

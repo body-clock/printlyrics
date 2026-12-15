@@ -530,14 +530,14 @@ No other analytics host should receive a request.
    Generate the print page from it and confirm `Print Page Generated` arrives
    once. Then search for something that cannot match and confirm the miss
    arrives once and that no `Song Result Selected` follows it. Open the panel's
-   **Find the lyrics** link and confirm it carries the query to a search engine
+   **Search the web** link and confirm it carries the query to a search engine
    in a new tab and that no event payload carries that URL.
    Check that the miss event carries no query. With a synthetic test query,
    confirm one matching row in `bin/kamal search-miss-list` before sending
    feedback. Submit the miss prompt and check Umami for the server event
    `Feedback Submitted` with `song_query` and `feedback_surface=search_miss`.
    The sheet that generation produced carries a line under the paper —
-   "Something wrong with this print?" — which reports `Feedback Prompt Shown`,
+   "Trouble printing?" — which reports `Feedback Prompt Shown`,
    and whose link lands on `/feedback` with the surface and the print answer
    already chosen.
 4. Open the print dialog. Confirm `Print Dialog Opened` is sent before the
@@ -561,7 +561,7 @@ No other analytics host should receive a request.
    Now return to the entry panel with two sheets in the visit, confirm the same
    suggestion appears there, and confirm **Not now** leaves it out of the next
    page rendered.
-7. From a generated page, choose **Add another song**, add a second song, and
+7. From a generated page, choose **Start songbook**, add a second song, and
    print the set. Confirm exactly one `Songbook Created` arrives for the second
    song and no `Songbook Created From Offer`, because a set built by adding a
    song did not come from the suggestion. Confirm printing sends one
@@ -571,8 +571,9 @@ No other analytics host should receive a request.
 8. Compare the observed events with the [event reference](measurement-contract.md#event-reference).
    Only `Feedback Submitted` comes from the server. Confirm the tracker has
    `data-auto-track="false"` and sends no automatic form, download or
-   outbound-link events. Submitting a saved page's **Remove** form must
-   produce no automatic submit event or real share token.
+   outbound-link events. Use **Start songbook** on a sheet or **Remove** in
+   a songbook and confirm the form sends no automatic submit event or real
+   share token.
 9. Inspect every event payload. A saved page must report the synthetic location
    `/lyrics/:token`, never the real token, and a songbook must report
    `/songbooks/:token`; that holds for the trailing-slash form Rails serves as

@@ -1,9 +1,10 @@
 ---
-sourcesHash: 1ca2f7ce1f3645bcf9b95032be039347db25f7ac3d43a304ddd80b57c6316871
+sourcesHash: 912065b2836a4d4834a942a7f999108267eb3dad3c01e5f0a1abee657251b9a5
 id: inline-offer
 description: >-
-  Offer one optional next step after a result or songbook summary, such as
-  saving a sheet, gathering songs, or upgrading a songbook.
+  Offer one optional next step tied to a result or visit, such as keeping a
+  sheet, gathering sheets into a songbook, upgrading that book, or reporting
+  a print problem.
 status: discoverable
 sources:
   - app/assets/tailwind/application.css
@@ -22,11 +23,10 @@ tests:
 
 ## When to use
 
-- The page has already delivered its main result (a generated sheet, a library
-  page, a search miss) and there is one optional next step tied to that result.
+- The visitor has generated one or more sheets and can take a related action.
 - The offer can be declined without losing the result.
-- Place the offer below the relevant result, whether that is the paper, the
-  entry panel, a search miss, or a songbook's count and formatting controls.
+- Place save and feedback actions under the paper. The songbook suggestion
+  relates to earlier sheets and sits above the entry form or preview.
 
 ## When not to use
 
@@ -51,7 +51,7 @@ The partials share one visual role.
 
 - **Account offer** (`.account-prompt`): title, body, a primary save action,
   and a `.button-text` dismiss. `surface` is required and is either `sheet` or
-  `entry`; it labels the analytics property and selects the copy.
+  `songbook`. It labels the analytics property and selects the copy.
 - **Library offer** (`.library-prompt`): a one-line signed-in save, a
   "already saved" line, or a "library is full" line. The save action is
   secondary. No dismiss is needed because the visitor already has an account.
@@ -72,9 +72,8 @@ All variants are `no-print` and follow the width of their sheet, panel, or binde
 - An offer never auto-dismisses and never steals focus.
 - Dismiss sends a request; the visit stores the answer, so the offer disappears
   on the next server render for the rest of the visit.
-- The songbook offer's dismiss is a compact bordered control
-  (`.songbook-prompt-dismiss`) rather than a bare text action, because it sits
-  beside a primary action in a narrow strip.
+- Both the songbook and account offers use `.button-text` for dismissal.
+  The shared 24px target keeps the secondary action usable in a compact row.
 - A prompt is not interactive until its server condition is true. Do not hide
   or reveal it with client-side state.
 - When checkout is enabled, show the upgrade from the second song in a free
@@ -94,5 +93,5 @@ All variants are `no-print` and follow the width of their sheet, panel, or binde
   "Remove…", "Send feedback". A dismiss action is labelled by its visible text
   or an `aria-label` on the containing form.
 - Do not make the whole strip clickable; the action is a real button or link.
-- Place account and gathering prompts after the result in DOM order. The
-  upgrade button follows the songbook count and set-wide controls in reading order.
+- Keep DOM order consistent with the visible order of the offers and paper.
+- Place the upgrade button after the songbook count and set-wide controls.

@@ -1,5 +1,5 @@
 ---
-sourcesHash: 31f3e052bcba13f4b0c9e4b9f7364508656dca38811e69e4696eb805ad134010
+sourcesHash: ff9882e68147b1d236b9b50f2069009c519fbf2f7d3529c7fc6fd23982dd1c57
 id: guide-shell
 description: >-
   Lay out a public long-form printing guide as one readable article with a
