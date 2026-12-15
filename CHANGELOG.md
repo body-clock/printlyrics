@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.26.0](https://github.com/body-clock/printlyrics/compare/v1.25.0...v1.26.0) (2026-12-15)
+
+
+### Features
+
+* **search:** record and review search misses ([#184](https://github.com/body-clock/printlyrics/issues/184)) ([d59e3d7](https://github.com/body-clock/printlyrics/commit/d59e3d754b2e3b96113ab1976dff351f3440833f))
+* **ui:** improve workflow cohesion and accessibility ([#183](https://github.com/body-clock/printlyrics/issues/183)) ([fe5396e](https://github.com/body-clock/printlyrics/commit/fe5396e70839b4dab4cc261b758ab8c45c0a542d))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump selenium-webdriver from 4.54.0 to 4.55.0 ([#181](https://github.com/body-clock/printlyrics/issues/181)) ([b7feadf](https://github.com/body-clock/printlyrics/commit/b7feadf3f1e129634e087fd8b49bd61b47a4e57d))
+* **deps:** bump puma from 8.1.4 to 8.2.0 ([#180](https://github.com/body-clock/printlyrics/issues/180)) ([d0a9063](https://github.com/body-clock/printlyrics/commit/d0a90638c27bfb1f31d67f7b7b6887f301ed3db4))
+
 ## [1.25.0](https://github.com/body-clock/printlyrics/compare/v1.24.0...v1.25.0) (2026-12-15)
 
 
