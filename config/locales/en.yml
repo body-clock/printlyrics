@@ -252,7 +252,7 @@ en:
             body: "Try two columns first, then reduce the font size gradually and check print preview. The one-page printing guide explains the most reliable order."
           privacy:
             heading: "Do I need an account?"
-            body: "No account is required. Anyone with the unlisted link can open a sheet for 180 days after its last visit. A free account lets you keep it in your library."
+            body: "No account is required. Anyone with the unlisted link can open a sheet for 180 days after its last visit. A free account lets you keep it in your library. If a search finds no matches, we save the search terms to improve results. We don’t link them to your account."
     show:
       untitled: "Untitled lyrics"
       seo:

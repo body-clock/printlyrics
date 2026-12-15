@@ -1089,6 +1089,8 @@ class EntrySubmissionTest < OrganicConversionTestCase
 
       assert_equal 1, analytics_calls_named("Song Search Missed").length
       assert_equal 1, analytics_calls_named("Song Search Submitted").length
+      assert_equal "A song nobody has", SearchMiss.sole.query
+      assert_not_includes captured_umami_payloads.to_json.downcase, "a song nobody has"
 
       click_link "Paste lyrics"
       assert_no_selector ".search-miss"

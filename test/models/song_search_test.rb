@@ -121,6 +121,9 @@ class SongSearchBudgetTest < SongSearchTestCase
     assert search.perform(client: client_recording(calls) { |_| [] }, clock: clock)
 
     assert_equal 1, calls.size
+    assert search.deadline_reached
+    assert_equal 1, search.attempts.size
+    assert_equal 5000, search.elapsed_ms
   end
 
   test "bounds each attempt by the time the ladder has left" do

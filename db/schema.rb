@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_033124) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
   create_table "feedbacks", force: :cascade do |t|
     t.string "surface", null: false
     t.string "query", limit: 200
@@ -73,6 +73,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_033124) do
     t.index ["item_type", "item_id"], name: "index_saved_items_on_item"
     t.index ["user_id", "item_type", "item_id"], name: "index_saved_items_on_user_and_item", unique: true
     t.index ["user_id"], name: "index_saved_items_on_user_id"
+  end
+
+  create_table "search_misses", force: :cascade do |t|
+    t.string "query", limit: 200, null: false
+    t.json "attempts", null: false
+    t.integer "elapsed_ms", null: false
+    t.boolean "deadline_reached", null: false
+    t.boolean "in_songbook", null: false
+    t.integer "visit_sheet_count", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_search_misses_on_created_at"
   end
 
   create_table "sessions", force: :cascade do |t|

@@ -31,8 +31,8 @@ bin/rails assets:precompile
 ## Song Search
 
 Song search uses the public LRCLIB API. Selecting a result fills the editable
-form without creating a database record. A record is persisted only after the
-user generates the print page. Answered searches and selections are cached for
+form. The app saves a lyric sheet and its sourced song only when the user
+generates the print page. Answered searches and selections are cached for
 an hour (an empty answer for five minutes), so a repeated query or a song picked
 again does not reach the source twice. A stale copy of every answered query and
 selection is kept for a week and served when LRCLIB is unavailable, so a
@@ -56,6 +56,40 @@ attempts are spent, a rate limit or overload answer ends the search ladder
 rather than asking every alternative the source would also refuse. A malformed
 payload or any other status the client does not expect is not retried and is
 reported as a handled error.
+
+### Reviewing search misses
+
+Each valid search that finishes with no matches creates one private
+`SearchMiss`, including repeats served from cache. A successful fallback,
+invalid input, a source outage or a failed selection creates none. The record
+is independent of feedback and browser analytics. A database write failure
+logs a warning and leaves manual entry available.
+
+```sh
+bin/rails search_misses:report       # rank queries in the newest 500 misses
+bin/rails search_misses:list         # newest 50 misses as JSON Lines
+LIMIT=200 bin/rails search_misses:list
+```
+
+In production, use `bin/kamal search-misses` and `bin/kamal search-miss-list`.
+The report groups case and spacing variants and counts every submission.
+The wording breakdown checks for a title/artist separator, then groups other
+queries by the number of terms after cleanup. A separator can be part of a
+title, as in “Stand by Me”.
+
+Use the individual records to see the submitted wording, when it missed,
+elapsed milliseconds, each keyword or field search and its printable candidate
+count. `no_terms` means cleanup left nothing to search. `no_candidates`
+means no attempt returned printable rows. For `rejected`, check whether the
+matching rules excluded a plausible song. `deadline_reached` means the time
+budget prevented another attempt. Attempts include cache hits and exclude
+internal HTTP retries.
+
+The record includes whether the visitor was adding to a songbook and how
+many sheets the visit had made. It has no account, session, IP or page
+identifier. Common links and email addresses are redacted, and their search
+variants omitted. Treat reports as private because visitors can type anything
+in the search box. The miss record stays out of Umami and the spelling index.
 
 ## Songbooks
 
@@ -145,10 +179,10 @@ deployment.
 
 Free, unsaved pages and songbooks expire 180 days after their last visit. Visits
 renew the retention window. Visiting a songbook renews it and every song in it.
-An upgraded book and every song still in it have no expiry. An account keeps
-a page while the page is on its shelf. Nothing purges
-expired rows on its own: cleanup is the explicit task below, which the
-`kamal purge` alias runs against production.
+An upgraded book and every song still in it have no expiry. A page saved to
+an account is kept while the account holds it. Search misses are eligible
+for deletion 180 days after submission. Run the task below to purge expired
+rows, or use `bin/kamal purge` in production.
 
 ```sh
 bin/rails lyrics:purge_expired
