@@ -1546,39 +1546,16 @@ html:has(body.preview-body) {
   padding: 6.25rem var(--space-6) var(--space-12);
 }
 
-/* The dock is fixed over the bottom of the stage, so the last sheet needs room
-   to scroll clear of it. */
-.preview-shell:has(.song-format-dock) {
-  padding-bottom: calc(var(--space-12) + 5.5rem);
-}
-
-/* A compact formatting bar for the song currently under the fixed control bar.
-   The track-list controls answer the same question, but only while the list is
-   on screen. */
 .song-format-dock {
-  position: fixed;
-  z-index: 30;
-  right: 0;
-  bottom: var(--space-4);
-  left: 0;
   display: flex;
-  width: min(100% - 2rem, var(--sheet-width));
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 auto;
+  min-width: 0;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
   background: var(--elevation-surface);
-  box-shadow: var(--elevation-shadow-notice);
-}
-
-.song-format-dock:has(.layout-status:not(:empty)) {
-  flex-wrap: wrap;
 }
 
 .layout-status {
-  flex-basis: 100%;
+  flex: none;
+  width: 100%;
   color: var(--ui-danger);
   font-size: var(--text-label);
 }
@@ -1587,60 +1564,76 @@ html:has(body.preview-body) {
   position: absolute;
 }
 
-.song-format-dock-heading {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
+.song-format-dock-heading,
 .song-format-dock-title {
   display: flex;
   min-width: 0;
   flex: 1;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0;
+  gap: var(--space-1);
+}
+
+.song-format-dock-heading {
+  align-items: center;
+}
+
+.song-format-dock-title {
+  flex-direction: column;
+  gap: var(--space-0-5);
+  margin: 0 var(--space-1);
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-label);
+}
+
+.song-format-dock-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.song-format-dock-all {
-  display: inline-flex;
-  min-height: 1.75rem;
-  flex: 0 0 auto;
-  align-items: center;
-  color: var(--content-secondary);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.song-format-dock-all:hover {
-  color: var(--ui-accent);
-}
-
-.song-format-dock-title > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .song-format-dock-eyebrow {
-  flex: 0 0 auto;
   color: var(--content-secondary);
   font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
 }
 
-.song-format-dock-controls {
-  display: flex;
-  flex: 0 0 auto;
+.song-format-dock-all,
+.songbook-edit {
+  display: inline-flex;
+  min-height: var(--control-touch);
   align-items: center;
-  gap: var(--space-3);
+  justify-content: center;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ui-accent);
+  cursor: pointer;
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.song-format-dock-all:hover,
+.songbook-edit:hover,
+.songbook-step:enabled:hover {
+  background: var(--elevation-sunken);
+  color: var(--ui-accent-hover);
+}
+
+.songbook-step {
+  display: grid;
+  place-items: center;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--elevation-surface);
+  font-size: var(--icon-md);
+  line-height: var(--leading-compact);
+  cursor: pointer;
+}
+
+.songbook-step:disabled {
+  color: var(--border-control);
+  cursor: default;
 }
 
 .control-bar {
@@ -1757,33 +1750,44 @@ html:has(body.preview-body) {
   padding-inline: var(--space-2);
 }
 
-/* The songbook reads as a binder: a small set-wide format card, then one
-   comfortable card per song. The card is a link into the set, not another set of
-   controls; the dock owns formatting while the visitor reads. */
 .songbook-binder {
-  width: min(100% - 2rem, var(--layout-wide));
-  margin: 0 auto var(--space-5);
+  width: min(100%, var(--layout-wide));
+  margin: 0 auto var(--space-6);
+}
+
+.songbook-binder-head,
+.songbook-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .songbook-binder-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .songbook-binder-head h1 {
   margin: 0;
-  font-size: var(--text-title);
-  font-weight: var(--weight-semibold);
+  font-family: var(--font-serif);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-heading);
 }
 
-.songbook-binder-count {
-  margin: 0;
-  color: var(--content-secondary);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
+.songbook-binder-head .page-summary {
+  width: auto;
+  margin: var(--space-1) 0 0;
+  text-align: left;
+  font-weight: var(--weight-medium);
+}
+
+.songbook-binder-head .back-link {
+  color: var(--ui-accent);
+}
+
+#songbook-preview {
+  scroll-margin-top: 6rem;
 }
 
 .songbook-format {
@@ -1812,10 +1816,81 @@ html:has(body.preview-body) {
   font-size: var(--text-meta);
 }
 
-.songbook-format-controls {
-  display: flex;
-  align-items: center;
+/* Songbook controls have a row of their own, so the labels can sit above
+   the options and all six buttons can be full touch targets. */
+.songbook-format-controls,
+.song-format-dock-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--space-3);
+  width: min(100%, 21rem);
+}
+
+.segmented-control[data-preview-layout-scope] {
+  gap: var(--space-0-5);
+}
+
+.segmented-control[data-preview-layout-scope] legend {
+  float: none;
+  margin: 0 0 var(--space-1);
+}
+
+.segmented-control[data-preview-layout-scope] button {
+  flex: 1;
+  height: var(--control-touch);
+  font-size: var(--text-label);
+  border-color: var(--border-default);
+}
+
+.segmented-control[data-preview-layout-scope] button.is-active {
+  border-color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.songbook-list-heading {
+  flex-wrap: wrap;
+  min-height: var(--control-touch);
+  margin-bottom: var(--space-1);
+  background: var(--elevation-preview);
+}
+
+.songbook-list.is-editing .songbook-list-heading {
+  position: sticky;
+  top: 4.75rem;
+  z-index: 1;
+}
+
+.songbook-binder-count {
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
+}
+
+.songbook-edit {
+  min-width: 5rem;
+  border: 1px solid var(--border-default);
+  background: var(--elevation-surface);
+}
+
+.songbook-list:not(.is-ready) [data-songbook-list-offset-param],
+.songbook-list.is-ready:not(.is-editing) .songbook-track-actions,
+.songbook-list:not(.is-editing) .songbook-edit span:last-child,
+.songbook-list.is-editing .songbook-edit span:first-child,
+.songbook-list.is-editing .songbook-track-arrow,
+.songbook-list.is-editing .songbook-track-format,
+.songbook-list.is-editing .songbook-track-current {
+  display: none;
+}
+
+.songbook-list-status:empty {
+  position: absolute;
+}
+
+.songbook-list-status {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ui-danger);
+  font-size: var(--text-label);
 }
 
 .songbook-tracks {
@@ -1828,56 +1903,77 @@ html:has(body.preview-body) {
 }
 
 .songbook-track {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   background: var(--elevation-surface);
   font-size: var(--text-label);
+  scroll-margin-block: 8rem;
 }
 
-.songbook-track.is-current {
+.songbook-list:not(.is-editing) .songbook-track.is-current {
   border-color: var(--border-accent);
-  box-shadow: inset 3px 0 var(--ui-accent);
+  border-left: 3px solid var(--ui-accent);
 }
 
 .songbook-track-link {
-  display: grid;
+  display: flex;
+  flex: 1;
   min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr);
+  min-height: var(--control-touch);
   align-items: center;
-  gap: var(--space-2);
+  align-self: stretch;
+  padding: var(--space-3);
+  gap: var(--space-3);
   color: inherit;
   text-decoration: none;
 }
 
-.songbook-track-link:hover .songbook-track-title {
+.songbook-track-link:hover .songbook-track-title,
+.songbook-track-link:hover .songbook-track-arrow {
   color: var(--ui-accent);
 }
 
 .songbook-track-copy {
   display: flex;
   min-width: 0;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-0-5);
 }
 
 .songbook-track-number {
-  min-width: 1.2rem;
+  min-width: 2ch;
+  text-align: center;
+}
+
+.songbook-track-number,
+.songbook-track-arrow {
   color: var(--content-secondary);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
 }
 
-.songbook-track-title {
+.songbook-track-arrow {
+  font-size: var(--icon-md);
+}
+
+.songbook-track-title,
+.songbook-track-artist {
   overflow: hidden;
-  color: var(--content-primary);
-  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.songbook-list.is-editing .songbook-track-title {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.songbook-track-title {
+  color: var(--content-primary);
+  font-weight: var(--weight-semibold);
 }
 
 .songbook-track-meta {
@@ -1889,43 +1985,103 @@ html:has(body.preview-body) {
   font-size: var(--text-meta);
 }
 
-.songbook-track-artist {
-  overflow: hidden;
-  font-style: italic;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .songbook-track-format {
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
 }
 
 .songbook-track-current {
   color: var(--ui-accent);
-  font-size: var(--text-meta);
   font-weight: var(--weight-bold);
-  white-space: nowrap;
+}
+
+.songbook-track-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
 }
 
 .songbook-track-remove {
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--content-secondary);
-  cursor: pointer;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  padding: var(--space-1) var(--space-2);
-}
-
-.songbook-track-remove:hover {
-  border-color: var(--border-default);
-  background: var(--elevation-sunken);
+  margin-left: var(--space-1);
+  border-color: transparent;
   color: var(--ui-danger);
 }
 
-@media (min-width: 701px) {
+.songbook-track-remove:enabled:hover {
+  background: var(--ui-danger-surface);
+  color: var(--ui-danger);
+}
+
+@media screen and (min-width: 701px) {
+  /* Only a nonempty book needs a second column. Keep the measured paper
+     inside the first column and let the index use both. */
+  .preview-shell:has(.song-format-dock) {
+    display: grid;
+    grid-template-columns: minmax(0, var(--sheet-width)) clamp(14.5rem, 23vw, 18rem);
+    column-gap: var(--space-6);
+    justify-content: center;
+    padding-bottom: var(--space-6);
+  }
+
+  .preview-shell[data-songbook-size] > .flash,
+  .songbook-binder {
+    grid-column: 1 / -1;
+  }
+
+  .preview-shell:has(.song-format-dock) .songbook-binder {
+    width: 100%;
+  }
+
+  .preview-shell[data-songbook-size] > :is(.sheet-actions, .account-prompt, .library-prompt) {
+    grid-column: 1;
+  }
+
+  .song-format-dock {
+    grid-column: 2;
+    position: sticky;
+    top: 6.25rem;
+    align-self: start;
+    max-height: calc(100dvh - 7.75rem);
+    overflow-y: auto;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .song-format-dock-heading {
+    flex: none;
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .song-format-dock-title {
+    order: -1;
+    flex: 1 0 100%;
+    margin: 0;
+    gap: var(--space-1);
+  }
+
+  .song-format-dock-title > span:last-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-family: var(--font-serif);
+    font-size: var(--text-title);
+    line-height: var(--leading-heading);
+  }
+
+  .song-format-dock-all {
+    margin-left: auto;
+  }
+
+  .song-format-dock-controls {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .songbook-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2278,29 +2434,36 @@ html:has(body.preview-body) {
   }
 
   .preview-shell:has(.song-format-dock) {
-    padding-bottom: calc(var(--space-8) + 7rem);
+    padding-bottom: calc(11rem + env(safe-area-inset-bottom));
   }
 
   .song-format-dock {
-    width: calc(100% - 1rem);
-    bottom: var(--space-2);
+    position: fixed;
+    z-index: 30;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    align-items: center;
+    box-shadow: var(--elevation-shadow-notice);
     flex-wrap: wrap;
     gap: var(--space-1);
-    padding: var(--space-1) var(--space-2) var(--space-2);
+    border-radius: 0;
+    padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+
+  .song-format-dock:not(.is-reading):has(.layout-status:empty),
+  .song-format-dock:not(.is-reading) > :not(.layout-status) {
+    display: none;
   }
 
   .song-format-dock-heading {
     flex: 1 0 100%;
   }
 
-  .song-format-dock-title {
-    font-size: var(--text-meta);
-  }
-
-  .song-format-dock-controls {
+  .song-format-dock-controls,
+  .songbook-format-controls {
     width: 100%;
-    justify-content: space-between;
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
 
   .control-inner {
@@ -2417,24 +2580,24 @@ html:has(body.preview-body) {
   }
 
   .songbook-format {
+    padding-inline: var(--space-2);
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-2);
     scroll-margin-top: 5rem;
   }
 
-  .songbook-format-controls {
-    width: 100%;
-    justify-content: space-between;
-    gap: var(--space-1);
+  .songbook-list.is-editing .songbook-list-heading {
+    top: 4rem;
   }
 
-  .songbook-track {
-    padding-right: var(--space-3);
+  .songbook-track-link {
+    padding-inline: var(--space-2);
+    gap: var(--space-2);
   }
 
-  .songbook-track form {
-    margin-left: auto;
+  .preview-shell[data-songbook-size] .button-print {
+    min-height: var(--control-touch);
   }
 
   /* The songbook bar has one row now that sizing lives on the binder and the
@@ -2452,6 +2615,7 @@ html:has(body.preview-body) {
     padding: var(--space-2) var(--space-3);
   }
 
+  #songbook-preview,
   .paper[id^="song-"] {
     scroll-margin-top: 5rem;
   }
@@ -2532,8 +2696,7 @@ html:has(body.preview-body) {
     display: none !important;
   }
 
-  .preview-shell,
-  .preview-shell:has(.song-format-dock) {
+  .preview-shell {
     min-height: 0;
     padding: 0;
   }

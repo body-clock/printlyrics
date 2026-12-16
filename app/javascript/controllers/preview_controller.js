@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { sessionPageCountProperties, songbookSizeProperties, trackEvent } from "lib/analytics"
 import { renderSongbook } from "lib/songbook_contents"
+import { updateSongbook } from "lib/songbook_update"
 import { SettingsStore } from "lib/settings_store"
 
 const SIZE_KEY = "printlyrics-size"
@@ -14,7 +15,10 @@ const SIZES = ["s", "m", "l", "xl"]
 const PRINT_REPORT_GAP_MS = 250
 
 export default class extends Controller {
-  static targets = ["pageFrame", "pages", "pageSummary", "layoutStatus", "songFormatTitle", "songFormatGroup"]
+  static targets = [
+    "pageFrame", "pages", "pageSummary", "layoutStatus", "bulkLayoutStatus", "songFormatTitle", "songFormatGroup",
+    "dock", "previousSong", "nextSong", "songPosition"
+  ]
 
   connect() {
     this.settings = new SettingsStore()
@@ -71,6 +75,21 @@ export default class extends Controller {
     }))
   }
 
+  reorderSongs({ detail: { index, offset } }) {
+    const [song] = this.songs.splice(index, 1)
+    this.songs.splice(index + offset, 0, song)
+    // Turbo restores from the inert sources, which must follow the list too.
+    song.source.parentNode.replaceChildren(...this.songs.map((entry) => entry.source))
+    this.activeSongToken = null
+    this.renderPages()
+  }
+
+  stepSong({ params: { offset } }) {
+    const index = this.songs.indexOf(this.songFor(this.activeSongToken))
+    const song = this.songs[index + offset]
+    if (song) document.getElementById(`song-${song.token}`).scrollIntoView()
+  }
+
   setSize(event) {
     this.applyLayout(event, "size")
   }
@@ -96,7 +115,7 @@ export default class extends Controller {
 
       activeSong[kind] = value
       this.refreshAllControls()
-      this.renderPages()
+      this.renderPages(activeSong)
       this.saveSongLayout(activeSong)
     } else if (scope === "all") {
       this.songs.forEach((entry) => { entry[kind] = value })
@@ -151,49 +170,29 @@ export default class extends Controller {
   }
 
   saveSongLayout(song) {
-    this.queueLayoutSave(song.layoutUrl, { size: song.size, columns: song.columns })
+    this.queueLayoutSave(song.layoutUrl, { size: song.size, columns: song.columns }, this.layoutStatusTarget)
   }
 
   // A bulk control changes one dimension. Sending the other dimension too
   // would flatten a set that deliberately mixes it (all one size, some two
   // columns), so only the chosen dimension travels.
   saveAllLayouts(kind, value) {
-    this.queueLayoutSave(this.element.dataset.songbookLayoutUrl, { [kind]: value })
+    this.queueLayoutSave(this.element.dataset.songbookLayoutUrl, { [kind]: value }, this.bulkLayoutStatusTarget)
   }
 
   // Saves run in the order the visitor made them, so a quick sequence of
   // changes cannot land out of order. A failed save leaves the preview alone
   // and says so rather than claiming a format it could not keep.
-  queueLayoutSave(url, layout) {
+  queueLayoutSave(url, layout, status) {
     if (!url || !layout) return
 
     this.saveQueue = this.saveQueue
-      .then(() => this.persistLayout(url, layout))
-      .then(() => this.reportLayoutStatus(""))
-      .catch(() => this.reportLayoutStatus(this.element.dataset.layoutError || ""))
+      .then(() => updateSongbook(url, layout))
+      .then(() => { status.textContent = "" })
+      .catch(() => { status.textContent = this.element.dataset.layoutError })
   }
 
-  async persistLayout(url, layout) {
-    const token = document.querySelector("meta[name='csrf-token']")?.content
-    const response = await fetch(url, {
-      method: "PATCH",
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token && { "X-CSRF-Token": token })
-      },
-      body: JSON.stringify(layout)
-    })
-
-    if (!response.ok) throw new Error(`Layout update failed (${response.status})`)
-  }
-
-  reportLayoutStatus(message) {
-    if (this.hasLayoutStatusTarget) this.layoutStatusTarget.textContent = message
-  }
-
-  renderPages() {
+  renderPages(editedSong = null) {
     this.pagesTarget.replaceChildren()
 
     const heading = this.element.dataset.contentsHeading
@@ -208,6 +207,10 @@ export default class extends Controller {
       this.pageSummaryTarget.dataset.onePageLabel :
       this.pageSummaryTarget.dataset.manyPagesLabel.replace("%{count}", count)
     this.fitPagePreview()
+    // If a continuation sheet disappeared, keep the next tap on this song.
+    if (editedSong && editedSong.pages.at(-1).getBoundingClientRect().bottom < this.viewportReferenceLine()) {
+      editedSong.pages.at(-1).scrollIntoView({ block: "center" })
+    }
     this.updateActiveSong()
   }
 
@@ -217,10 +220,18 @@ export default class extends Controller {
   // format.
   renderSong(song) {
     if (song.token) {
+      // Each song starts on a fresh sheet. Reordering or editing a neighbour
+      // changes the page numbers, but doesn't require measuring these lines again.
+      const { previewSize, previewColumns } = song.source.dataset
+      if (song.pages && previewSize === song.size && previewColumns === song.columns) {
+        this.pagesTarget.append(...song.pages)
+        return
+      }
       song.source.dataset.previewSize = song.size
       song.source.dataset.previewColumns = song.columns
     }
 
+    song.pages = []
     let page = this.appendPage(song, song.header)
     if (song.token) page.id = `song-${song.token}`
     let column = page.querySelector(".lyric-column")
@@ -265,6 +276,7 @@ export default class extends Controller {
     paper.append(lyrics)
     if (this.mark) paper.append(this.mark.cloneNode(true))
     this.pagesTarget.append(paper)
+    song.pages.push(paper)
     return paper
   }
 
@@ -328,28 +340,39 @@ export default class extends Controller {
   updateActiveSong() {
     if (!this.hasSongFormatTitleTarget) return
 
-    const papers = [...this.pagesTarget.querySelectorAll(".paper[data-preview-song-token]")]
-    if (papers.length === 0) return
-
     const line = this.viewportReferenceLine()
-    let current = papers[0]
-    for (const paper of papers) {
-      if (paper.getBoundingClientRect().top <= line) current = paper
+    // On a phone, keep the book-wide controls and the list clear until the
+    // visitor scrolls to the paper, even on a tall screen with a short list.
+    const reading = this.songs[0].pages[0].getBoundingClientRect().top <= window.innerHeight / 3
+    this.dockTarget.classList.toggle("is-reading", reading)
+    if (!reading && window.matchMedia("(max-width: 700px)").matches) {
+      if (this.activeSongToken) {
+        this.activeSongToken = null
+        this.refreshBinder()
+      }
+      return
+    }
+
+    let song = this.songs[0]
+    for (const entry of this.songs) {
+      if (entry.pages[0].getBoundingClientRect().top <= line) song = entry
       else break
     }
 
-    const token = current.dataset.previewSongToken
-    if (token === this.activeSongToken) return
+    if (song.token === this.activeSongToken) return
+    this.activeSongToken = song.token
 
-    this.activeSongToken = token
-    const song = this.songFor(token)
-    if (!song) return
-
+    const index = this.songs.indexOf(song)
+    this.songPositionTarget.textContent = this.songPositionTarget.dataset.label.replace("%{position}", index + 1)
+    if (this.hasPreviousSongTarget) {
+      this.previousSongTarget.disabled = index === 0
+      this.nextSongTarget.disabled = index === this.songs.length - 1
+    }
     this.songFormatTitleTarget.textContent = song.title
     if (this.hasSongFormatGroupTarget) {
       const template = this.songFormatGroupTarget.dataset.previewLabelTemplate
       if (template) {
-        this.songFormatGroupTarget.setAttribute("aria-label", template.replace("%{title}", song.title))
+        this.songFormatGroupTarget.setAttribute("aria-label", template.replace("%{title}", () => song.title))
       }
     }
     this.refreshActiveControls()

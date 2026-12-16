@@ -31,7 +31,7 @@ export function renderSongbook(pages, heading, songs, renderSong) {
   })
 
   Array.from(pages.children).forEach((page, index) => {
-    const number = document.createElement("span")
+    const number = page.querySelector(".songbook-page-number") || document.createElement("span")
     number.className = "songbook-page-number"
     number.setAttribute("aria-hidden", "true")
     number.textContent = index + 1

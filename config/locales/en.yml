@@ -344,10 +344,10 @@ en:
           body: "If you made two or more separate sheets during this visit, choose “Make a songbook” to collect them in the order you made them."
         order:
           heading: "Check the order before printing"
-          body: "The numbered list shows the print order. Select a title to jump to that song. Use the controls at the bottom to adjust just that song."
+          body: "Choose “Edit list” and use the arrows to move songs up or down. Choose “Done”, then select a title to preview and format that song."
         remove:
           heading: "Remove a song"
-          body: "Choose “Remove” beside a title to take it out of the book. The other songs stay in order, and the original sheet still has its own link."
+          body: "Choose “Edit list”, tap the trash icon beside a title and confirm removal. The other songs stay in order, and the original sheet still has its own link."
         print_all:
           heading: "Print the set as one job"
           body: "Choose “Print all” and check the page count. Long songs can take more than one page. Turn off browser headers and footers, then print or save as PDF."
@@ -367,7 +367,7 @@ en:
             body: "Yes. Open the songbook and choose “Add a song”. The new song goes at the end and starts with the previous song’s layout."
           customize:
             heading: "Can I use a different size or column count for each song?"
-            body: "Yes. The bottom bar shows the title of the song you’re formatting. To change the size or columns for the whole book, use “All songs” at the top."
+            body: "Yes. Select a title, then adjust the size or columns in the right sidebar on desktop or the bottom bar on a phone. Choose “All songs” to return to the whole-book settings."
           word:
             heading: "Can I make a songbook in Word instead?"
             body: "Yes. In Word, insert a page break before each song. PrintLyrics starts each song on a new page automatically."
@@ -397,6 +397,23 @@ en:
       expired: "This songbook has expired or the link is incorrect."
       full: "That songbook already holds %{limit} songs. This sheet has its own page."
       layout: "Choose a supported size and column count"
+    tracks:
+      format_summary:
+        one: "%{size} · %{count} column"
+        other: "%{size} · %{count} columns"
+      reading: "Reading"
+      remove_label: "Remove %{title} from this songbook"
+      free_limit: "%{count} of %{limit} free songs"
+      count:
+        one: "%{count} song"
+        other: "%{count} songs"
+      edit: "Edit list"
+      done: "Done"
+      up: "Move %{title} up"
+      down: "Move %{title} down"
+      moved: "%{title} moved to position %{position}."
+      order_error: "Couldn’t save the order. Reload the songbook and try again."
+      confirm: "Remove “%{title}” from this songbook? The original sheet will still be available."
     show:
       contents: "Contents"
       seo:
@@ -413,26 +430,18 @@ en:
       layout_error: "Layout not saved. Try again."
       dock:
         label: "Format the song you are reading"
-        eyebrow: "Formatting"
+        position: "Song %{position} of %{total}"
+        previous: "Previous song"
+        next: "Next song"
         format: "Format for %{title}"
         all_songs: "All songs"
         all_songs_label: "Format all songs"
       binder:
         heading: "Your songbook"
         empty: "This songbook is empty. Choose “Add a song” to get started."
-        free_limit: "%{count} of %{limit} free songs"
-        count:
-          one: "%{count} song"
-          other: "%{count} songs"
+        preview: "Preview"
         whole: "All songs"
         whole_hint: "Change the text size or columns for the whole book."
-      tracks:
-        format_summary:
-          one: "%{size} · %{count} column"
-          other: "%{size} · %{count} columns"
-        reading: "Reading"
-        remove: "Remove"
-        remove_label: "Remove %{title} from this songbook"
       page_count:
         one: "Letter · 0.75 in margins · 1 page"
         other: "Letter · 0.75 in margins · %{count} pages"

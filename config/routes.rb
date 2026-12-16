@@ -38,6 +38,7 @@ Rails.application.routes.draw do
     end
   end
   resources :songbooks, only: %i[create show update], param: :token
+  patch "songbooks/:token/order", to: "songbooks#swap", as: :songbook_order
   post "songbooks/:token/checkout", to: "songbook_checkouts#create", as: :songbook_checkout
   get "checkout/:reference/return", to: "songbook_checkouts#show", as: :songbook_checkout_return
   get "checkout/:reference/cancel", to: "songbook_checkouts#cancel", as: :songbook_checkout_cancel
