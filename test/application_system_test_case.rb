@@ -32,6 +32,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # https://github.com/teamcapybara/capybara/issues/2865
   def after_teardown
     page.driver.quit
+    # Capybara caches the HTTP connection across browser restarts. Another
+    # worker can take the old ChromeDriver port before the next test starts.
+    page.driver.options.delete(:http_client)
   ensure
     super
   end
