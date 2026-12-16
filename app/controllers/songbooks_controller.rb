@@ -80,13 +80,11 @@ class SongbooksController < ApplicationController
 
   private
 
-  # The preview controls are presentational, but their values are persisted so
-  # the book prints the same way on the next visit or device. Only the four
-  # supported sizes and two column counts are accepted. A bulk control sends the
-  # one dimension it changed, so a mixed set keeps the other dimension as it is.
+  # A bulk change sends one dimension so the other can stay mixed.
   def requested_layout(require_all: true)
-    attributes = {}
+    return if require_all && !(params.key?(:size) && params.key?(:columns))
 
+    attributes = {}
     if params.key?(:size)
       size = params[:size].to_s
       return unless SongbookEntry::SIZES.include?(size)
@@ -94,15 +92,12 @@ class SongbooksController < ApplicationController
     end
 
     if params.key?(:columns)
-      columns = params[:columns].to_s
-      return unless SongbookEntry::COLUMN_STRINGS.include?(columns)
-      attributes[:columns] = columns.to_i
+      mode = SongbookEntry::COLUMN_MODES[params[:columns].to_s]
+      return unless mode
+      attributes.merge!(mode)
     end
 
-    return if attributes.empty?
-    return if require_all && attributes.size < 2
-
-    attributes
+    attributes.presence
   end
 
   def render_layout_error

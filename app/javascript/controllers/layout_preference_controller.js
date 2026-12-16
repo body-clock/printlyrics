@@ -25,9 +25,9 @@ export default class extends Controller {
   // changed storage since this form rendered.
   sync() {
     const size = this.settings.get(SIZE_KEY, "m")
-    const columns = this.settings.get(COLUMNS_KEY, "1")
+    const columns = this.settings.get(COLUMNS_KEY, "auto")
     this.setInput("size", SIZES.includes(size) ? size : "m")
-    this.setInput("columns", columns === "2" ? "2" : "1")
+    this.setInput("columns", ["1", "2"].includes(columns) ? columns : "auto")
   }
 
   setInput(name, value) {

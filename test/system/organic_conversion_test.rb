@@ -263,6 +263,8 @@ class OrganicConversionTest < OrganicConversionTestCase
 
     assert_selector "[data-preview-page]", minimum: 2
     assert_text(/\d+ pages/)
+    assert_selector "[data-preview-value='auto'][aria-pressed=true]"
+    click_button "1"
     screen_pages = printed_page_geometry
 
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")

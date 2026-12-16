@@ -1,10 +1,13 @@
 class SongbookEntry < ApplicationRecord
-  # A song keeps its own print layout inside a set. These are the same four
-  # sizes and two column counts the preview already offers, so a songbook never
-  # imposes one format on every song.
+  # Best fit is a preference. The browser measures the actual column count.
   SIZES = %w[s m l xl].freeze
   COLUMNS = [ 1, 2 ].freeze
-  COLUMN_STRINGS = COLUMNS.map(&:to_s).freeze
+  BEST_FIT = "auto"
+  COLUMN_MODES = {
+    "1" => { columns: 1, best_fit: false },
+    "2" => { columns: 2, best_fit: false },
+    BEST_FIT => { best_fit: true }
+  }.freeze
   DEFAULT_SIZE = "m"
   DEFAULT_COLUMNS = 1
 
@@ -13,4 +16,8 @@ class SongbookEntry < ApplicationRecord
 
   validates :size, inclusion: { in: SIZES }
   validates :columns, inclusion: { in: COLUMNS }
+
+  def column_mode
+    best_fit? ? BEST_FIT : columns.to_s
+  end
 end

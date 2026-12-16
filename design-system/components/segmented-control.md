@@ -1,5 +1,5 @@
 ---
-sourcesHash: 7f7fe6cd66453ff981cbe02011aa6fe9eae06d67ed4c4a864ffb96382bafb494
+sourcesHash: 25345103a79e4d85ac55291c9ae37f998147921ee0cda33cc7dd810cbc4ab9b4
 id: segmented-control
 description: >-
   Let the visitor choose one value from a small fixed set of display options
@@ -13,6 +13,7 @@ sources:
   - app/views/songbooks/show.html.erb
   - app/javascript/controllers/preview_controller.js
 tests:
+  - test/system/best_fit_test.rb
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
   - test/system/songbook_editing_test.rb
@@ -25,7 +26,7 @@ tests:
 
 - Two to four mutually exclusive display options must stay visible because the
   visitor compares them while looking at the result: lyric size (`S M L XL`) and
-  column count (`1`, `2`).
+  column preference (`1`, `2`, `Best fit`).
 - The options have short, unambiguous labels and apply immediately.
 - The change is presentational and does not leave the page or submit a form.
 - In a songbook, the dock's control changes the song in view and the binder's
@@ -88,6 +89,9 @@ The partial renders two fieldsets:
 
 - Exactly one option is active at a time. Activating an option is immediate and
   does not submit.
+- Best fit (`auto`) is the default when there is no saved column choice.
+  It stays pressed when a size change
+  results in a different column count. Selecting 1 or 2 turns it off.
 - A bulk control is active only while every song agrees. A mixed set leaves every
   option unselected so it cannot claim a format the set does not have.
 - A bulk control changes its own dimension only. Applying a size to every song
@@ -102,10 +106,11 @@ The partial renders two fieldsets:
   each option has an edge and the selected option has an accent edge and
   underline. Unselected options are transparent and use `--content-secondary`.
 - Hover is a `--elevation-sunken` fill without the accent.
-- On a single sheet the option box shrinks from `--control-icon` to `1.9rem`
-  on phones. Songbook scopes put the legend above the options and fill the
+- On a single sheet numeric and size options shrink from `--control-icon`
+  to `1.9rem` on phones. The Best fit label uses its natural width. Songbook scopes put the legend above the options and fill the
   available width at `--control-touch` height. The desktop sidebar stacks the
-  size and columns groups. The binder and phone bar place them side by side.
+  size and columns groups. The binder and phone bar place them side by side
+  when they fit, then wrap to keep the 44px targets accessible.
 - Keyboard activation is the native button behaviour: Tab reaches each option,
   Enter/Space activates it.
 

@@ -1,5 +1,5 @@
 ---
-sourcesHash: 381cf2d2df06b6be7730454e7701e7249d273eb49afec770184c5cd105abf112
+sourcesHash: e9dd4ce7115af88e6e708f6a7bb3963b81e957ff4a8cf297c7d95a6755d4bbaf
 id: paper-sheet
 description: >-
   Render a letter-size lyric sheet in one of four sizes, or a contents page
@@ -12,8 +12,12 @@ sources:
   - app/views/shared/_sheet_mark.html.erb
   - app/helpers/application_helper.rb
   - app/javascript/controllers/preview_controller.js
+  - app/javascript/lib/lyric_columns.js
+  - app/javascript/lib/lyric_layout.js
   - app/javascript/lib/songbook_contents.js
 tests:
+  - test/system/best_fit_test.rb
+  - test/system/lyric_columns_test.rb
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
   - test/system/songbook_editing_test.rb
@@ -66,8 +70,9 @@ tests:
   splitting and the `--preview-scale` used on phones.
 - `.lyrics` is the stanza container. `.cols-2` selects two columns; the
   controller and print layout own the rest.
-- `.stanza` preserves whitespace and avoids breaking inside a stanza where the
-  browser allows it.
+- `.stanza` preserves the lyric text. Each source line has a `.lyric-line`
+  block that balances words across wrapped rows. Only a wrapped continuation
+  in two columns takes the `--lyric-continuation-indent` hanging indent.
 - `.lyric-header` holds the title `h1` and optional artist `<p>`. The title
   falls back to the application's untitled translation; the consumer supplies
   the resolved title.
@@ -83,6 +88,16 @@ tests:
 
 - The screen and print appearances are the same promise: paper white, print ink,
   and the same margins. A theme change must not tint the sheet.
+- Measure the whole song before choosing page and column breaks. Keep
+  stanzas together when they fit. For oversized blocks, compare breaks
+  between source lines. A line taller than a column can split within the line.
+- Use the fewest pages at the selected size, then prefer fewer wraps and
+  similar column heights. Either column can take up to 54% of the width
+  after the gutter. Compare the regular and narrow gutters when lines wrap.
+  Use compact stanza spacing only to save a page. Reserve 2 CSS pixels of
+  vertical clearance for rounding and check the resulting fit.
+- Best fit compares one and two columns for the whole song. Use one column
+  when page counts tie. Respect a manual column choice on every page.
 - Interactivity lives outside the sheet: size, columns, pagination, and print
   are preview-shell controls.
 - In an upgraded book, contents sheets precede the songs and count toward the
@@ -92,7 +107,7 @@ tests:
   references, including shifts caused by continuation sheets.
 - `size-m` is the default. Other sizes are chosen only through the segmented
   control.
-- Each songbook entry carries its own size and column count. A song's
+- Each songbook entry carries its own size and column preference. A song's
   continuation pages keep that entry's format, and changing one entry never
   restyles another.
 

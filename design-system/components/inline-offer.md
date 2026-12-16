@@ -1,5 +1,5 @@
 ---
-sourcesHash: f5c051e515d22dfc214604977378dbe7461491161d6e99dd8f58a206541a0f60
+sourcesHash: 25e3b3bfc8e3127dba8a05ecf281e4510258e8c0a4bc3c06403da97dcffb0d04
 id: inline-offer
 description: >-
   Offer one optional next step tied to a result or visit, such as keeping a

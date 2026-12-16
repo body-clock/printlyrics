@@ -13,7 +13,7 @@ class SongbookContentsTest < ApplicationSystemTestCase
     lines = 52.times.map { |i| "Verse line #{i + 1}" }
     book = upgraded_book
     first = Lyric.create!(title: "A winter morning", artist: "The choir", lyrics: lines.join("\n"))
-    book.append!(first)
+    book.append!(first, layout: { columns: 1, best_fit: false })
     book.append!(Lyric.create!(title: "The next song", lyrics: "A short refrain"))
     visit songbook_path(book)
 
