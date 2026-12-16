@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.28.0](https://github.com/body-clock/printlyrics/compare/v1.27.0...v1.28.0) (2026-12-16)
+
+
+### Features
+
+* **print:** choose the best lyric layout for each song ([#193](https://github.com/body-clock/printlyrics/issues/193)) ([460ec65](https://github.com/body-clock/printlyrics/commit/460ec65e69b583bab3fe1c50132af364948d8b6d))
+* **search:** match Latin accent variants safely ([#191](https://github.com/body-clock/printlyrics/issues/191)) ([4e9738b](https://github.com/body-clock/printlyrics/commit/4e9738b9e87453cdde0ed60b89c35a53185d983a))
+
 ## [1.27.0](https://github.com/body-clock/printlyrics/compare/v1.26.0...v1.27.0) (2026-12-16)
 
 
