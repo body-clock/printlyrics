@@ -1,5 +1,5 @@
 ---
-sourcesHash: 4ef69bb9981d717bc041d55f6f4b24961c5dc1bbf9055ca7078de3d5342dac78
+sourcesHash: dfc16434ae5b0e95467aaf355d5f948e35b71b652eb55ae3e17f0b26b22c5968
 id: button
 description: >-
   Invoke one immediate action or styled navigation step through the shared

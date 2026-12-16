@@ -56,7 +56,7 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     assert_response :success
-    assert_select ".songbook-prompt", text: /2 sheets so far/
+    assert_select ".songbook-prompt", text: /2 sheets/
   end
 
   test "a sheet the visitor did not generate does not join the visit" do
@@ -66,6 +66,18 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
 
     assert_select "body[data-visit-sheet-count='0']"
     assert_select ".songbook-prompt", count: 0
+  end
+
+  test "opening a shared sheet during a pending offer starts a book with that sheet alone" do
+    generate_sheet(title: "First Song")
+    generate_sheet(title: "Second Song")
+    shared = Lyric.create!(lyrics: "Another line")
+
+    get lyric_path(shared)
+
+    assert_select ".songbook-prompt", count: 0
+    assert_select ".control-bar input[name='lyric_token'][value='#{shared.token}']"
+    assert_select "input[name='lyric_tokens[]']", count: 0
   end
 
   test "dismissing the offer settles it for the rest of the visit" do

@@ -142,8 +142,12 @@ that never used the tool.
 - **Songbooks.** Read `Second Print Page Generated` separately from the
   ordered funnels. A visit can complete an older draft with just one new sheet.
   Divide `Songbook Created From Offer` by `Songbook Created` for the share of
-  creations from the offer. Use the offer funnel for conversion from exposure
-  to print. One visit can render the offer several times.
+  creations from the offer. For offer conversion, use the percentage of visits
+  that reach step two of **Offer to printed set** within 24 hours of step one.
+  One visit can render the offer several times. Both **Make a songbook** and
+  the toolbar's **Combine 2 sheets** submit that offer. Compare the share of
+  exposed visits reaching step three as well to check whether more visits
+  actually start printing a set.
 - **Upgrades.** Compare `Songbook Upgrade Shown` with `Songbook Checkout Requested`
   over 24 hours. Submissions include canceled and interrupted checkouts.
   Count [confirmed orders](organic-search-operations.md#measure-songbook-upgrades)

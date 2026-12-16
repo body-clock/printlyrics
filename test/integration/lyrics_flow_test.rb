@@ -178,7 +178,7 @@ class LyricEntryTest < LyricsFlowTestCase
     generate_sheet(title: "Second Song")
     get root_path
     assert_select ".songbook-prompt .button-songbook", /Make a songbook/
-    assert_select ".songbook-prompt", text: /2 sheets so far/
+    assert_select ".songbook-prompt", text: /2 sheets/
   end
 
   test "the entry panel offers nothing while a set is already being built" do
