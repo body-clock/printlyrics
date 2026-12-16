@@ -8,12 +8,12 @@ class SongbookOrderTest < ActionDispatch::IntegrationTest
 
   test "swapping neighbours keeps each layout and works across gaps left by removal" do
     @book.remove!(@middle)
-    @book.entries.last.update!(size: "xl", columns: 2)
+    @book.entries.last.update!(size: "xl", columns: 2, best_fit: false)
     swap(@first, @last)
 
     assert_response :no_content
-    assert_equal [ [ @last.id, "xl", 2 ], [ @first.id, "m", 1 ] ],
-      @book.entries.reload.pluck(:lyric_id, :size, :columns)
+    assert_equal [ [ @last.id, "xl", 2, false ], [ @first.id, "m", 1, true ] ],
+      @book.entries.reload.pluck(:lyric_id, :size, :columns, :best_fit)
     @book.append!(@middle)
     assert_equal [ @last, @first, @middle ], @book.lyrics.reload.to_a
   end

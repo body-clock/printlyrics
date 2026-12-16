@@ -67,20 +67,20 @@ class SongbookTest < SongbookTestCase
   test "a new entry inherits the set's current layout" do
     first = Lyric.create!(lyrics: "First line", title: "First")
     songbook = Songbook.start_with(first)
-    songbook.entries.first.update!(size: "l", columns: 2)
+    songbook.entries.first.update!(size: "l", columns: 2, best_fit: false)
 
     songbook.append!(Lyric.create!(lyrics: "Second line", title: "Second"))
 
     second = songbook.entries.reload.last
     assert_equal "l", second.size
-    assert_equal 2, second.columns
+    assert_equal "2", second.column_mode
   end
 
-  test "entries default to the medium one-column layout" do
+  test "entries default to medium with best fit" do
     entry = Songbook.start_with(Lyric.create!(lyrics: "A line")).entries.first
 
     assert_equal "m", entry.size
-    assert_equal 1, entry.columns
+    assert_equal "auto", entry.column_mode
   end
 
   test "a set cannot hold more than its maximum" do

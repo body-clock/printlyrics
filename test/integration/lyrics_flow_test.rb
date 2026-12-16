@@ -474,6 +474,8 @@ class SharedLyricPageTest < LyricsFlowTestCase
     assert_select "h1", "Downtown Lights"
     assert_select ".stanza", count: 2
     assert_select "[data-preview-target='page']"
+    assert_select "[data-preview-value='auto'][aria-pressed=true]", text: "Best fit"
+    assert_select "input[name=columns][value=auto]"
     assert_select "script[type='application/ld+json']", /MusicRecording/
     assert_select "link[rel='canonical'][href='#{lyric_url(lyric)}']"
     assert_select "meta[property='og:title'][content='Downtown Lights lyrics by The Blue Nile']"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_184550) do
   create_table "feedbacks", force: :cascade do |t|
     t.string "surface", null: false
     t.string "query", limit: 200
@@ -101,6 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_033651) do
     t.datetime "updated_at", null: false
     t.string "size", default: "m", null: false
     t.integer "columns", default: 1, null: false
+    t.boolean "best_fit", default: false, null: false
     t.index ["lyric_id"], name: "index_songbook_entries_on_lyric_id"
     t.index ["songbook_id", "lyric_id"], name: "index_songbook_entries_on_songbook_id_and_lyric_id", unique: true
     t.index ["songbook_id", "position"], name: "index_songbook_entries_on_songbook_id_and_position", unique: true

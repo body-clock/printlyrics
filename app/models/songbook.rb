@@ -80,7 +80,8 @@ class Songbook < ApplicationRecord
       previous = entries.reorder(position: :desc).first
       layout ||= {
         size: previous&.size || SongbookEntry::DEFAULT_SIZE,
-        columns: previous&.columns || SongbookEntry::DEFAULT_COLUMNS
+        columns: previous&.columns || SongbookEntry::DEFAULT_COLUMNS,
+        best_fit: previous ? previous.best_fit? : true
       }
       entries.create!(
         lyric: lyric,

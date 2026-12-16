@@ -1,5 +1,5 @@
 ---
-sourcesHash: f7b79084667bfe0ab7a293b31972ecffb67e9488de64fbee41224ba4fbf2ea38
+sourcesHash: 56a05c9e9d2641778656ed2e29c37badf88deae33877fc276a55e8bd97e4ba0b
 id: print-preview
 description: >-
   Review a lyric sheet or songbook, adjust size and columns, and print or save
@@ -17,6 +17,7 @@ sources:
   - app/javascript/lib/songbook_contents.js
   - app/javascript/controllers/layout_preference_controller.js
 tests:
+  - test/system/best_fit_test.rb
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
   - test/system/songbook_editing_test.rb
@@ -81,7 +82,7 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
 ## Composition
 
 - A single sheet has exactly one size control with the four supported sizes and
-  one columns control with one or two columns. A songbook has one pair in the
+  one columns control with 1, 2 and Best fit. A songbook has one pair in the
   binder's format card, where every option applies to the whole set, and one pair
   in the dock, where the option applies to the song in view. Both use the
   segmented-control contract. The dock is the only per-song formatting surface.
@@ -92,6 +93,11 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
   saved to the entry in the background; a bulk choice is saved to every entry.
   A bulk control changes only its own dimension, so a set that deliberately
   mixes columns keeps that mix when its size changes.
+- Default to Best fit unless the visitor has saved a column choice. Carry
+  the sheet’s choice into a new songbook. Added songs inherit the previous
+  song’s choice. Recompute Best fit at each size for each song. It chooses
+  two columns only when they use fewer pages. The whole-book
+  control can show Best fit even when the songs resolve to different counts.
 - Each song reconciles its own size and column count, so one song may print large
   in one column while another prints small in two. A song that outgrows one sheet
   continues onto bare pages in the same format.
@@ -148,6 +154,9 @@ Behavioural:
 
 - Changing size changes the paper's lyric variables and page count.
 - Changing columns changes the stanza grid and may reduce page count.
+- Check Best fit on a short song and a long song, change size, then override
+  one song manually and reopen the book. The skip link remains keyboard
+  accessible on screen and is hidden on every printed page.
 - Changing the dock's controls leaves every other song's layout alone.
 - The binder's controls change every song and stay active only while all songs
   agree.

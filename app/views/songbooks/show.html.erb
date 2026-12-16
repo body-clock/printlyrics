@@ -24,6 +24,7 @@
      data-songbook-size="<%= @songbook.entries.size %>"
      data-songbook-layout-url="<%= songbook_path(@songbook) %>"
      data-layout-error="<%= t(".layout_error") %>"
+     data-best-fit-label="<%= t("songbooks.tracks.best_fit_summary", size: "%{size}") %>"
      data-one-column-label="<%= t("songbooks.tracks.format_summary", count: 1, size: "%{size}") %>"
      data-two-column-label="<%= t("songbooks.tracks.format_summary", count: 2, size: "%{size}") %>"
      data-action="songbook-list:reordered->preview#reorderSongs
@@ -78,7 +79,7 @@
           <p><%= t(".binder.whole_hint") %></p>
         </div>
         <div class="songbook-format-controls">
-          <%= render "shared/preview_controls", size: first_entry.size, columns: first_entry.columns, scope: "all" %>
+          <%= render "shared/preview_controls", size: first_entry.size, columns: first_entry.column_mode, scope: "all" %>
         </div>
         <p class="layout-status" role="status" data-preview-target="bulkLayoutStatus"></p>
       </section>
@@ -102,7 +103,7 @@
                  data-preview-song
                  data-preview-song-token="<%= entry.lyric.token %>"
                  data-preview-size="<%= entry.size %>"
-                 data-preview-columns="<%= entry.columns %>"
+                 data-preview-columns="<%= entry.column_mode %>"
                  data-preview-layout-url="<%= update_songbook_song_path(@songbook, entry.lyric.token) %>">
           <header class="lyric-header">
             <h1><%= lyric_title(entry.lyric) %></h1>
@@ -149,7 +150,7 @@
            data-preview-label-template="<%= t(".dock.format", title: "%{title}") %>">
         <%= render "shared/preview_controls",
               size: first_entry.size,
-              columns: first_entry.columns,
+              columns: first_entry.column_mode,
               scope: "active" %>
       </div>
       <p class="layout-status" role="status" data-preview-target="layoutStatus"></p>

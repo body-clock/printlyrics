@@ -25,7 +25,7 @@
               <% if entry.lyric.artist.present? %>
                 <span class="songbook-track-artist"><%= entry.lyric.artist %></span>
               <% end %>
-              <span class="songbook-track-format" data-preview-binder-format><%= t(".format_summary", size: entry.size.upcase, count: entry.columns) %></span>
+              <span class="songbook-track-format" data-preview-binder-format><%= t(entry.best_fit? ? ".best_fit_summary" : ".format_summary", size: entry.size.upcase, count: entry.columns) %></span>
               <span class="songbook-track-current" data-preview-binder-status hidden><%= t(".reading") %></span>
             </span>
           </span>

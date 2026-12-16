@@ -263,6 +263,8 @@ class OrganicConversionTest < OrganicConversionTestCase
 
     assert_selector "[data-preview-page]", minimum: 2
     assert_text(/\d+ pages/)
+    assert_selector "[data-preview-value='auto'][aria-pressed=true]"
+    click_button "1"
     screen_pages = printed_page_geometry
 
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")
@@ -881,6 +883,13 @@ class PrintControlsTest < OrganicConversionTestCase
             )
           })
         JS
+
+        # Wider system fonts can push Print past the edge just above the phone breakpoint.
+        if width == 701
+          bar = find(".control-bar")
+          bar.execute_script("this.style.letterSpacing = '0.12em'")
+          assert bar.evaluate_script("this.scrollWidth <= this.clientWidth"), "Toolbar overflow with wider text on #{path}"
+        end
       end
     end
   end

@@ -26,7 +26,7 @@
 
     <%= button_to t("shared.songbook_prompt.action"),
           songbooks_path,
-          params: { lyric_tokens: visit.sheets, size: "m", columns: 1 },
+          params: { lyric_tokens: visit.sheets, size: SongbookEntry::DEFAULT_SIZE, columns: SongbookEntry::BEST_FIT },
           class: "button button-primary button-songbook",
           form: { id: "songbook-offer", data: { turbo_frame: "_top", controller: "layout-preference" } } %>
 

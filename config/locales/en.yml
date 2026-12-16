@@ -226,7 +226,7 @@ en:
             body: "Fix a line, label the chorus, or leave a blank line between verses."
           print:
             heading: "3. Preview and print"
-            body: "Choose a text size and one or two columns. Select Print to print or save as PDF."
+            body: "Choose a text size. Best fit picks one or two columns for you. Select Print to print or save as PDF."
         use_cases:
           heading: "Printing for a group?"
           body: "Before printing a stack of carol or hymn sheets, try one copy on a music stand. Can you read the words from a step away?"
@@ -249,7 +249,7 @@ en:
             body: "Yes. Open Print, then choose your browser's Save as PDF option instead of a physical printer. The same page layout is used for either choice."
           one_page:
             heading: "How do I fit long lyrics on one page?"
-            body: "Try two columns first, then reduce the font size gradually and check print preview. The one-page printing guide explains the most reliable order."
+            body: "Start with Best fit under Columns. If the song still needs a second page, reduce the font size gradually and check print preview. The one-page printing guide explains the most reliable order."
           privacy:
             heading: "Do I need an account?"
             body: "No account is required. Anyone with the unlisted link can open a sheet for 180 days after its last visit. A free account lets you keep it in your library. If a search finds no matches, we save the search terms to improve results. We don’t link them to your account."
@@ -282,7 +282,7 @@ en:
       introduction: "Start with the clearest layout you can read comfortably, then make small adjustments until the print preview fits."
       answer:
         heading: "The short answer"
-        body_html: "Try two columns first. If a few lines still spill over, reduce the font size one step at a time. Check print preview at 100% scale before you %{tool_link}."
+        body_html: "By default, Best fit compares one and two columns at your selected text size. If a few lines still spill over, reduce the font size one step at a time. Check print preview at 100% scale before you %{tool_link}."
         tool_link: "print your lyrics with PrintLyrics"
       steps:
         complete:
@@ -290,7 +290,7 @@ en:
           body: "Search for the song or paste your own text. Remove repeated notes or extra blank lines only when they are not useful while playing, teaching, or singing."
         columns:
           heading: "Try two columns"
-          body: "Two columns often fit verses and choruses more naturally than one long column. They also reduce the distance your eyes travel across the page."
+          body: "Best fit chooses two columns when they save a page. If both layouts use the same number of pages, it keeps one column so long lines have room. Select 1 or 2 to make your own choice."
         font_size:
           heading: "Reduce font size gradually"
           body: "Use the largest size that fits. If you have to squint from your music stand, give the song a second page."
@@ -398,6 +398,7 @@ en:
       full: "That songbook already holds %{limit} songs. This sheet has its own page."
       layout: "Choose a supported size and column count"
     tracks:
+      best_fit_summary: "%{size} · Best fit"
       format_summary:
         one: "%{size} · %{count} column"
         other: "%{size} · %{count} columns"
@@ -510,6 +511,8 @@ en:
         l: "L"
         xl: "XL"
       columns: "Columns"
+      best_fit: "Best fit"
+      best_fit_hint: "Choose one or two columns to use the fewest pages at this size."
   pwa:
     manifest:
       description: "Search, format, and print lyrics for any song."

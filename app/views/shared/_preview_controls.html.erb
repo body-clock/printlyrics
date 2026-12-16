@@ -3,7 +3,7 @@
   # set. The caller supplies the current values and, in a songbook,
   # `scope: "active"` or `scope: "all"`.
   size = local_assigns.fetch(:size, "m")
-  columns = local_assigns.fetch(:columns, 1)
+  columns = local_assigns.fetch(:columns, SongbookEntry::BEST_FIT)
   scope = local_assigns[:scope]
 
   size_data = { preview_layout: "size" }
@@ -25,11 +25,13 @@
 
 <%= tag.fieldset class: "segmented-control columns-control", data: column_data do %>
   <legend><%= t(".columns") %></legend>
-  <% [ 1, 2 ].each do |value| %>
+  <% SongbookEntry::COLUMN_MODES.each_key do |value| %>
+    <% automatic = value == SongbookEntry::BEST_FIT %>
     <button type="button"
-            class="<%= "is-active" if value.to_s == columns.to_s %>"
-            aria-pressed="<%= value.to_s == columns.to_s %>"
+            class="<%= "is-active" if value == columns.to_s %>"
+            aria-pressed="<%= value == columns.to_s %>"
+            <% if automatic %>title="<%= t(".best_fit_hint") %>"<% end %>
             data-action="preview#setColumns"
-            data-preview-value="<%= value %>"><%= value %></button>
+            data-preview-value="<%= value %>"><%= automatic ? t(".best_fit") : value %></button>
   <% end %>
 <% end %>

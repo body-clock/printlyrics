@@ -29,7 +29,7 @@ class SongbookLayoutTestCase < ApplicationSystemTestCase
 
     loop do
       entry = SongbookEntry.find_by(lyric: lyric)
-      break if entry&.size == size && entry&.columns == columns
+      break if entry&.size == size && entry&.column_mode == columns.to_s
 
       flunk "layout for #{lyric.title} was never saved" if Time.now > deadline
       sleep 0.05
@@ -58,9 +58,9 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     assert_equal 1, second_paper.all(".lyric-column").length
 
     assert_selector ".songbook-track-format", text: "XL · 2 columns", count: 1
-    assert_selector ".songbook-track-format", text: "M · 1 column", count: 1
+    assert_selector ".songbook-track-format", text: "M · Best fit", count: 1
     wait_for_entry_layout(first, size: "xl", columns: 2)
-    wait_for_entry_layout(second, size: "m", columns: 1)
+    wait_for_entry_layout(second, size: "m", columns: "auto")
 
     # The set is the same on the next visit because the entry holds the choice,
     # not the tab that made it.
@@ -88,7 +88,7 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     assert_text "Adding to a songbook with 1 song"
 
     entry = SongbookEntry.find_by!(lyric: lyric)
-    assert_equal [ "xl", 2 ], [ entry.size, entry.columns ]
+    assert_equal [ "xl", "2" ], [ entry.size, entry.column_mode ]
   end
 
   test "the format dock follows the song being read" do
@@ -115,7 +115,7 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     assert_equal 2, second_paper.all(".lyric-column").length
     assert_equal "paper size-m", find(".paper[data-preview-song-token='#{first.token}']")[:class]
 
-    wait_for_entry_layout(first, size: "m", columns: 1)
+    wait_for_entry_layout(first, size: "m", columns: "auto")
     wait_for_entry_layout(second, size: "l", columns: 2)
 
     # The dock reads the entry's saved layout after the next load too.
@@ -148,7 +148,7 @@ class SongbookBulkLayoutTest < SongbookLayoutTestCase
 
   test "a bulk size leaves a per-song column choice alone" do
     first, second, songbook = songbook_with_two_songs
-    songbook.entries.find_by!(lyric: first).update!(columns: 2)
+    songbook.entries.find_by!(lyric: first).update!(columns: 2, best_fit: false)
 
     visit songbook_path(songbook)
     wait_for_preview_render
@@ -158,7 +158,7 @@ class SongbookBulkLayoutTest < SongbookLayoutTestCase
     end
 
     wait_for_entry_layout(first, size: "s", columns: 2)
-    wait_for_entry_layout(second, size: "s", columns: 1)
+    wait_for_entry_layout(second, size: "s", columns: "auto")
 
     visit songbook_path(songbook)
     wait_for_preview_render

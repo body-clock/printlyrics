@@ -28,7 +28,7 @@ class SongbookEditingTest < ApplicationSystemTestCase
     assert_selector ".song-format-dock button[aria-pressed=true]", text: "XL"
     click_link "All songs"
     assert_no_selector ".song-format-dock"
-    assert_selector ".songbook-track:last-child", text: "XL · 1 column"
+    assert_selector ".songbook-track:last-child", text: "XL · Best fit"
     assert_selector "#song-#{@first.token}.size-m"
   end
 
@@ -58,6 +58,7 @@ class SongbookEditingTest < ApplicationSystemTestCase
 
   test "shortening a song while on its continuation keeps the controls on that song" do
     @first.update!(lyrics: (1..52).map { |line| "Line #{line}" }.join("\n"))
+    @book.entries.first.update!(best_fit: false)
     @book.upgrade!
     visit songbook_path(@book)
     assert_selector ".songbook-page-number", count: 4

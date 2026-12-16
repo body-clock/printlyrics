@@ -264,6 +264,12 @@ Rules:
   `--lyric-title-size`, `--lyric-artist-size`, `--lyric-line-height`,
   `--stanza-gap`) and are expressed in `pt` or `em`. The size variants
   (`size-s`, `size-m`, `size-l`, `size-xl`) are the only supported sizes.
+- Balance the words within each wrapped lyric line. In two columns, indent
+  continuation rows by `--lyric-continuation-indent` (1.3em). Use
+  `--lyric-gutter` (0.48in) or `--lyric-narrow-gutter` (0.36in). Stanza
+  spacing may tighten to 75% of its usual value to save a page. Default to
+  Best fit unless a column choice is saved. Best fit compares column counts
+  at the chosen size and keeps one column on a tie.
 - Screen chrome carries `no-print`; the paper does not.
 - A change to preview typography must be checked against the PDF/print result.
 

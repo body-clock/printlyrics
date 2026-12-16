@@ -1,5 +1,5 @@
 ---
-sourcesHash: 0cfc4159dc9dcd8fcd6fa2edf07bf673ba3814e5406a82431a80b85478bc93e2
+sourcesHash: 7652bde34b76c24ed5d8acfcabe73823833533062eac4d38da82040508524cbf
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
@@ -151,14 +151,15 @@ tests:
 - A card gets `.is-current` and `aria-current="location"` while its song is in
   view. Its "Reading" label is hidden otherwise. Its
   `data-preview-binder-format` summary follows the preview, using the shell's
-  translated `data-one-column-label` and `data-two-column-label` templates.
+  translated `data-one-column-label`, `data-two-column-label` and
+  `data-best-fit-label` templates.
 - The forms that start a songbook carry the current size and columns from the
   visitor's stored preference. `layout_preference_controller.js` fills their
   hidden fields on connect and again on submit, so the sheet keeps the format it
   was viewed in.
 - A songbook's shell carries `data-songbook-size`, `data-songbook-layout-url`,
   and `data-layout-error`; each song source carries `data-preview-size`,
-  `data-preview-columns`, and `data-preview-layout-url`.
+  `data-preview-columns` (1, 2 or auto), and `data-preview-layout-url`.
 - The songbook suggestion and sheet mark precede the paper. Save and
   feedback actions follow it.
 - `#songbook-capacity` sits between `#songbook-format` and `.songbook-tracks`

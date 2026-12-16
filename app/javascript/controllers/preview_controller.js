@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { sessionPageCountProperties, songbookSizeProperties, trackEvent } from "lib/analytics"
+import { formatGrid, planLyrics } from "lib/lyric_layout"
+import { fillColumn, setStanzaText, splitAtLyricLine } from "lib/lyric_columns"
 import { renderSongbook } from "lib/songbook_contents"
 import { updateSongbook } from "lib/songbook_update"
 import { SettingsStore } from "lib/settings_store"
@@ -23,9 +25,10 @@ export default class extends Controller {
   connect() {
     this.settings = new SettingsStore()
     const storedSize = this.settings.get(SIZE_KEY, "m")
+    const storedColumns = this.settings.get(COLUMNS_KEY, "auto")
     this.defaults = {
       size: SIZES.includes(storedSize) ? storedSize : "m",
-      columns: this.settings.get(COLUMNS_KEY, "1") === "2" ? "2" : "1"
+      columns: ["1", "2"].includes(storedColumns) ? storedColumns : "auto"
     }
     this.saveQueue = Promise.resolve()
     this.activeSongToken = null
@@ -214,10 +217,8 @@ export default class extends Controller {
     this.updateActiveSong()
   }
 
-  // Every song opens a sheet in its own saved size and column count, so a set
-  // never runs two titles together or imposes one format on every song. Only a
-  // song that outgrows one sheet continues onto a bare page, in that same
-  // format.
+  // Every song starts on a fresh sheet. Best fit chooses one column count
+  // for the entire song, including its continuation pages.
   renderSong(song) {
     if (song.token) {
       // Each song starts on a fresh sheet. Reordering or editing a neighbour
@@ -232,21 +233,49 @@ export default class extends Controller {
     }
 
     song.pages = []
-    let page = this.appendPage(song, song.header)
-    if (song.token) page.id = `song-${song.token}`
+    const probe = this.appendPage(song, song.header, 1)
+    const grid = probe.querySelector(".lyrics")
+    for (const text of song.stanzas) this.appendStanza(grid.firstElementChild, text)
+    const plan = planLyrics(grid, song.columns)
+    probe.remove()
+    song.pages = []
+
+    if (plan) this.renderPlan(song, plan, grid.querySelectorAll(".lyric-line"))
+    // Font rounding can differ between grid tracks. A single source line
+    // taller than a sheet also needs the character-level fallback.
+    if (!plan || song.pages.some((sheet) =>
+      [...sheet.querySelectorAll(".lyric-column")].some((column) => this.overflows(column)))) {
+      song.pages.forEach((sheet) => sheet.remove())
+      song.pages = []
+      this.flowSong(song, plan?.columns || (song.columns === "2" ? 2 : 1))
+    }
+    if (song.token) song.pages[0].id = `song-${song.token}`
+  }
+
+  renderPlan(song, plan, lines) {
+    for (let part = plan; part.count; part = part.next) {
+      const page = this.appendPage(song, part === plan ? song.header : null, part.columns)
+      const grid = page.querySelector(".lyrics")
+      formatGrid(grid, part)
+      fillColumn(grid.firstElementChild, lines, part.start, part.middle)
+      if (part.columns === 2) fillColumn(grid.lastElementChild, lines, part.middle, part.end)
+    }
+  }
+
+  flowSong(song, columns) {
+    let page = this.appendPage(song, song.header, columns)
     let column = page.querySelector(".lyric-column")
     const advance = () => {
       column = this.nextColumn(page)
       if (!column) {
-        page = this.appendPage(song)
+        page = this.appendPage(song, null, columns)
         column = page.querySelector(".lyric-column")
       }
       return column
     }
 
     song.stanzas.forEach((text) => {
-      const stanza = this.stanzaElement(text)
-      column.append(stanza)
+      const stanza = this.appendStanza(column, text)
       if (!this.overflows(column)) return
 
       // Move a whole stanza when possible. An oversized first stanza must
@@ -259,7 +288,7 @@ export default class extends Controller {
     })
   }
 
-  appendPage(song, header) {
+  appendPage(song, header, columns) {
     const paper = document.createElement("article")
     paper.className = `paper size-${song.size}`
     paper.dataset.previewPage = ""
@@ -267,8 +296,8 @@ export default class extends Controller {
     if (header) paper.append(header.cloneNode(true))
 
     const lyrics = document.createElement("div")
-    lyrics.className = `lyrics cols-${song.columns}`
-    for (let index = 0; index < Number(song.columns); index++) {
+    lyrics.className = `lyrics cols-${columns}`
+    for (let index = 0; index < columns; index++) {
       const column = document.createElement("div")
       column.className = "lyric-column"
       lyrics.append(column)
@@ -286,15 +315,24 @@ export default class extends Controller {
   }
 
   splitOversizedStanza(stanza, nextColumn) {
-    let remaining = stanza.textContent
+    while (this.overflows(stanza.parentElement)) {
+      const continuation = splitAtLyricLine(stanza)
+      if (continuation) {
+        nextColumn().append(continuation)
+        stanza = continuation
+        continue
+      }
 
-    while (this.overflows(stanza.parentElement) && remaining.length > 1) {
+      // An individual line taller than a column needs a character fit,
+      // preferably ending on a word boundary.
+      const remaining = stanza.textContent
+      if (remaining.length <= 1) return
       let low = 1
       let high = remaining.length
 
       while (low < high) {
         const midpoint = Math.ceil((low + high) / 2)
-        stanza.textContent = remaining.slice(0, midpoint)
+        setStanzaText(stanza, remaining.slice(0, midpoint))
         if (this.overflows(stanza.parentElement)) high = midpoint - 1
         else low = midpoint
       }
@@ -306,18 +344,16 @@ export default class extends Controller {
       )
       if (naturalBreak >= splitAt / 2) splitAt = naturalBreak + 1
 
-      stanza.textContent = remaining.slice(0, splitAt).trimEnd()
-      remaining = remaining.slice(splitAt).trimStart()
-      const column = nextColumn()
-      stanza = this.stanzaElement(remaining)
-      column.append(stanza)
+      setStanzaText(stanza, remaining.slice(0, splitAt).trimEnd())
+      stanza = this.appendStanza(nextColumn(), remaining.slice(splitAt).trimStart())
     }
   }
 
-  stanzaElement(text) {
+  appendStanza(column, text) {
     const stanza = document.createElement("section")
     stanza.className = "stanza"
-    stanza.textContent = text
+    column.append(stanza)
+    setStanzaText(stanza, text)
     return stanza
   }
 
@@ -417,8 +453,8 @@ export default class extends Controller {
       const song = this.songFor(card.dataset.previewBinderSong)
       if (!song) return
 
-      const { oneColumnLabel, twoColumnLabel } = this.element.dataset
-      const label = song.columns === "2" ? twoColumnLabel : oneColumnLabel
+      const { oneColumnLabel, twoColumnLabel, bestFitLabel } = this.element.dataset
+      const label = { 1: oneColumnLabel, 2: twoColumnLabel, auto: bestFitLabel }[song.columns]
       const summary = card.querySelector("[data-preview-binder-format]")
       summary.textContent = label.replace("%{size}", song.size.toUpperCase())
     })

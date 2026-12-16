@@ -118,6 +118,9 @@
   --sheet-width: 8.5in;
   --sheet-height: 11in;
   --sheet-margin: 0.75in;
+  --lyric-gutter: 0.48in;
+  --lyric-narrow-gutter: 0.36in;
+  --lyric-continuation-indent: 1.3em;
 
   /* Motion. */
   --motion-fast: 160ms;
@@ -1688,9 +1691,8 @@ html:has(body.preview-body) {
   padding: 0;
 }
 
+/* Keep labels above the options so Best fit and Print both fit on narrow tablets. */
 .segmented-control legend {
-  float: left;
-  margin-right: var(--space-2);
   color: var(--content-secondary);
   font-size: var(--text-meta);
   font-weight: var(--weight-bold);
@@ -1708,6 +1710,13 @@ html:has(body.preview-body) {
   cursor: pointer;
   font-size: var(--text-meta);
   font-weight: var(--weight-bold);
+}
+
+.segmented-control button[data-preview-value="auto"] {
+  width: auto;
+  min-width: max-content;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
 }
 
 .segmented-control button:hover {
@@ -1817,13 +1826,13 @@ html:has(body.preview-body) {
 }
 
 /* Songbook controls have a row of their own, so the labels can sit above
-   the options and all six buttons can be full touch targets. */
+   the options and all seven buttons can be full touch targets. */
 .songbook-format-controls,
 .song-format-dock-controls {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  width: min(100%, 21rem);
+  width: min(100%, 24rem);
 }
 
 .segmented-control[data-preview-layout-scope] {
@@ -1831,8 +1840,7 @@ html:has(body.preview-body) {
 }
 
 .segmented-control[data-preview-layout-scope] legend {
-  float: none;
-  margin: 0 0 var(--space-1);
+  margin-bottom: var(--space-1);
 }
 
 .segmented-control[data-preview-layout-scope] button {
@@ -1840,6 +1848,10 @@ html:has(body.preview-body) {
   height: var(--control-touch);
   font-size: var(--text-label);
   border-color: var(--border-default);
+}
+
+.segmented-control[data-preview-layout-scope] button:not([data-preview-value="auto"]) {
+  min-width: var(--control-touch);
 }
 
 .segmented-control[data-preview-layout-scope] button.is-active {
@@ -2296,7 +2308,7 @@ html:has(body.preview-body) {
   min-height: 0;
   flex: 1;
   grid-template-columns: 1fr;
-  gap: 0.48in;
+  gap: var(--lyric-gutter);
   font-size: var(--lyric-body-size);
   line-height: var(--lyric-line-height);
 }
@@ -2318,6 +2330,33 @@ html:has(body.preview-body) {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   widows: 2;
+}
+
+.lyrics.is-narrow {
+  column-gap: var(--lyric-narrow-gutter);
+}
+
+.lyric-column .stanza {
+  white-space: normal;
+}
+
+.lyrics.is-compact .stanza {
+  margin-bottom: calc(var(--stanza-gap) * 0.75);
+}
+
+.lyrics .lyric-column .stanza:last-child {
+  margin-bottom: 0;
+}
+
+.lyric-line {
+  display: block;
+  white-space: pre-wrap;
+  text-wrap-style: balance;
+}
+
+.cols-2 .lyric-line {
+  padding-inline-start: var(--lyric-continuation-indent);
+  text-indent: calc(-1 * var(--lyric-continuation-indent));
 }
 
 /* The mark a printed sheet carries: the code sends a scan to the site, and the
@@ -2434,7 +2473,7 @@ html:has(body.preview-body) {
   }
 
   .preview-shell:has(.song-format-dock) {
-    padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(14rem + env(safe-area-inset-bottom));
   }
 
   .song-format-dock {
@@ -2462,8 +2501,14 @@ html:has(body.preview-body) {
 
   .song-format-dock-controls,
   .songbook-format-controls {
+    display: flex;
+    flex-wrap: wrap;
     width: 100%;
     gap: var(--space-2);
+  }
+
+  .segmented-control[data-preview-layout-scope] {
+    flex: 1 0 min-content;
   }
 
   .control-inner {
@@ -2485,10 +2530,6 @@ html:has(body.preview-body) {
 
   .segmented-control {
     gap: 0;
-  }
-
-  .segmented-control legend {
-    margin-right: var(--space-1);
   }
 
   .segmented-control button {
@@ -2691,6 +2732,7 @@ html:has(body.preview-body) {
     background: var(--print-paper) !important;
   }
 
+  .skip-link,
   .no-print,
   .flash {
     display: none !important;
