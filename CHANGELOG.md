@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.27.0](https://github.com/body-clock/printlyrics/compare/v1.26.0...v1.27.0) (2026-12-16)
+
+
+### Features
+
+* **songbook:** improve editing and track reordering ([#190](https://github.com/body-clock/printlyrics/issues/190)) ([0af0a9f](https://github.com/body-clock/printlyrics/commit/0af0a9f3409b2ca2054f12a677672b3da60d1e14))
+* **songbook:** streamline the multi-sheet offer ([#188](https://github.com/body-clock/printlyrics/issues/188)) ([e9a9590](https://github.com/body-clock/printlyrics/commit/e9a9590f735635960d4d655669e7476a218a87f9))
+
 ## [1.26.0](https://github.com/body-clock/printlyrics/compare/v1.25.0...v1.26.0) (2026-12-15)
 
 
