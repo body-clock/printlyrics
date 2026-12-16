@@ -1,5 +1,5 @@
 ---
-sourcesHash: ba273068055e3adf7812214c642120aa9827b84872714ba05283f5ce566dd320
+sourcesHash: 2ef6a9e2f8c3a273d8f1aab3057b2b22be432cd57c9b69bf51326d4d01bc5474
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
@@ -10,6 +10,9 @@ sources:
   - app/views/lyrics/show.html.erb
   - app/views/songbooks/show.html.erb
   - app/views/songbooks/_capacity.html.erb
+  - app/views/songbooks/_tracks.html.erb
+  - app/javascript/controllers/songbook_list_controller.js
+  - app/javascript/lib/songbook_update.js
   - app/views/shared/_preview_controls.html.erb
   - app/views/shared/_sheet_mark.html.erb
   - app/javascript/controllers/preview_controller.js
@@ -18,6 +21,7 @@ sources:
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_editing_test.rb
   - test/system/songbook_contents_test.rb
 ---
 
@@ -41,7 +45,8 @@ tests:
 ```erb
 <div class="preview-shell"
      data-controller="preview"
-     data-action="beforeprint@window->preview#reportPrint
+     data-action="songbook-list:reordered->preview#reorderSongs
+                  beforeprint@window->preview#reportPrint
                   resize@window->preview#fitPagePreview
                   afterprint@window->preview#restorePagePreview">
   <%= render "shared/flash" %>
@@ -57,39 +62,38 @@ tests:
     </div>
   </nav>
 
-  <p class="page-summary no-print" data-preview-target="pageSummary" aria-live="polite"></p>
   <%= render "shared/sheet_mark" unless @songbook&.upgraded? %>
 
   <section class="songbook-binder no-print" aria-labelledby="songbook-heading">
     <div class="songbook-binder-head">
-      <h1 id="songbook-heading">Your songbook</h1>
-      <p class="songbook-binder-count">3 songs</p>
+      <div>
+        <h1 id="songbook-heading">Your songbook</h1>
+        <p class="page-summary no-print" data-preview-target="pageSummary" aria-live="polite"></p>
+      </div>
+      <a href="#songbook-preview" class="back-link">Preview</a>
     </div>
     <section class="songbook-format" id="songbook-format">
       <div class="songbook-format-copy">...</div>
       <div class="songbook-format-controls">
         <%= render "shared/preview_controls", scope: "all" %>
       </div>
+      <p class="layout-status" role="status" data-preview-target="bulkLayoutStatus"></p>
     </section>
     <% if upgrade_available || @songbook.upgraded? || @songbook.full? %>
       <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: upgrade_available %>
     <% end %>
-    <ol class="songbook-tracks">
-      <li class="songbook-track" data-preview-binder-song="...">
-        <a class="songbook-track-link" href="#song-...">
-          <span class="songbook-track-title">...</span>
-          <span class="songbook-track-format" data-preview-binder-format>...</span>
-        </a>
-        <%= button_to "Remove", "...", method: :delete %>
-      </li>
-    </ol>
+    <%= render "songbooks/tracks", songbook: @songbook, upgrade_available: @upgrade_available %>
   </section>
 
-  <div class="paper-frame" data-preview-target="pageFrame">...</div>
+  <div id="songbook-preview" class="paper-frame" data-preview-target="pageFrame">...</div>
 
-  <aside class="song-format-dock no-print" aria-label="Format the song you are reading">
+  <aside class="song-format-dock no-print" data-preview-target="dock" aria-label="Format the song you are reading">
     <div class="song-format-dock-heading">
-      <p class="song-format-dock-title">...</p>
+      <%# Previous and next buttons for books with multiple songs. %>
+      <p class="song-format-dock-title">
+        <span data-preview-target="songPosition" data-label="Song %{position} of 3"></span>
+        <span data-preview-target="songFormatTitle">...</span>
+      </p>
       <a class="song-format-dock-all" href="#songbook-format">All songs</a>
     </div>
     <div class="song-format-dock-controls" role="group"
@@ -113,16 +117,22 @@ tests:
   contains Add a song and Print all. At the song limit, the capacity link
   replaces Add a song. Formatting lives in the binder and dock.
 - `.page-summary` reports paper size, margins, and page count; the preview
-  controller updates it and it is `aria-live="polite"`.
-- `.layout-status` is a polite status region inside the dock. It becomes
-  visible when a layout save fails and clears on the next successful save.
-- `.song-format-dock` is a fixed `no-print` bar for a songbook. It names the song
+  controller updates it and it is `aria-live="polite"`. On a songbook it sits
+  under the heading beside a Preview link to the first sheet, including contents.
+- Each formatting group has a polite `.layout-status` region. Show a failed
+  save beside the controls that made the change and clear that message on
+  the next successful save from those controls.
+- `.song-format-dock` is the songbook’s `no-print` panel. It names the song
   crossing the middle of the viewport and holds that song's size and columns
   controls. The controller updates the title, the group label, and the pressed
   options as the visitor scrolls and repaginates. Its `.song-format-dock-all`
   link jumps to the binder's `#songbook-format` card.
-- The shell adds bottom padding while the dock is present so the last sheet can
-  scroll clear of it.
+- Above 700px the binder spans the desktop grid. Place the dock directly
+  after the paper frame in DOM order. It occupies the right column and
+  sticks below the toolbar as the visitor scrolls. Stack the two groups and
+  allow the sidebar to scroll in short windows. The paper fits the left
+  column with print and save actions below it. Only screen preview uses this
+  grid. On phones reserve bottom padding so the last sheet clears the bar.
 - `.paper-frame` > `.paper-pages` holds the sheets. The controller owns
   pagination, per-song layout, `--preview-scale`, and the frame height.
   Compare the frame and sheet widths at every viewport size. Only the screen
@@ -132,7 +142,10 @@ tests:
 - A songbook adds `.songbook-binder` before the paper. It is `no-print`, widens
   past the paper on desktop, and holds the heading, set-wide `.songbook-format`
   card, and `.songbook-tracks` as one card per song. Cards are links into the
-  set; they carry no formatting controls.
+  set. Edit list exposes separate move and remove buttons. The count and Done
+  stay below the fixed toolbar while editing a long list. The list dispatches
+  `songbook-list:reordered` after a saved move. The preview updates the inert
+  sources, printed sheets, contents and numbering to match.
 - A card gets `.is-current` and `aria-current="location"` while its song is in
   view. Its "Reading" label is hidden otherwise. Its
   `data-preview-binder-format` summary follows the preview, using the shell's
@@ -174,9 +187,11 @@ tests:
   contents pages. A binder card jumps to its song, the dock formats the song
   in view, and the binder's format card changes every song.
 - The binder is one column on a phone and two columns from the desktop
-  breakpoint. The dock is the always-reachable per-song control and must not
-  become a second bulk control. On a phone the dock wraps its heading above the
-  two controls.
+  breakpoint. While reading, the dock shows the position, title and
+  per-song options. On phones the fixed bar appears as the first song reaches the upper
+  third of the screen and clears when returning to the list. The heading sits
+  above the two groups, with room below for the safe area. Failed layout saves
+  stay visible even when the controls are hidden.
 - The server determines which offers to render. The shell works with none.
 
 ## Accessibility
@@ -186,6 +201,9 @@ tests:
   the page count. The paper itself remains readable.
 - Print hides chrome. The document starts with the contents heading in an
   upgraded book and with the song title on free sheets and books.
+- Move and remove buttons name their song. Previous and next buttons name the
+  direction. Disable moves and jumps at the ends of the list. Give these
+  buttons and the Edit list toggle at least `--control-touch` in each dimension.
 - The paper is not focusable; controls remain the only tab stops.
 - The dock's scrolling title is not a live region: scrolling through a set must
   not announce every song. Its control group carries an `aria-label` that names

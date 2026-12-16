@@ -91,6 +91,25 @@ class Songbook < ApplicationRecord
     end
   end
 
+  # Require the pair in the order the visitor saw. A stale tap must not
+  # reverse someone else's move or swap with an unexpected neighbour.
+  def swap_neighbors!(first_token, second_token)
+    with_lock do
+      first = entries.joins(:lyric).find_by(lyrics: { token: first_token })
+      next false unless first
+
+      second = entries.where(position: (first.position + 1)..).first
+      next false unless second && second.lyric.token == second_token
+
+      # Positions are unique within a book and start at one.
+      position = first.position
+      first.update!(position: 0)
+      second_position = second.position
+      second.update!(position:)
+      first.update!(position: second_position)
+    end
+  end
+
   def remove!(lyric)
     transaction do
       removed = entries.find_by(lyric_id: lyric.id)&.destroy!

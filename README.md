@@ -97,6 +97,12 @@ A generated page can be extended into a songbook: an ordered, token-addressed se
 of lyric sheets that prints as one job. A songbook keeps the generated-page
 contract — unlisted link, no account, and excluded from indexing.
 
+Select **Edit list** to move a song up or down or confirm its removal. Moves
+save immediately and keep the song’s layout. **Done** closes the list controls.
+Select a title to preview a song. Change its size or columns in the right
+sidebar on desktop or the bottom bar on a phone. **All songs** returns to
+the whole-book settings.
+
 ### Songbook upgrades
 
 Checkout is off by default. Books made while it is off keep their 25-song

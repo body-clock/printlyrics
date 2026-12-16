@@ -1,5 +1,5 @@
 ---
-sourcesHash: 8e3ff5143fcadc8ebeb3dbfcfb6a1f81cdd2fdff1a0c26a59e0faafba018b1e8
+sourcesHash: 2acfd67c7d743a72fd6c2ff2041a5b97175042d0ad3b2ed12c7c1ba4e732a0ee
 id: paper-sheet
 description: >-
   Render a letter-size lyric sheet in one of four sizes, or a contents page
@@ -16,6 +16,7 @@ sources:
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_editing_test.rb
   - test/system/songbook_contents_test.rb
   - test/models/sheet_mark_test.rb
 ---

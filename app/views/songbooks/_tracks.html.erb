@@ -1,0 +1,57 @@
+<div class="songbook-list" data-controller="songbook-list" data-songbook-list-url-value="<%= songbook_order_path(songbook) %>"
+     data-songbook-list-error-value="<%= t(".order_error") %>"
+     data-songbook-list-moved-value="<%= t(".moved", title: "%{title}", position: "%{position}") %>">
+  <div class="songbook-list-heading">
+    <h2 class="songbook-binder-count"><%= t(upgrade_available ? ".free_limit" : ".count", count: songbook.entries.size, limit: songbook.song_limit) %></h2>
+    <% if songbook.entries.any? %>
+      <button type="button" class="songbook-edit" aria-controls="songbook-tracks" aria-expanded="false"
+              data-songbook-list-target="toggle" data-action="songbook-list#toggle" hidden>
+        <span><%= t(".edit") %></span>
+        <span><%= t(".done") %></span>
+      </button>
+    <% end %>
+    <p class="songbook-list-status" role="status" data-songbook-list-target="status"></p>
+  </div>
+
+  <ol class="songbook-tracks" id="songbook-tracks">
+    <% songbook.entries.each_with_index do |entry, index| %>
+      <% song_title = lyric_title(entry.lyric) %>
+      <li class="songbook-track" data-preview-binder-song="<%= entry.lyric.token %>" data-songbook-list-target="track">
+        <a class="songbook-track-link" href="#song-<%= entry.lyric.token %>">
+          <span class="songbook-track-number" aria-hidden="true"><%= index + 1 %></span>
+          <span class="songbook-track-copy">
+            <span class="songbook-track-title"><%= song_title %></span>
+            <span class="songbook-track-meta">
+              <% if entry.lyric.artist.present? %>
+                <span class="songbook-track-artist"><%= entry.lyric.artist %></span>
+              <% end %>
+              <span class="songbook-track-format" data-preview-binder-format><%= t(".format_summary", size: entry.size.upcase, count: entry.columns) %></span>
+              <span class="songbook-track-current" data-preview-binder-status hidden><%= t(".reading") %></span>
+            </span>
+          </span>
+          <span class="songbook-track-arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="songbook-track-actions">
+          <% if songbook.entries.size > 1 %>
+            <% %w[up down].each do |direction| %>
+              <button class="songbook-step" type="button" data-action="songbook-list#move"
+                      data-songbook-list-offset-param="<%= direction == "up" ? -1 : 1 %>"
+                      aria-label="<%= t(".#{direction}", title: song_title) %>">
+                <span aria-hidden="true"><%= direction == "up" ? "↑" : "↓" %></span>
+              </button>
+            <% end %>
+          <% end %>
+          <%= button_to songbook_song_path(songbook, entry.lyric.token), method: :delete,
+                class: "songbook-step songbook-track-remove",
+                aria: { label: t(".remove_label", title: song_title) },
+                form: { data: { turbo_confirm: t(".confirm", title: song_title) } } do %>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+            </svg>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+</div>

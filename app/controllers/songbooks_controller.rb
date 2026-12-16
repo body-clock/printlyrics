@@ -65,6 +65,12 @@ class SongbooksController < ApplicationController
     head :no_content
   end
 
+  def swap
+    songbook = Songbook.active.find_by!(token: params[:token])
+    swapped = songbook.swap_neighbors!(params.expect(:first_token), params.expect(:second_token))
+    head swapped ? :no_content : :conflict
+  end
+
   def destroy_song
     @songbook = Songbook.active.find_by!(token: params[:token])
     @songbook.remove!(Lyric.find_by!(token: params[:lyric_token]))

@@ -1,5 +1,5 @@
 ---
-sourcesHash: d5256c4279a0e573da9ad957f5e58c1d42af21afdaad2255227c7c30a00212d0
+sourcesHash: c45d882b78bdd1e6953e79f73eb9892971a70e0a96090e5cbebc0ba7721ccd18
 id: segmented-control
 description: >-
   Let the visitor choose one value from a small fixed set of display options
@@ -15,6 +15,7 @@ sources:
 tests:
   - test/system/organic_conversion_test.rb
   - test/system/songbook_layout_test.rb
+  - test/system/songbook_editing_test.rb
   - test/system/songbook_contents_test.rb
 ---
 
@@ -96,12 +97,15 @@ The partial renders two fieldsets:
   scrolls between songs. Its change applies only to that song.
 - Contents pages keep their own typography. On an upgraded book, changing
   either control recalculates the page references as the songs reflow.
-- The selected option uses `--elevation-sunken`, a `--border-default` edge, and
-  `--ui-accent` text. Unselected options are transparent and use
-  `--content-secondary`.
+- The selected option uses `--elevation-sunken` and `--ui-accent` text.
+  A sheet uses a `--border-default` selected edge. In both songbook scopes,
+  each option has an edge and the selected option has an accent edge and
+  underline. Unselected options are transparent and use `--content-secondary`.
 - Hover is a `--elevation-sunken` fill without the accent.
-- Below `700px` the option box shrinks from `--control-icon` to `1.9rem`; the
-  group stays on one row.
+- On a single sheet the option box shrinks from `--control-icon` to `1.9rem`
+  on phones. Songbook scopes put the legend above the options and fill the
+  available width at `--control-touch` height. The desktop sidebar stacks the
+  size and columns groups. The binder and phone bar place them side by side.
 - Keyboard activation is the native button behaviour: Tab reaches each option,
   Enter/Space activates it.
 
