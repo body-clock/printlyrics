@@ -519,6 +519,25 @@ class EntryAnalyticsTest < OrganicConversionTestCase
 end
 
 class SongbookOfferTest < OrganicConversionTestCase
+  test "the toolbar gathers the offered sheets with the current layout in one step" do
+    visit root_path
+    install_persistent_analytics_capture
+
+    %w[First Second Third].each do |title|
+      click_link "New sheet" unless title == "First"
+      fill_in "Song title", with: title
+      fill_in "Lyrics", with: "A line"
+      click_button "Preview lyric sheet"
+    end
+
+    find("[data-preview-value='l']").click
+    click_button "Combine 3 sheets"
+
+    assert_selector ".paper.size-l", count: 3
+    assert_equal %w[First Second Third], all(".lyric-header h1").map(&:text)
+    assert_equal 1, wait_for_umami_events("Songbook Created From Offer").size
+  end
+
   test "a second sheet offers to gather the visit into one songbook" do
     visit root_path
     fill_in "Song title", with: "First Song"
@@ -531,7 +550,7 @@ class SongbookOfferTest < OrganicConversionTestCase
     fill_in "Lyrics", with: "Second song line"
     click_button "Preview lyric sheet"
 
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
     click_button "Make a songbook"
 
     assert_current_path %r{/songbooks/}
@@ -548,13 +567,13 @@ class SongbookOfferTest < OrganicConversionTestCase
     click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
     click_button "Preview lyric sheet"
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
 
     click_link "New sheet"
 
     # The entry panel is where a visit that already made sheets returns for the
     # next one, so the offer is there too, not only on the sheet it just made.
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
     click_button "Make a songbook"
 
     assert_current_path %r{/songbooks/}
@@ -568,10 +587,11 @@ class SongbookOfferTest < OrganicConversionTestCase
     click_link "New sheet"
     fill_in "Lyrics", with: "Second song line"
     click_button "Preview lyric sheet"
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
 
     click_button "Not now"
     refute_selector ".songbook-prompt"
+    assert_button "Start songbook"
 
     click_link "New sheet"
     fill_in "Lyrics", with: "Third song line"
@@ -597,7 +617,7 @@ class SongbookOfferTest < OrganicConversionTestCase
     fill_in "Lyrics", with: "Second song line"
     click_button "Preview lyric sheet"
 
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
     assert_includes captured_umami_events.map(&:first), "Songbook Offer Shown"
 
     click_button "Not now"
@@ -619,9 +639,9 @@ class SongbookOfferTest < OrganicConversionTestCase
 
     # The sheet that crossed two, then the panel the visit came back to for the
     # next one. Both are one event, and only the marker says which is which.
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
     click_link "New sheet"
-    assert_selector ".songbook-prompt", text: "2 sheets so far"
+    assert_selector ".songbook-prompt", text: "2 sheets"
 
     showings = wait_for_umami_events("Songbook Offer Shown", count: 2)
 

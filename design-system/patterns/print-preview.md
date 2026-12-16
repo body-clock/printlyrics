@@ -1,5 +1,5 @@
 ---
-sourcesHash: c90c618b58958da5d63d28af82e6f7962201628c36bbcb31f1fa9825563bd88c
+sourcesHash: 0090cdca414aafb40bd9fe066a7fbe094c3ba258f820baa29c1b99149da2592f
 id: print-preview
 description: >-
   Review a lyric sheet or songbook, adjust size and columns, and print or save
@@ -39,8 +39,10 @@ Required regions for a nonempty preview (an empty songbook keeps the add
 action, song count and empty state until a song is added):
 
 1. **Control bar** — New sheet, Start songbook, size, columns and Print on a
-   single sheet. On a phone the actions share the first row and formatting
-   occupies the second. A songbook keeps Add a song and Print all in one row.
+   single sheet. While the offer is visible, “Combine 2 sheets” replaces
+   Start songbook and shows the offered count. On a phone the actions share
+   the first row and formatting occupies the second. A songbook keeps
+   Add a song and Print all in one row.
    At the song limit, the capacity link replaces Add a song.
 2. **Page summary** — paper size, margins, and page count, updated after
    pagination.
@@ -108,7 +110,9 @@ The control bar, binder, format dock, summary, prompts, and feedback line are
 - A songbook renders its binder before the paper. Removing a song updates the
   set and may change the page count; the summary follows the new render.
 - The server decides which offers appear. The songbook suggestion precedes
-  the paper, and save and feedback actions follow it.
+  the paper, and save and feedback actions follow it. The toolbar and the
+  suggestion gather the same sheets in generation order. Dismissing the
+  suggestion restores the option to start with only the current sheet.
 - When checkout is enabled, new books hold ten
   songs for free. Books made before checkout retain their 25-song allowance.
   One $6.99 purchase unlocks 100 songs on the same shared link. Free printing

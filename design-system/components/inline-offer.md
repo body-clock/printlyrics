@@ -1,5 +1,5 @@
 ---
-sourcesHash: 912065b2836a4d4834a942a7f999108267eb3dad3c01e5f0a1abee657251b9a5
+sourcesHash: f5c051e515d22dfc214604977378dbe7461491161d6e99dd8f58a206541a0f60
 id: inline-offer
 description: >-
   Offer one optional next step tied to a result or visit, such as keeping a
@@ -57,7 +57,9 @@ The partials share one visual role.
   secondary. No dismiss is needed because the visitor already has an account.
 - **Songbook offer** (`.songbook-prompt`): one message with `role="status"`, a
   primary "Make a songbook" action, and a compact dismiss button. It is
-  server-gated by `visit.offer_pending?`; `surface` is required.
+  server-gated by `visit.offer_pending?`. The required `surface` selects the
+  supporting copy and labels the showing. The sheet toolbar can submit the
+  same `#songbook-offer` form without adding another showing.
 - **Feedback line** (`.feedback-prompt`): one line of copy and a link to the
   feedback page. It only renders when `page_key` is present.
 - The **songbook upgrade** uses the binder's `.songbook-format` layout. A
