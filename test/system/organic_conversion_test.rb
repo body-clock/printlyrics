@@ -883,6 +883,13 @@ class PrintControlsTest < OrganicConversionTestCase
             )
           })
         JS
+
+        # Wider system fonts can push Print past the edge just above the phone breakpoint.
+        if width == 701
+          bar = find(".control-bar")
+          bar.execute_script("this.style.letterSpacing = '0.12em'")
+          assert bar.evaluate_script("this.scrollWidth <= this.clientWidth"), "Toolbar overflow with wider text on #{path}"
+        end
       end
     end
   end
