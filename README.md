@@ -45,9 +45,12 @@ after ten minutes. Only LRCLIB titles and artists enter the index. Pasted
 lyrics, edits and feedback stay out of it.
 
 A typo needs another matching term from the same song. A joined title can
-match an exact split on its own. With no verified songs, the other searches
-still work. LRCLIB supplies every result, and the same ten-query limit and
-time budget apply.
+match an exact split on its own. The matcher can also ignore Latin accents
+in short words when every significant word matches and the title and artist
+each supply a distinct word absent from the other. This check uses the
+results already returned by LRCLIB and preserves the original spelling.
+With no verified songs, the other searches still work. LRCLIB supplies every
+result, and the same ten-query limit and time budget apply.
 
 A busy source is retried with jittered backoff inside the visitor's search
 budget: a 429, 500, 502, 503, or 504 answer and a transport failure get up to

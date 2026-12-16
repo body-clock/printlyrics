@@ -51,6 +51,12 @@ class SongQuery::Words
   # so "don't" and "dont" compare equal.
   def self.fold(token) = token.delete("'-")
 
+  def self.without_accents(word)
+    return word if word.ascii_only? || !word.match?(/\A\p{Latin}+\z/)
+
+    word.unicode_normalize(:nfd).gsub(/\p{M}/, "")
+  end
+
   def self.same_word?(left, right)
     return true if left == right
     return true if NUMBER_WORDS[left] == right || NUMBER_WORDS[right] == left

@@ -181,6 +181,50 @@ class SongQueryMatchingTest < SongQueryTestCase
   end
 end
 
+class SongQueryAccentTest < SongQueryTestCase
+  test "matches Latin accents in either direction across title and artist" do
+    assert SongQuery.new("Rio Leon").accepts?([ row(title: "Río", artist: "León") ])
+    assert SongQuery.new("Lía by Nóva").accepts?([ row(title: "Lia", artist: "Nova") ])
+    assert SongQuery.new("Lùa Sòl").accepts?([ row(title: "Sól", artist: "Lúa") ])
+  end
+
+  test "an exact short title ranks above its accent variant" do
+    exact = row(id: 1, title: "Río", artist: "Luna")
+    variant = row(id: 2, title: "Rio", artist: "Luna")
+
+    assert_equal [ exact, variant ], SongQuery.new("Río Luna").rank([ variant, exact ], accepted_only: true)
+  end
+
+  test "requires distinct evidence from the title and artist" do
+    query = SongQuery.new("Rio Sol")
+
+    assert_not query.accepts?([ row(title: "Río Sol", artist: "Someone") ])
+    assert_not query.accepts?([ row(title: "Elsewhere", artist: "Río Sol") ])
+    assert_not query.accepts?([ row(title: "Río", artist: "Someone", album: "Sol") ])
+    assert_not query.accepts?([ row(title: "Río Sol", artist: "Sol") ])
+  end
+
+  test "one short word cannot supply both sides of an accent match" do
+    result = row(title: "Río", artist: "Río")
+
+    assert_not SongQuery.new("Rio").accepts?([ result ])
+    assert_not SongQuery.new("Rio by Rio").accepts?([ result ])
+    assert_not SongQuery.new("Rio by the").accepts?([ result ])
+  end
+
+  test "an accent match must account for every significant word without another typo" do
+    result = row(title: "Río", artist: "Solar")
+
+    assert_not SongQuery.new("Rio Soler").accepts?([ result ])
+    assert_not SongQuery.new("Rio Solar Moon").accepts?([ result ])
+    assert_not SongQuery.new("Rio Solar 2").accepts?([ result ])
+  end
+
+  test "does not strip diacritics from other scripts" do
+    assert_not SongQuery.new("φως Solar").accepts?([ row(title: "φώς", artist: "Solar") ])
+  end
+end
+
 class SongQueryFallbackTest < SongQueryTestCase
   test "asks a compound title the visitor split into two words" do
     query = SongQuery.new("Margarita Ville")
