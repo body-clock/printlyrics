@@ -39,7 +39,7 @@ class SongQuery::Match
       word = Words.fold(token)
       @terms.any? { |candidate| Words.same_word?(word, candidate) }
     end
-    return @words.size if missing.empty? || corrected_title?
+    return @words.size if missing.empty? || accent_match? || corrected_title?
     return 0 if missing.any? { |token| must_match?(token) }
 
     # Only give a distant spelling ("Cruise" for "Cruz") credit when
@@ -49,6 +49,22 @@ class SongQuery::Match
       matches += 1
     end
     matches
+  end
+
+  # An accent can change a short word's meaning. Each field must contribute
+  # a word the other lacks, and every significant word must match exactly
+  # once accents are removed.
+  def accent_match?
+    return false if @words.size < 2
+    return false if @words.all?(&:ascii_only?) && @terms.all?(&:ascii_only?)
+
+    words = @words.map { |word| Words.without_accents(Words.fold(word)) }
+    title = @title_words.map { |word| Words.without_accents(word) }
+    artist = @artist_words.map { |word| Words.without_accents(word) }
+
+    return false unless (words - title - artist).empty?
+
+    words.intersect?(title - artist) && words.intersect?(artist - title)
   end
 
   def must_match?(token)
