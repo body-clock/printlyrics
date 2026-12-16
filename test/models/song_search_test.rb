@@ -296,6 +296,19 @@ class SongSearchOutageTest < SongSearchTestCase
 end
 
 class SongSearchRelevanceTest < SongSearchTestCase
+  test "a supported accent match stops at the original request and keeps the source spelling" do
+    wanted = row(title: "Blue Moon", artist: "Ana Sol")
+    decoy = row(title: "Blue Moon", artist: "Someone", album: "Sol")
+    calls = []
+    search = SongSearch.new(query: "Moon Sól")
+
+    assert search.perform(client: client_recording(calls) { [ decoy, wanted ] })
+
+    assert_equal [ "moon sól" ], calls
+    assert_equal [ wanted ], search.results
+    assert_equal "Ana Sol", search.results.first.artist
+  end
+
   test "an attempt that matches a different song stays a miss" do
     decoy = row(title: "Three Little Birds", artist: "Bob Marley")
     calls = []
