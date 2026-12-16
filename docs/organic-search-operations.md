@@ -549,19 +549,16 @@ No other analytics host should receive a request.
    confirm it does not arrive again. Reloading the first page must not add a
    count either, and the count must be the visit's: generating the second sheet
    in a second tab must still arrive as one visit's second sheet.
-6. On that second sheet, confirm the songbook suggestion appears with both
-   sheets counted, then choose **Make a songbook**. Confirm the set opens with
-   every sheet in generation order, that it lists each song, and that exactly
+6. Generate two separate sheets in a fresh visit. Confirm one
+   `Songbook Offer Shown` on the second sheet. Choose **Combine 2 sheets** in
+   the toolbar. Check that the songs appear in generation order and exactly
    one `Songbook Created` and one `Songbook Created From Offer` arrive.
-   `Songbook Offer Shown` arrives when the offer renders, and
-   `Songbook Offer Dismissed` when **Not now** is chosen. Reloading the set must
-   report the creation events once, and so must leaving the set and returning to
-   it with the browser's Back button: the visit keeps the pages, and the set's
-   own page is restored from Turbo's cache with the creation marker still in it.
-   Now return to the entry panel with two sheets in the visit, confirm the same
-   suggestion appears there, and confirm **Not now** leaves it out of the next
-   page rendered.
-7. From a generated page, choose **Start songbook**, add a second song, and
+   Reloading the book or using Back to return to it must leave both counts
+   unchanged. Repeat in a fresh visit using **Make a songbook** in the offer.
+   In another fresh visit, return to the entry panel after two sheets and
+   confirm the offer appears there. **Not now** should send
+   `Songbook Offer Dismissed` and settle the offer for the rest of the visit.
+7. From the first generated page, choose **Start songbook**, add a second song, and
    print the set. Confirm exactly one `Songbook Created` arrives for the second
    song and no `Songbook Created From Offer`, because a set built by adding a
    song did not come from the suggestion. Confirm printing sends one
@@ -624,9 +621,10 @@ has, as a songbook, so the offer and `Second Print Page Generated` fire from the
 same moment. The offer is rendered from the visit the server holds, so every tab
 gathers the same set and the entry panel — where a visit that already made
 sheets returns for the next one — carries it as the same component. Either
-answer settles it for the rest of the visit: **Make a songbook** is the creation
-itself, and **Not now** is held in the same place, so the next page rendered
-leaves the offer out.
+answer settles it for the rest of the visit. **Make a songbook** and the
+sheet toolbar's **Combine 2 sheets** submit the same offer. The toolbar count
+follows the offered sheets. **Not now** restores **Start songbook** for
+starting a new book with just the current sheet.
 
 The offer's own moments are Umami's alone: `Songbook Offer Shown` when a response
 renders the strip, and `Songbook Offer Dismissed` when the visitor answers it

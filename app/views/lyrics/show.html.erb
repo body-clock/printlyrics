@@ -1,6 +1,7 @@
 <%
   display_title = lyric_title(@lyric)
   display_artist = @lyric.artist.presence
+  show_songbook_offer = @generated_page_key && visit.offer_pending?
   seo_title = if display_artist
     t(".seo.title_with_artist", title: display_title, artist: display_artist)
   else
@@ -51,12 +52,18 @@
           <span><%= t(".controls.back") %></span>
         <% end %>
 
-        <%= button_to songbooks_path,
-              params: { lyric_token: @lyric.token, then: "add_song", size: "m", columns: 1 },
-              class: "button button-secondary button-add-song",
-              form: { data: { controller: "layout-preference" } } do %>
-          <span aria-hidden="true">+</span>
-          <span><%= t(".controls.add_to_songbook") %></span>
+        <% if show_songbook_offer %>
+          <button type="submit" form="songbook-offer" class="button button-secondary button-add-song">
+            <%= t(".controls.combine_sheets", count: visit.sheet_count) %>
+          </button>
+        <% else %>
+          <%= button_to songbooks_path,
+                params: { lyric_token: @lyric.token, then: "add_song", size: "m", columns: 1 },
+                class: "button button-secondary button-add-song",
+                form: { data: { controller: "layout-preference" } } do %>
+            <span aria-hidden="true">+</span>
+            <span><%= t(".controls.add_to_songbook") %></span>
+          <% end %>
         <% end %>
       </div>
 
@@ -72,7 +79,7 @@
 
   <%# A sheet that was just generated is one of the two moments a visit can
       become a set; the other is the entry panel it returns to. %>
-  <%= render "shared/songbook_prompt", surface: "sheet" if @generated_page_key %>
+  <%= render "shared/songbook_prompt", surface: "sheet" if show_songbook_offer %>
 
   <p class="page-summary no-print"
      data-preview-target="pageSummary"

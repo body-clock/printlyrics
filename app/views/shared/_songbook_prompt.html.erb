@@ -2,21 +2,17 @@
   Offered wherever the visit already holds more than one sheet: the sheet that
   was just generated, and the entry panel the visit returns to for the next one.
 
-  `surface` is required and names which of the two rendered it — `sheet` on the
-  page that crossed two, `entry` on the panel it came back to. Both places
-  report the one event, so the attribute is the only thing that says whether the
-  sheet or the panel is the placement a visit answers; a caller that omits it
-  raises rather than reporting an unlabelled showing.
+  `surface` selects the supporting copy and identifies where the offer appeared
+  in analytics. Both placements report the same event.
 
   The server decides, from the visit it holds in the session, so every tab of the
   visit sees the same set and the offer is part of the markup a restored page
   replays. Accepting gathers the visit's sheets in generation order; the same
   route takes one sheet or a set of them.
 
-  The offer is an outcome the server renders into a page rather than into a
-  frame, so it reports on the load that follows this response, and the response
-  names itself in `data-analytics-response-key` so a snapshot Turbo replays
-  cannot report the same offer twice.
+  The sheet toolbar submits this same form. A page or entry frame reports
+  one showing, and the response key prevents a Turbo replay from reporting it
+  again.
 %>
 <% if visit.offer_pending? %>
   <div class="songbook-prompt no-print <%= local_assigns[:class_name] %>"
@@ -24,14 +20,15 @@
        data-analytics-offer-surface="<%= surface %>"
        data-analytics-response-key="<%= visit.offer_key %>">
     <p class="songbook-prompt-message" role="status">
-      <%= t("shared.songbook_prompt.message", count: visit.sheet_count) %>
+      <strong><%= t("shared.songbook_prompt.message", count: visit.sheet_count) %></strong><br>
+      <%= t("shared.songbook_prompt.detail.#{surface}") %>
     </p>
 
     <%= button_to t("shared.songbook_prompt.action"),
           songbooks_path,
           params: { lyric_tokens: visit.sheets, size: "m", columns: 1 },
           class: "button button-primary button-songbook",
-          form: { data: { turbo_frame: "_top", controller: "layout-preference" } } %>
+          form: { id: "songbook-offer", data: { turbo_frame: "_top", controller: "layout-preference" } } %>
 
     <%# The answer settles the offer for the rest of the visit, and the visit is
         the server's, so the next page it renders leaves the offer out. %>

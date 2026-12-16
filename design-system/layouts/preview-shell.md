@@ -1,5 +1,5 @@
 ---
-sourcesHash: ba273068055e3adf7812214c642120aa9827b84872714ba05283f5ce566dd320
+sourcesHash: 4e5c44fecae5cc08672658aa29d3e809cc761ffc4adfaa6d84f317c38bcbcce7
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
@@ -107,7 +107,9 @@ tests:
   padding. The `.preview-body` background is `--elevation-preview`.
 - `.control-bar` is fixed, full width, and `no-print`. `.control-inner` uses
   `--layout-toolbar` and `--control-md` actions.
-- On a sheet `.control-start` holds New sheet and Start songbook.
+- On a sheet `.control-start` holds New sheet and Start songbook. While the
+  songbook offer is visible, the secondary action reads “Combine 2 sheets”
+  with the current count and submits the offer form.
   `.control-groups` holds the segmented controls. Print is their sibling so
   it can share the first row with the actions on a phone. A songbook's bar
   contains Add a song and Print all. At the song limit, the capacity link

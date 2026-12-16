@@ -264,6 +264,7 @@ en:
         label: "Print page controls"
         back: "New sheet"
         add_to_songbook: "Start songbook"
+        combine_sheets: "Combine %{count} sheets"
         print: "Print"
       actions:
         print_sheet: "Print this sheet"
@@ -483,7 +484,10 @@ en:
       # reader who will not scan, and the site that can make another sheet.
       label: "printlyrics.app"
     songbook_prompt:
-      message: "%{count} sheets so far. Print them together?"
+      message: "Preview your %{count} sheets together"
+      detail:
+        sheet: "Print or save one PDF. Free, no sign-up."
+        entry: "Print in one go, with each song on a fresh page."
       action: "Make a songbook"
       dismiss: "Not now"
     feedback_prompt:
