@@ -181,6 +181,47 @@ class SongQueryMatchingTest < SongQueryTestCase
   end
 end
 
+class SongQueryTitleTest < SongQueryTestCase
+  test "a missing space preserves every word of the title including common words" do
+    query = SongQuery.new("When Igo to Sleep")
+
+    assert query.accepts?([ row(title: "When I Go to Sleep") ])
+    assert SongQuery.new("LightoftheMoon").accepts?([ row(title: "Light of the Moon") ])
+    assert_not query.accepts?([ row(title: "When I Go to Sleep Again") ])
+    assert_not query.accepts?([ row(title: "When I Go", artist: "To Sleep") ])
+    assert_not query.accepts?([ row(title: "When I Go to Dream") ])
+  end
+
+  test "one short typo is supported by two exact significant title words" do
+    result = row(title: "Red Sky Calling")
+
+    assert SongQuery.new("Red Sly Calling").accepts?([ result ])
+    assert SongQuery.new("Red Sky Cal").accepts?([ row(title: "Red Sky Call") ])
+    assert SongQuery.new("Red Syk Calling").accepts?([ result ])
+    assert_not SongQuery.new("Red Sly").accepts?([ result ])
+    assert_not SongQuery.new("Red Red Sly").accepts?([ row(title: "Red Red Sky") ])
+    assert_not SongQuery.new("Red Sly Callign").accepts?([ result ])
+    assert_not SongQuery.new("Red Sly Calling").accepts?([ row(title: "Red Sky", artist: "Calling") ])
+    assert_not SongQuery.new("Red Sly Calling").accepts?([ row(title: "Calling Sky Red") ])
+  end
+
+  test "short spelling changes cannot substitute numbers or function words" do
+    assert_not SongQuery.new("Red Ten Lights").accepts?([ row(title: "Red Tin Lights") ])
+    assert_not SongQuery.new("Red 101 Lights").accepts?([ row(title: "Red 102 Lights") ])
+    assert_not SongQuery.new("12").accepts?([ row(title: "1 2") ])
+    assert_not SongQuery.new("Our Blue Moon").accepts?([ row(title: "Your Blue Moon") ])
+    assert_not SongQuery.new("If Blue Moon").accepts?([ row(title: "Of Blue Moon") ])
+    assert_not SongQuery.new("Rio Blue Moon").accepts?([ row(title: "Río Blue Moon") ])
+  end
+
+  test "the exact title outranks a short spelling variant" do
+    exact = row(title: "Red Sky Calling")
+    other = row(title: "Red Sly Calling")
+
+    assert_equal [ exact, other ], SongQuery.new("Red Sky Calling").rank([ other, exact ], accepted_only: true)
+  end
+end
+
 class SongQueryAccentTest < SongQueryTestCase
   test "matches Latin accents in either direction across title and artist" do
     assert SongQuery.new("Rio Leon").accepts?([ row(title: "Río", artist: "León") ])

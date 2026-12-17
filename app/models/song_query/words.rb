@@ -67,6 +67,19 @@ class SongQuery::Words
     one_edit?(left, right)
   end
 
+  # Only used with independent evidence from the rest of an ordered title.
+  def self.short_typo?(left, right)
+    return false unless [ left.size, right.size ].min == 3
+    return false if (left.size - right.size).abs > TYPO_DISTANCE
+    [ left, right ].each do |word|
+      return false unless word.match?(/\A\p{L}+\z/) && significant?(word)
+      return false if NUMBER_WORDS.key?(word)
+    end
+    return false if without_accents(left) == without_accents(right)
+
+    one_edit?(left, right)
+  end
+
   def self.variant?(left, right)
     return false if left.length < TYPO_LENGTH || right.length < TYPO_LENGTH
 

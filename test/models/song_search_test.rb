@@ -362,6 +362,20 @@ class SongSearchRelevanceTest < SongSearchTestCase
 end
 
 class SongSearchSpellingTest < SongSearchTestCase
+  test "a complete title with a missing space or short typo needs no extra request" do
+    wanted = row(title: "Red Sky in the Morning")
+    decoy = row(title: "Red Sky in the Evening")
+
+    [ "red sky inthe morning", "red syk in the morning" ].each do |query|
+      search = SongSearch.new(query: query)
+      calls = []
+      assert search.perform(client: client_recording(calls) { [ decoy, wanted ] })
+
+      assert_equal [ query ], calls
+      assert_equal [ wanted ], search.results
+    end
+  end
+
   test "recovers spelling and spacing misses before single-word searches" do
     examples = [
       [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
