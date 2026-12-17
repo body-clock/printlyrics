@@ -2130,7 +2130,10 @@ html:has(body.preview-body) {
 .sheet-actions {
   display: flex;
   justify-content: center;
-  margin: var(--space-6) auto var(--space-3);
+  /* Paint above the scaled paper's shadow. */
+  isolation: isolate;
+  /* The next prompt contributes the other half of the lower gap. */
+  padding-block: var(--space-6) var(--space-3);
 }
 
 .paper-pages {
