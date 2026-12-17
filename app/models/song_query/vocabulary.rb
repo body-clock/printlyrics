@@ -3,8 +3,7 @@
 # surrounding query, even when the visitor mistyped several words.
 class SongQuery::Vocabulary
   Words = SongQuery::Words
-  SONG_LIMIT = 5_000
-  CANDIDATE_LIMIT = 50
+  SONG_LIMIT = 20_000
 
   # This process shares one read-only index. Serializing and copying it
   # for every miss would cost more than looking up the words.
@@ -12,7 +11,8 @@ class SongQuery::Vocabulary
 
   def self.current
     CACHE.fetch("verified_songs", expires_in: 10.minutes, race_condition_ttl: 10.seconds) do
-      new(Song.where.not(last_verified_at: nil).order(id: :desc).limit(SONG_LIMIT).pluck(:title, :artist))
+      songs = Song.where.not(last_verified_at: nil).order(last_verified_at: :desc, id: :desc).limit(SONG_LIMIT)
+      new(songs.pluck(:title, :artist).uniq)
     end
   end
 
@@ -21,8 +21,7 @@ class SongQuery::Vocabulary
     songs.each do |title, artist|
       terms = spellings(title).merge(spellings(artist)).freeze
       terms.each_key do |word|
-        entries = @index[word] ||= []
-        entries << terms if entries.size < CANDIDATE_LIMIT
+        (@index[word] ||= []) << terms
       end
     end
     @index.each_value(&:freeze)
@@ -31,12 +30,24 @@ class SongQuery::Vocabulary
 
   def corrections(tokens)
     words = tokens.uniq.select { |token| Words.significant?(token) }
-    # Start with the most distinctive exact term. A lone joined title can
-    # find its own split, but a typo needs another word as evidence.
+    # A typo can itself be a rare word in an unrelated song. Try the next
+    # exact term if no song under that spelling supports the whole query.
     anchors = words.filter_map { |token| @index[Words.fold(token)] }
-    candidates = anchors.min_by(&:size) || []
-    options = candidates.filter_map { |terms| replacements(words, terms) }
-    options.min_by(&:size) || {}
+    seen = Set.new.compare_by_identity
+    anchors.sort_by(&:size).each do |candidates|
+      best = nil
+      candidates.each do |terms|
+        next unless seen.add?(terms)
+
+        changes = replacements(words, terms)
+        next unless changes
+        return {} if changes.empty?
+
+        best = changes if !best || changes.size < best.size
+      end
+      return best if best
+    end
+    {}
   end
 
   private

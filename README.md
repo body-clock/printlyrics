@@ -40,15 +40,20 @@ repeated search still works during an outage.
 
 When the first search misses, `SongQuery` tries alternate spellings, spacing
 and numbers before broader searches. Each process builds a spelling index
-on demand from the 5,000 newest verified `Song` records and refreshes it
-after ten minutes. Only LRCLIB titles and artists enter the index. Pasted
+on demand from the 20,000 most recently verified `Song` records and refreshes
+it after ten minutes. Only LRCLIB titles and artists enter the index. Pasted
 lyrics, edits and feedback stay out of it.
 
-A typo needs another matching term from the same song. A joined title can
-match an exact split on its own. The matcher can also ignore Latin accents
-in short words when every significant word matches and the title and artist
-each supply a distinct word absent from the other. This check uses the
-results already returned by LRCLIB and preserves the original spelling.
+The index checks the rarest matching word first. If none of its songs fit
+the whole query, it tries the other matching words. A spelling correction
+needs another matching term from the same song.
+
+The matcher can recover missing spaces when the complete title matches,
+including common words. It allows one edit involving a three-letter word
+when the rest of the title matches in order and includes two distinct,
+significant words. Numbers and common words cannot supply the typo. Latin
+accent variants still require every significant word to match and distinct
+evidence from both title and artist. These checks preserve the source spelling.
 With no verified songs, the other searches still work. LRCLIB supplies every
 result, and the same ten-query limit and time budget apply.
 

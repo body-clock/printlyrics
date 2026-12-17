@@ -54,6 +54,26 @@ class SongQueryVocabularyTest < ActiveSupport::TestCase
     assert_equal [ result ], search.results
   end
 
+  test "older verified spellings survive thousands of newer songs and a common anchor" do
+    Song.create!(source_id: 1, title: "Harbor Light", artist: "Ember", last_verified_at: 1.day.ago)
+    songs = 5_001.times.map do |i|
+      { source_id: i + 2, title: "Light Number #{i}", artist: "Nova", last_verified_at: Time.current }
+    end
+    Song.insert_all!(songs)
+
+    assert_equal "harbor light", requests("Harobr Light").second
+    assert_equal "harbor light ember", requests("Harborlight Ember").second
+  end
+
+  test "an unrelated exact spelling cannot hide a correction supported by another word" do
+    Song.create!(source_id: 1, title: "Silver Rain", artist: "Nova", last_verified_at: Time.current)
+    Song.create!(source_id: 2, title: "Winter Rain", artist: "Nova", last_verified_at: Time.current)
+    Song.create!(source_id: 3, title: "River", artist: "Silvre", last_verified_at: Time.current)
+
+    assert_equal "silver rain", requests("Silvre Rain").second
+    assert_not_includes requests("Silvre River"), "silver river"
+  end
+
   private
 
   def requests(query)

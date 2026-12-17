@@ -12,6 +12,7 @@ class SongQuery::Match
     @artist_words = Words.tokenize(result.artist).map { |word| Words.fold(word) }
     @terms = @title_words + @artist_words
     @words = query.significant_tokens
+    @typed = query.tokens.map { |word| Words.fold(word) }
   end
 
   def accepted?
@@ -39,7 +40,7 @@ class SongQuery::Match
       word = Words.fold(token)
       @terms.any? { |candidate| Words.same_word?(word, candidate) }
     end
-    return @words.size if missing.empty? || accent_match? || corrected_title?
+    return @words.size if missing.empty? || short_title_typo? || accent_match? || corrected_title?
     return 0 if missing.any? { |token| must_match?(token) }
 
     # Only give a distant spelling ("Cruise" for "Cruz") credit when
@@ -75,10 +76,23 @@ class SongQuery::Match
   end
 
   def compound_title?
+    # Keep common words here: a missing space can join one to its neighbor.
+    if @typed.size < @title_words.size && @typed.none? { |word| word.match?(/\d/) }
+      return true if @typed.join == @title_words.join
+    end
     return false if @words.size < 2
 
     joined = Words.fold(@words.join)
     @title_words.include?(joined) || @title_words.join == joined
+  end
+
+  def short_title_typo?
+    return false if @words.size < 3 || @typed.size != @title_words.size
+
+    differences = @typed.zip(@title_words).reject { |typed, title| typed == title }
+    return false unless differences.one? && Words.short_typo?(*differences.first)
+
+    (@typed & @title_words).count { |word| Words.significant?(word) } >= 2
   end
 
   def corrected_title?
@@ -92,9 +106,8 @@ class SongQuery::Match
   end
 
   def extra_title_words
-    typed = @query.tokens.map { |token| Words.fold(token) }
     @title_words.count do |word|
-      typed.none? { |token| Words.same_word?(word, token) || Words.variant?(word, token) }
+      @typed.none? { |token| Words.same_word?(word, token) || Words.variant?(word, token) }
     end
   end
 
