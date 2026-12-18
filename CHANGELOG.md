@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.29.0](https://github.com/body-clock/printlyrics/compare/v1.28.0...v1.29.0) (2026-12-17)
+
+
+### Features
+
+* **search:** recover more spelling and spacing misses ([#195](https://github.com/body-clock/printlyrics/issues/195)) ([28c8f21](https://github.com/body-clock/printlyrics/commit/28c8f21a62374220237ad4b6d44ad8831faa2206))
+
+
+### Bug Fixes
+
+* **print:** correct spacing around sheet actions ([#194](https://github.com/body-clock/printlyrics/issues/194)) ([aef72b2](https://github.com/body-clock/printlyrics/commit/aef72b23c44bef0d84d9bb6f371458f33deeb759))
+
 ## [1.28.0](https://github.com/body-clock/printlyrics/compare/v1.27.0...v1.28.0) (2026-12-16)
 
 
