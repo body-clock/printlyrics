@@ -1089,6 +1089,43 @@ class UmamiPayloadTest < OrganicConversionTestCase
   end
 end
 
+class SearchRetryTest < OrganicConversionTestCase
+  test "editing a miss keeps the original search and a title retry submits once in the frame" do
+    result = LrcLibResult.from_api("id" => 1, "trackName" => "Lost Tune", "artistName" => "Another Band")
+    client = Object.new
+    client.define_singleton_method(:search_by_fields) { |**| [] }
+    client.define_singleton_method(:search) { |q, **| q == "lost tune" ? [ result ] : [] }
+
+    with_lrc_lib_client(client) do
+      visit root_path
+      page.execute_script(analytics_capture_source)
+      fill_in "Song title or artist", with: "Stand by Me"
+      click_button "Search"
+      assert_text "No matches found"
+      assert_no_button "Search title only"
+      click_link "Try another search"
+      assert_selector "#query:focus"
+      assert_field "query", with: "Stand by Me"
+      assert_no_selector ".search-miss"
+      assert_equal 1, analytics_calls_named("Song Search Submitted").size
+
+      fill_in "query", with: "Lost Tune by Missing Singer"
+      click_button "Search"
+      assert_button "Search title only"
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+      assert page.evaluate_script("document.querySelector('.search-miss').scrollWidth <= document.querySelector('.search-miss').clientWidth")
+      click_button "Search title only"
+      assert_selector ".search-result", text: "Another Band"
+      assert_field "query", with: "Lost Tune"
+      assert_equal 3, analytics_calls_named("Song Search Submitted").size
+      assert_equal 2, analytics_calls_named("Song Search Missed").size
+      assert_not_includes captured_umami_payloads.to_json, "Lost Tune"
+      assert_equal 2, SearchMiss.count
+    end
+  end
+end
+
 class EntrySubmissionTest < OrganicConversionTestCase
   test "a search that finds nothing reports its attempt and its miss once" do
     client = Object.new

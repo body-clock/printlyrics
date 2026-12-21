@@ -13,7 +13,7 @@ only if they submit it as feedback.
 
 | Record | When it happens | What it contains |
 | --- | --- | --- |
-| Private `search_misses` row | A valid search finishes with zero matches, even on a cache hit or with analytics blocked | Search wording, timestamp, attempts and printable candidate counts, elapsed time, deadline status, songbook context and the visit's sheet count |
+| Private `search_misses` row | A valid search finishes with zero matches, even on a cache hit or with analytics blocked | Search wording, timestamp, attempts, printable candidate counts and rejection counts by reason, elapsed time, deadline status, songbook context and the visit's sheet count |
 | Umami `Song Search Missed` | The browser loads the empty results frame | Event name with no custom properties. The query and attempts stay out of this event. |
 | Saved feedback and Umami `Feedback Submitted` | The visitor submits feedback, verification succeeds and Rails saves it | The server reports the surface, optional song query, note and selected reason to Umami. The reply email and exact sheet count stay in the feedback table. |
 
@@ -22,6 +22,11 @@ only if they submit it as feedback.
 Count one miss per submission, including repeats. A fallback that finds a match,
 invalid input, an outage or a failed selection produces no miss. If writing the
 record fails, log the error class and keep manual entry available.
+
+**Try another search** focuses the existing field without reporting an event.
+**Search title only** submits a new search and reports one `Song Search Submitted`.
+Rejection counts stay in the private attempt data. Never include candidate
+metadata or lyrics in diagnostics.
 
 [SearchMiss](../app/models/search_miss.rb) redacts common links and email
 addresses and drops the attempted search terms when it redacts a query. The

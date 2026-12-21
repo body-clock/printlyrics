@@ -5,7 +5,7 @@ class SongQuery
   ATTEMPT_LIMIT = 10
   FIELD_SEPARATOR = /\A(.+?)\s+(by|[-–—|])\s+(.+)\z/i
 
-  attr_reader :tokens, :significant_tokens, :field_parts, :field_separator
+  attr_reader :tokens, :significant_tokens, :field_parts, :field_separator, :retry_title
 
   def initialize(raw)
     @tokens = Words.clean(raw)
@@ -21,6 +21,11 @@ class SongQuery
   end
 
   def attempts = each_attempt.to_a
+
+  # "Stand by Me" can be a title, and a dash doesn't tell us which side is the artist.
+  def confident_split?
+    field_separator == "by" && field_parts.all? { |part| part.split.size >= 2 }
+  end
 
   def corrections
     @corrections ||= Vocabulary.current.corrections(tokens)
@@ -42,7 +47,11 @@ class SongQuery
 
   def rank(results, accepted_only: false)
     matches = results.map { |row| Match.new(self, row) }
-    matches.select!(&:accepted?) if accepted_only
+    if accepted_only
+      groups = matches.group_by(&:rejection_reason)
+      matches = groups.delete(nil) || []
+      yield groups.transform_values(&:size) if matches.empty? && block_given?
+    end
     matches.each_with_index.sort_by { |match, index| [ *match.score, index ] }
       .map { |match, _| match.result }
   end
@@ -59,5 +68,6 @@ class SongQuery
 
     @field_parts = parts
     @field_separator = match[2].downcase
+    @retry_title = match[1] if confident_split?
   end
 end

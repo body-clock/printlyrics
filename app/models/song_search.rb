@@ -26,7 +26,7 @@ class SongSearch
   validates :query, presence: true
   validates :query, length: { maximum: 200 }
 
-  attr_reader :results, :attempts, :deadline_reached, :elapsed_ms
+  attr_reader :results, :attempts, :deadline_reached, :elapsed_ms, :retry_title
 
   # Raises LrcLibClient::ServiceError when the source is unavailable. Callers
   # translate that into user copy and an HTTP status. Tests inject a clock to
@@ -55,6 +55,7 @@ class SongSearch
   # rows all fail scoring is skipped rather than answered with.
   def find_results(client, clock)
     song_query = SongQuery.new(query)
+    @retry_title = song_query.retry_title
     started_at = clock.call
     expires_at = started_at + DEADLINE_SECONDS
     failure = nil
@@ -85,7 +86,9 @@ class SongSearch
       @attempts << { kind: attempt.kind, params: attempt.params, candidates: rows.size }
       next if rows.empty?
 
-      accepted = song_query.rank(rows, accepted_only: true)
+      accepted = song_query.rank(rows, accepted_only: true) do |counts|
+        @attempts.last[:rejections] = counts
+      end
       return accepted.first(RESULT_LIMIT) if accepted.any?
     end
 

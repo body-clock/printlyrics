@@ -54,9 +54,14 @@ class SearchMissesTest < ActionDispatch::IntegrationTest
     assert_equal "fields", miss.attempts.first["kind"]
     assert_equal "missing singer", miss.attempts.first.dig("params", "artist_name")
     assert_equal 1, miss.attempts.first["candidates"]
+    assert_equal({ "no_overlap" => 1 }, miss.attempts.first["rejections"])
+    assert_select ".search-miss form[action='#{search_lyrics_path}'][method='post']" do
+      assert_select "input[name=query][value='Lost Tune']"
+      assert_select "input[name=songbook][value='#{book.token}']"
+    end
     assert miss.in_songbook
     assert_equal 1, miss.visit_sheet_count
-    [ sheet.token, book.token, "Private lyric text" ].each { |text| assert_not_includes miss.to_json, text }
+    [ sheet.token, book.token, "Private lyric text", "Unrelated", "Someone" ].each { |text| assert_not_includes miss.to_json, text }
   end
 
   test "validation, recovered searches and outages are not misses" do

@@ -28,6 +28,22 @@ class SearchMissesRakeTest < ActiveSupport::TestCase
     assert_equal 3, rows.first.dig("attempts", 0, "candidates")
   end
 
+  test "report separates older records and counts each rejection reason once per search" do
+    record("Older", candidates: 1)
+    record("Newer").update!(attempts: [
+      { candidates: 0 },
+      { candidates: 3, rejections: { one_term_short: 2, no_overlap: 1 } },
+      { candidates: 1, rejections: { one_term_short: 1 } }
+    ])
+
+    output = run_task("search_misses:report")
+    assert_includes output, "1  Candidates on the first attempt"
+    assert_includes output, "1  Candidates only on later attempts"
+    assert_includes output, "1  Rejection details unavailable"
+    assert_includes output, "1  One term short"
+    assert_includes output, "1  No overlap"
+  end
+
   test "the existing purge task removes misses only once they reach 180 days" do
     freeze_time do
       old = record("Old", created_at: 180.days.ago)

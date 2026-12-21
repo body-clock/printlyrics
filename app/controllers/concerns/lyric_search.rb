@@ -23,6 +23,7 @@ module LyricSearch
         # manual form on this page can use it: the sheet is made from the
         # visitor's own words either way.
         @lyric = Lyric.new(title: @query)
+        @retry_title = search.retry_title
         @search_status = t("lyrics.search.empty")
       else
         @search_status = t("lyrics.search.status", count: @results.size)

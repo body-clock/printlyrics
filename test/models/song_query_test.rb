@@ -45,6 +45,13 @@ class SongQueryTest < SongQueryTestCase
     assert_equal({ track_name: "battle belongs", artist_name: "phil wickham" }, attempts.first.params)
   end
 
+  test "title retries preserve the wording and avoid ambiguous splits" do
+    assert_equal "My Wedding Song", SongQuery.new("My Wedding Song BY Other Artist").retry_title
+    assert_nil SongQuery.new("Stand by Me").retry_title
+    assert_nil SongQuery.new("Judee Sill - The Kiss").retry_title
+    assert_nil SongQuery.new("The Kiss").retry_title
+  end
+
   test "keeps a one-word side of a by phrase out of the leading field attempt" do
     attempts = SongQuery.new("Stand by Me").attempts
 

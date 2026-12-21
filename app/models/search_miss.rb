@@ -37,6 +37,12 @@ class SearchMiss < ApplicationRecord
     "no_candidates"
   end
 
+  # A candidate can recur on several attempts. Count a given reason only
+  # once per submission when summarizing the private report.
+  def rejection_reasons
+    attempts.flat_map { |attempt| attempt.fetch("rejections", {}).keys }.uniq
+  end
+
   # Describe the wording without guessing whether someone typed a lyric,
   # title or artist. "Stand by Me" has a separator too.
   def query_shape

@@ -65,6 +65,12 @@ rather than asking every alternative the source would also refuse. A malformed
 payload or any other status the client does not expect is not retried and is
 reported as a handled error.
 
+After a miss, **Try another search** returns focus to the editable query.
+**Search title only** appears for a “title by artist” split with at least
+two cleaned words on each side. It starts a new search scored against the
+title alone, even if a previous attempt looked up that title and scored it
+against the original title and artist. Web search and manual entry stay available.
+
 ### Reviewing search misses
 
 Each valid search that finishes with no matches creates one private
@@ -92,6 +98,24 @@ means no attempt returned printable rows. For `rejected`, check whether the
 matching rules excluded a plausible song. `deadline_reached` means the time
 budget prevented another attempt. Attempts include cache hits and exclude
 internal HTTP retries.
+
+The report separates searches with candidates on the first attempt from
+those with candidates only on later attempts. It counts each rejection reason
+once per search. A search can appear under several reasons. Older records
+without diagnostics are listed separately. The individual attempts contain
+candidate counts by reason in `rejections`, with no candidate metadata.
+
+| Reason | Why the matcher declined the candidate |
+| --- | --- |
+| `insufficient_terms` | A single term carried no matching signal. |
+| `ordered_title` | A query made of common words or single digits needed an exact ordered title. |
+| `required_term` | A required number or corrected compound was missing. |
+| `no_overlap` | No significant term matched the title or artist. |
+| `short_typo` | Other terms matched and the only unmatched word was one edit from a short word under the spelling rules. |
+| `one_term_short` | Some terms matched and the score fell one term below the acceptance threshold. |
+| `partial_overlap` | Some terms matched but the score fell further below the threshold. |
+
+These describe matching evidence. A near match can still be a different song.
 
 The record includes whether the visitor was adding to a songbook and how
 many sheets the visit had made. It has no account, session, IP or page
