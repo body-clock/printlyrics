@@ -152,7 +152,7 @@ en:
       status:
         one: "1 match found. Choose a song."
         other: "%{count} matches found. Choose a song."
-      empty: "No matches found. Try a different spelling or add the lyrics yourself."
+      empty: "No matches found."
     new:
       seo:
         title: "Printable Song Lyrics - Find, Edit & Print | PrintLyrics"
@@ -196,7 +196,9 @@ en:
         close: "Close search results"
         matches_label: "Song matches"
         miss:
-          prompt: "Search the web in a new tab, then paste the lyrics here."
+          prompt: "Try just the song title or check the spelling of the artist’s name."
+          edit: "Try another search"
+          title_only: "Search title only"
           find: "Search the web"
           continue: "Paste lyrics"
           feedback: "Want me to look for this song?"

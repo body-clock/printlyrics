@@ -17,6 +17,19 @@ namespace :search_misses do
     row.call(reasons.fetch("no_candidates", 0), "No printable candidates")
     row.call(reasons.fetch("rejected", 0), "Candidates rejected by ranking")
     puts
+    rejected = misses.select { |miss| miss.reason == "rejected" }
+    first = rejected.count { |miss| miss.attempts.first.fetch("candidates").positive? }
+    breakdown = rejected.map(&:rejection_reasons)
+    puts "Rejected searches"
+    row.call(first, "Candidates on the first attempt")
+    row.call(rejected.size - first, "Candidates only on later attempts")
+    row.call(breakdown.count(&:empty?), "Rejection details unavailable")
+    puts
+    puts "Searches by rejection reason (can overlap)"
+    breakdown.flatten.tally.sort_by { |key, count| [ -count, key ] }.each do |key, count|
+      row.call(count, key.humanize)
+    end
+    puts
     puts "Search context"
     row.call(misses.count(&:deadline_reached), "Stopped early by deadline")
     row.call(misses.count { |miss| miss.attempts.size == SongQuery::ATTEMPT_LIMIT }, "Reached the attempt limit")

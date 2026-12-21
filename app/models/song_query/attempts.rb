@@ -21,14 +21,14 @@ class SongQuery::Attempts
   private
 
   def requests
-    yield fields(*@query.field_parts) if confident_split?
+    yield fields(*@query.field_parts) if @query.confident_split?
     yield keywords(@query.cleaned)
     yield keywords(@query.corrected_words.join(" ")) if @query.corrections.any?
     numbered = @query.tokens.map { |token| SongQuery::Words::NUMBER_WORDS.fetch(token, token) }
     yield keywords(numbered.join(" ")) if numbered != @query.tokens
     yield keywords(@words.join(" ")) if @words.any?
 
-    if @query.field_parts && !confident_split?
+    if @query.field_parts && !@query.confident_split?
       yield fields(*@query.field_parts)
       yield fields(*@query.field_parts.reverse) unless @query.field_separator == "by"
     end
@@ -45,11 +45,6 @@ class SongQuery::Attempts
     @words.each_cons(2).first(4).each { |pair| yield keywords(pair.join(" ")) }
     @words.each_index { |i| yield without(i) } if (3..4).cover?(@words.size)
     longest.each { |word| yield keywords(word) }
-  end
-
-  # "Stand by Me" is more likely a title than a title and performer.
-  def confident_split?
-    @query.field_separator == "by" && @query.field_parts.all? { |part| part.split.size >= 2 }
   end
 
   def without(index)

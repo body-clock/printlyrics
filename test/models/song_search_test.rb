@@ -111,6 +111,37 @@ class SongSearchTest < SongSearchTestCase
   end
 end
 
+class SongSearchDiagnosticsTest < SongSearchTestCase
+  test "counts the reasons per attempt against the full query, even on broader searches" do
+    rows = [ row(title: "Three Little Birds"), row(title: "Three"), row(title: "Elsewhere"), row(title: "Far Away") ]
+    search = SongSearch.new(query: "Three Little Witches")
+    search.perform(client: client_recording([]) { |q| q == "three" ? rows : [] })
+
+    assert search.empty?
+    assert_not search.attempts.first.key?(:rejections)
+    assert_equal [ { one_term_short: 1, partial_overlap: 1, no_overlap: 2 } ], search.attempts.filter_map { |a| a[:rejections] }
+  end
+
+  test "strict requirements are distinct from ordinary word coverage" do
+    { "the" => [ "The", :insufficient_terms ], "9 to 5" => [ "5 to 9", :ordered_title ],
+      "Highway 42" => [ "Highway 43", :required_term ] }.each do |query, (title, reason)|
+      search = SongSearch.new(query: query)
+      search.perform(client: client_recording([]) { [ row(title: title) ] })
+
+      assert search.empty?
+      assert_equal({ reason => 1 }, search.attempts.first[:rejections])
+    end
+  end
+
+  test "a short word one edit away is a diagnostic, not a relaxed match" do
+    search = SongSearch.new(query: "Red Sly")
+    search.perform(client: client_recording([]) { [ row(title: "Red Sky"), row(title: "Red Sun") ] })
+
+    assert search.empty?
+    assert_equal({ short_typo: 1, one_term_short: 1 }, search.attempts.first[:rejections])
+  end
+end
+
 class SongSearchBudgetTest < SongSearchTestCase
   test "stops climbing the ladder once the budget is spent" do
     calls = []

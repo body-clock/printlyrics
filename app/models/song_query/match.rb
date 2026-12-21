@@ -15,12 +15,24 @@ class SongQuery::Match
     @typed = query.tokens.map { |word| Words.fold(word) }
   end
 
-  def accepted?
-    return false if @words.empty? && @query.tokens.size < 2
-    # "Is This It" and "9 to 5" need an ordered title match.
-    return @title == @query.tokens if @words.all? { |word| word.match?(/\A\d\z/) }
+  def accepted? = rejection_reason.nil?
 
-    coverage >= (@words.size >= 4 ? @words.size - 1 : @words.size)
+  def rejection_reason
+    return :insufficient_terms if @words.empty? && @query.tokens.size < 2
+    # "Is This It" and "9 to 5" need an ordered title match.
+    if @words.all? { |word| word.match?(/\A\d\z/) }
+      return @title == @query.tokens ? nil : :ordered_title
+    end
+
+    threshold = @words.size >= 4 ? @words.size - 1 : @words.size
+    return if coverage >= threshold
+    return :required_term if @required_term_missing
+    return :no_overlap if coverage.zero?
+    if @single_missing_word && @terms.any? { |word| Words.short_typo?(@single_missing_word, word) }
+      return :short_typo
+    end
+
+    coverage == threshold - 1 ? :one_term_short : :partial_overlap
   end
 
   def score
@@ -41,7 +53,9 @@ class SongQuery::Match
       @terms.any? { |candidate| Words.same_word?(word, candidate) }
     end
     return @words.size if missing.empty? || short_title_typo? || accent_match? || corrected_title?
-    return 0 if missing.any? { |token| must_match?(token) }
+    @required_term_missing = missing.any? { |token| must_match?(token) }
+    return 0 if @required_term_missing
+    @single_missing_word = Words.fold(missing.first) if missing.one?
 
     # Only give a distant spelling ("Cruise" for "Cruz") credit when
     # two other words support it. "Videophone" alone cannot match "Video".

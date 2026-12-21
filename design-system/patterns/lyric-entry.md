@@ -1,5 +1,5 @@
 ---
-sourcesHash: 9c53eea9974e31ccf0ab70bb65c5eaeca99242ee82d0094c7ba3dc17ed998fb2
+sourcesHash: 4f9adfcdc1f5f6090120152091b064c0287c69c68266cb56f00164e2f5474deb
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
@@ -50,8 +50,8 @@ Optional regions:
 - **Results panel** — a header with status/error and close, a list of matching
   songs, and a miss panel. Each match is a submit that loads the lyrics into the
   form.
-- **Miss panel** — explains that the source had nothing, offers an external
-  lookup and an anchor to the manual textarea, and offers a feedback form.
+- **Miss panel** — offers another search, then an external lookup and an
+  anchor to the manual textarea, followed by a feedback form.
 - **Songbook offer** — the inline offer for a visit holding more than one sheet.
 
 The explainer and FAQ follow the entry panel and are part of the page, not the
@@ -97,7 +97,9 @@ Behavioural:
 - A search with results lists them and selecting one fills the manual form
   without creating a lyric.
 - A search with no results shows the miss panel and leaves the manual form
-  usable.
+  usable. **Try another search** returns focus to the original editable query.
+  A confident title and artist split also offers **Search title only**,
+  which submits a new search inside the same frame with any songbook context.
 - Submitting the manual form creates the sheet and navigates to the preview.
 - Escape and the close button return focus to the composer. Clicking or
   focusing outside dismisses the panel. Paste lyrics focuses the textarea.
