@@ -17,9 +17,7 @@
 #
 # docs/measurement-contract.md owns the events and what may travel.
 class Visit
-  # The sheet list, the moment it was last touched, and whether this visit has
-  # answered the songbook offer. One key, because the three belong together and
-  # a visit that lapses forgets all of it.
+  # The sheets and offer state expire together, across all tabs.
   SESSION_KEY = :visit
 
   WINDOW_SECONDS = 30 * 60
@@ -64,12 +62,14 @@ class Visit
 
   def answer_offer! = write(sheets, answered: true)
 
-  # Identifies the response an offer was rendered in. It is what keeps a
-  # snapshot Turbo replays — the same markup, the same key — from reporting the
-  # offer twice.
-  def offer_key
-    @offer_key ||= SecureRandom.hex(8)
+  # Showing the invitation once leaves Combine available until an answer.
+  def show_offer!
+    return false unless offer_pending? && !offer_shown?
+
+    stored["offer_shown"] = true
   end
+
+  def offer_shown? = current? && stored["offer_shown"] == true
 
   private
 
@@ -87,6 +87,7 @@ class Visit
     @session[SESSION_KEY] = {
       "sheets" => sheets.last(Songbook.new_book_limit),
       "at" => @clock.call.to_i,
+      "offer_shown" => offer_shown?,
       "offer_answered" => answered
     }
   end

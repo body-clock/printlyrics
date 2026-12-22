@@ -168,6 +168,7 @@ en:
           - "Print or save as PDF"
           - "Collect lyric sheets into one songbook and print them as one job"
       heading: "Find, format, and print song lyrics"
+      combine_sheets: "Combine %{count} sheets into a songbook"
       intro: "Find a song or paste your own lyrics. Edit any line, then print or save as PDF."
       songbook:
         heading: "Add a song"
@@ -343,7 +344,7 @@ en:
           body: "Choose “Start songbook” and enter the next song. Select “Add to songbook” to put it at the end of the book."
         gather:
           heading: "Or gather the sheets you already made"
-          body: "If you made two or more separate sheets during this visit, choose “Make a songbook” to collect them in the order you made them."
+          body: "Choose “Make a songbook” on your second sheet. You can also use “Combine” in the toolbar on later sheets to gather them in order."
         order:
           heading: "Check the order before printing"
           body: "Choose “Edit list” and use the arrows to move songs up or down. Choose “Done”, then select a title to preview and format that song."
@@ -496,10 +497,8 @@ en:
       # reader who will not scan, and the site that can make another sheet.
       label: "printlyrics.app"
     songbook_prompt:
-      message: "Preview your %{count} sheets together"
-      detail:
-        sheet: "Print or save one PDF. Free, no sign-up."
-        entry: "Print in one go, with each song on a fresh page."
+      message: "Print your %{count} sheets in one go"
+      detail: "Reorder songs or save one PDF. Free, no sign-up."
       action: "Make a songbook"
       dismiss: "Not now"
     feedback_prompt:

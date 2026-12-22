@@ -1,11 +1,12 @@
 ---
-sourcesHash: 4f9adfcdc1f5f6090120152091b064c0287c69c68266cb56f00164e2f5474deb
+sourcesHash: 462b7785e70439f4acd56cf6bf9bc16e1e38f8354fc59a3f4be818290b91c194
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
   print sheet, with search failure never removing the manual path.
 status: discoverable
 sources:
+  - app/views/lyrics/_combine_sheets.html.erb
   - app/views/lyrics/new.html.erb
   - app/javascript/controllers/lyric_search_controller.js
   - app/controllers/lyrics_controller.rb
@@ -52,7 +53,9 @@ Optional regions:
   form.
 - **Miss panel** — offers another search, then an external lookup and an
   anchor to the manual textarea, followed by a feedback form.
-- **Songbook offer** — the inline offer for a visit holding more than one sheet.
+- **Combine sheets** — a quiet text button below the blank form when the
+  visit has seen the invitation and left it unanswered. Omit it from search
+  and selection responses and while adding to a book.
 
 The explainer and FAQ follow the entry panel and are part of the page, not the
 task.

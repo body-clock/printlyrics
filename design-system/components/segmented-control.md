@@ -1,5 +1,5 @@
 ---
-sourcesHash: 25345103a79e4d85ac55291c9ae37f998147921ee0cda33cc7dd810cbc4ab9b4
+sourcesHash: ee1311b767101915c6bc0d6222a73af7c36ddfbacabb68da05067171e0d5f567
 id: segmented-control
 description: >-
   Let the visitor choose one value from a small fixed set of display options

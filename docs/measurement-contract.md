@@ -96,7 +96,7 @@ name or custom properties.
 | `Print Page Generated` | A newly generated sheet loaded, alone or in a songbook | `page_count_in_session` |
 | `Second Print Page Generated` | The visit generated its second distinct sheet | — |
 | `Print Dialog Opened` | A print attempt from the control or browser | `entry_method` (`print_page` or `songbook`), `page_count_in_session`, `songbook_size` for songbooks |
-| `Songbook Offer Shown` | A fresh response displayed the offer | `songbook_offer_surface` (`sheet` or `entry`), `page_count_in_session` |
+| `Songbook Offer Shown` | The first eligible standalone sheet displayed the invitation, once per PrintLyrics visit | `songbook_offer_surface` (`sheet`), `page_count_in_session` |
 | `Songbook Offer Dismissed` | The visitor submitted **Not now** | — |
 | `Songbook Created` | A songbook reached at least two songs | `songbook_origin` (`offer` or `add_song`), `songbook_size` |
 | `Songbook Created From Offer` | The offer produced that songbook | — |
@@ -149,10 +149,11 @@ that never used the tool.
   Divide `Songbook Created From Offer` by `Songbook Created` for the share of
   creations from the offer. For offer conversion, use the percentage of visits
   that reach step two of **Offer to printed set** within 24 hours of step one.
-  One visit can render the offer several times. Both **Make a songbook** and
-  the toolbar's **Combine 2 sheets** submit that offer. Compare the share of
-  exposed visits reaching step three as well to check whether more visits
-  actually start printing a set.
+  **Make a songbook** and the later **Combine** actions all count toward
+  `Songbook Created From Offer`. Only the full invitation reports a showing.
+  Compare the share of exposed visits that start printing a set as well.
+  Older releases counted every render, including entry and search responses.
+  Use distinct exposed visits when comparing across the change.
 - **Upgrades.** Compare `Songbook Upgrade Shown` with `Songbook Checkout Requested`
   over 24 hours. Submissions include canceled and interrupted checkouts.
   Count [confirmed orders](organic-search-operations.md#measure-songbook-upgrades)
@@ -176,8 +177,9 @@ or response.
 | Print | The [preview controller](../app/javascript/controllers/preview_controller.js) handles the print control and `beforeprint`. Suppress duplicate reports for the same action. |
 
 Pair `data-analytics-page-response` with `data-analytics-response-key`.
-Use `data-analytics-props` for fixed labels and `data-analytics-offer-surface`
-for the songbook offer. Rails passes completed account actions through
+Use `data-analytics-props` for fixed labels. The visit records the first
+songbook invitation separately from its answer, across tabs. The invitation
+is removed from Turbo snapshots. Rails passes completed account actions through
 one-shot session markers after redirect. [Per-tab storage](../app/javascript/lib/reported_events.js)
 prevents Turbo snapshots from reporting the same response, sheet or songbook
 again. Keep deduplication keys out of analytics.

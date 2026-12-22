@@ -66,27 +66,15 @@ export function trackLinkClick(event) {
   if (link) trackEvent(link.dataset.analyticsClick, analyticsProperties(link))
 }
 
-// An outcome the server rendered into a whole page rather than into a frame: the
-// songbook offer and the sheet's feedback prompt, both of which sit in the
-// markup every tab and every restored page carries. Each is reported on the load
-// that follows its response, and the response names itself so a snapshot the
-// browser replays — the same markup, the same key — cannot report it twice.
-//
-// The offer renders in two places — the sheet that crossed two, and the entry
-// panel the visit comes back to for the next one — and both report the one
-// name, so the reading that separates them travels with it: the marker names
-// its own surface, and the count is the visit's, the same bucket the sheet
-// events carry. Only the offer has that split; the prompt is one placement.
+// A fresh marker reports once, even when Turbo restores its cached markup.
 export function trackPageResponses(root) {
   root.querySelectorAll("[data-analytics-page-response]").forEach((marker) => {
     const responseKey = marker.dataset.analyticsResponseKey
     if (responseKey && !rememberReportedResponse(responseKey)) return
 
-    const surface = marker.dataset.analyticsOfferSurface
     trackEvent(marker.dataset.analyticsPageResponse, {
       ...sessionPageCountProperties(),
-      ...analyticsProperties(marker),
-      ...(surface && { songbook_offer_surface: surface })
+      ...analyticsProperties(marker)
     })
   })
 }

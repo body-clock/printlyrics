@@ -10,6 +10,7 @@ class LyricsController < ApplicationController
       return redirect_to @songbook, alert: t("songbooks.errors.at_capacity", limit: @songbook.song_limit)
     end
 
+    @combine_sheets = !@songbook && visit.offer_shown? && visit.offer_pending?
     expose_markdown_twin(html_path: root_path, markdown_path: "/index.md")
     respond_to do |format|
       format.html
@@ -48,9 +49,9 @@ class LyricsController < ApplicationController
     end
     remember_visit_sheet(@generated_page_key)
 
-    # The second sheet is where the songbook offer appears, so the account ask
-    # waits: two competing prompts on one page would make neither one clear.
-    # Once the offer is settled, a later sheet can ask again.
+    @combine_sheets = @generated_page_key.present? && visit.offer_pending?
+    @show_songbook_offer = @combine_sheets && visit.show_offer!
+
     @account_prompt = account_prompt_for?(
       @generated_page_key.present? || visit.sheets.include?(@lyric.token)
     ) && !visit.offer_pending?

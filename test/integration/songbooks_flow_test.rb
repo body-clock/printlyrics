@@ -83,7 +83,6 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
   test "dismissing the offer settles it for the rest of the visit" do
     generate_sheet(title: "First Song")
     generate_sheet(title: "Second Song")
-    get root_path
     assert_select ".songbook-prompt .button-songbook"
 
     delete songbook_offer_path
@@ -94,7 +93,7 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
     # A later sheet in the same visit does not ask again, and the answer is the
     # server's, so it holds for every page it renders.
     generate_sheet(title: "Third Song")
-    assert_select ".songbook-prompt", count: 0
+    assert_select ".songbook-prompt, #songbook-offer", count: 0
   end
 
   test "accepting the offer settles it for the rest of the visit" do
@@ -107,7 +106,7 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select ".songbook-prompt", count: 0
+    assert_select ".songbook-prompt, #songbook-offer", count: 0
   end
 end
 

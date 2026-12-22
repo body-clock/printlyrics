@@ -1,11 +1,12 @@
 ---
-sourcesHash: 7652bde34b76c24ed5d8acfcabe73823833533062eac4d38da82040508524cbf
+sourcesHash: 84b150b928f0cf65223073c476664c5c95f8826d8e150fadbc934e16218ffe85
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
   with per-song formatting, and optional offers on the print preview.
 status: discoverable
 sources:
+  - app/views/lyrics/_combine_sheets.html.erb
   - app/assets/tailwind/application.css
   - app/views/lyrics/show.html.erb
   - app/views/songbooks/show.html.erb
@@ -112,8 +113,9 @@ tests:
 - `.control-bar` is fixed, full width, and `no-print`. `.control-inner` uses
   `--layout-toolbar` and `--control-md` actions.
 - On a sheet `.control-start` holds New sheet and Start songbook. While the
-  songbook offer is visible, the secondary action reads “Combine 2 sheets”
-  with the current count and submits the offer form.
+  songbook offer is pending on a freshly generated sheet, the secondary
+  action reads “Combine 2 sheets” with the current count. The toolbar owns
+  the form so it remains usable after the one-time invitation.
   `.control-groups` holds the segmented controls. Print is their sibling so
   it can share the first row with the actions on a phone. A songbook's bar
   contains Add a song and Print all. At the song limit, the capacity link

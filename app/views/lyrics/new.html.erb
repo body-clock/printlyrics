@@ -68,8 +68,6 @@
             <li><%= benefit %></li>
           <% end %>
         </ul>
-
-        <%= render "shared/songbook_prompt", class_name: "songbook-prompt-landing", surface: "entry" %>
       <% end %>
 
       <div class="search-section">
@@ -302,6 +300,10 @@
 
         <%= form.button t(@songbook ? ".songbook.submit" : ".form.submit"), class: "button button-primary button-wide" %>
         <p class="entry-link-note"><%= t(@songbook ? ".songbook.link_note" : ".form.link_note") %></p>
+      <% end %>
+
+      <% if @combine_sheets %>
+        <%= render "combine_sheets", label: t(".combine_sheets", count: visit.sheet_count), button_class: "button-text" %>
       <% end %>
     </section>
   <% end %>
