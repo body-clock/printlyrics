@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.31.0](https://github.com/body-clock/printlyrics/compare/v1.30.0...v1.31.0) (2026-12-23)
+
+
+### Features
+
+* **search:** close usability gaps in song selection ([#208](https://github.com/body-clock/printlyrics/issues/208)) ([4554916](https://github.com/body-clock/printlyrics/commit/45549164e52d643bbe4b3a85619362482a41c063))
+* **setlist:** build songbooks from pasted lists ([#207](https://github.com/body-clock/printlyrics/issues/207)) ([b38e2e2](https://github.com/body-clock/printlyrics/commit/b38e2e2344d0c61ceb345167f0e30eebb2c0ae1c))
+* **songbook:** show a one-time offer with persistent combine actions ([#204](https://github.com/body-clock/printlyrics/issues/204)) ([e3f5906](https://github.com/body-clock/printlyrics/commit/e3f59064b9e560785b10f80445c81d67d166f458))
+
+
+### Bug Fixes
+
+* **deploy:** install OpenSSL headers for the production build ([#205](https://github.com/body-clock/printlyrics/issues/205)) ([cf19b66](https://github.com/body-clock/printlyrics/commit/cf19b6645cea41181786192353be45a8de3b9add))
+
+
+### Miscellaneous
+
+* **lint:** enforce size and complexity limits across Rails and Stimulus ([#209](https://github.com/body-clock/printlyrics/issues/209)) ([b1d7ad4](https://github.com/body-clock/printlyrics/commit/b1d7ad4f426afd24f6099b4f954a6f0113754b34))
+
 ## [1.30.0](https://github.com/body-clock/printlyrics/compare/v1.29.0...v1.30.0) (2026-12-22)
 
 
