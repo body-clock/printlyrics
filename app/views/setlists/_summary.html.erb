@@ -1,0 +1,42 @@
+<%# locals: (setlist:) %>
+<%
+  total = setlist.songs.count
+  pending = setlist.songs.pending.count
+  found = setlist.found_count
+  waiting = setlist.waiting_count
+  to_check = setlist.songs.waiting.where(status: "check").count
+  book = setlist.songbook
+  limit = book ? book.song_limit : Songbook.new_book_limit
+  room = book ? [ limit - book.entries.count, 0 ].max : limit
+  adding = [ waiting, room ].min
+%>
+<section id="setlist_summary" class="setlist-summary" data-setlist-target="summary"
+         data-analytics-props="<%= setlist.analytics_properties.to_json %>" aria-labelledby="setlist-summary-heading">
+  <div>
+    <h2 id="setlist-summary-heading">
+      <%= pending.positive? ? t("setlists.summary.looking", done: total - pending, count: total) : t("setlists.summary.found", found: found, count: total) %>
+    </h2>
+    <% if pending.positive? %>
+      <progress max="<%= total %>" value="<%= total - pending %>" aria-labelledby="setlist-summary-heading"></progress>
+    <% elsif to_check.positive? %>
+      <p><%= t("setlists.summary.check", count: to_check) %></p>
+    <% end %>
+    <% if !book && waiting > limit %>
+      <p><%= SongbookCheckout.enabled? ?
+               t("setlists.summary.over_limit_with_upgrade", limit: limit, count: waiting - limit,
+                 price: number_to_currency(SongbookPurchase::AMOUNT_CENTS / 100.0)) :
+               t("setlists.summary.over_limit", limit: limit) %></p>
+    <% end %>
+  </div>
+
+  <div class="setlist-build <%= "is-early" if pending.positive? %>">
+    <% if adding.positive? %>
+      <%= button_to t(book ? "setlists.summary.add" : "setlists.summary.build", count: adding),
+            songbook_setlist_path(setlist), class: "button button-primary" %>
+    <% end %>
+    <% if book %>
+      <%= link_to t("setlists.summary.open"), songbook_path(book),
+            class: "button #{adding.positive? ? "button-secondary" : "button-primary"}" %>
+    <% end %>
+  </div>
+</section>

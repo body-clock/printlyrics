@@ -56,4 +56,5 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           SONGBOOK_CHECKOUT_ENABLED: ${{ vars.SONGBOOK_CHECKOUT_ENABLED }}
+          SETLISTS_ENABLED: ${{ vars.SETLISTS_ENABLED }}
         run: bin/kamal deploy

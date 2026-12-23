@@ -1,5 +1,5 @@
 ---
-sourcesHash: 462b7785e70439f4acd56cf6bf9bc16e1e38f8354fc59a3f4be818290b91c194
+sourcesHash: eed84ee415e49dedae56949fa217512c62963618f8769315eff3c5b0ec96508e
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
@@ -28,8 +28,8 @@ tests:
 - Editing an already generated sheet. There is no separate edit route; the
   entry form is the editing surface.
 - The preview or the library.
-- A bulk import of many songs. The pattern creates one sheet per submission; a
-  songbook is assembled from generated sheets, not entered here.
+- A list of many songs. This pattern creates one sheet per submission. Link to
+  [Setlist entry](setlist-entry.md) instead.
 
 ## Structure
 
@@ -53,6 +53,8 @@ Optional regions:
   form.
 - **Miss panel** — offers another search, then an external lookup and an
   anchor to the manual textarea, followed by a feedback form.
+- **Setlist link** — one line under search, outside the search form. Omit it
+  while adding to a book or when setlists are switched off.
 - **Combine sheets** — a quiet text button below the blank form when the
   visit has seen the invitation and left it unanswered. Omit it from search
   and selection responses and while adding to a book.

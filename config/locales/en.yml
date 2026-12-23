@@ -90,6 +90,72 @@ en:
       full: "You've used all %{limit} spots. Remove something before saving another."
       full_after_sign_in: "Signed in. Your library is full, so this page wasn't saved. Remove something and try again."
 
+  setlists:
+    errors:
+      limited: "Please wait a moment before pasting another setlist."
+      missing: "That setlist has expired or the link is incorrect."
+      nothing_found: "There are no songs to add yet. Try different wording or paste the lyrics."
+    new:
+      title: "Paste your setlist | PrintLyrics"
+      heading: "Paste your setlist"
+      intro: "We’ll look up every song and put them in one songbook, in your order."
+      list: "One song per line"
+      placeholder: "Hallelujah - Leonard Cohen\nStand by Me - Ben E. King\nAmazing Grace"
+      hint: "Add the artist for a better match. Numbers and bullets are fine."
+      submit: "Find these songs"
+      limit: "A songbook holds up to %{limit} songs."
+      limit_with_upgrade: "Your first %{limit} songs are free. A larger book of up to %{maximum} is %{price}, once."
+    show:
+      title: "Your setlist | PrintLyrics"
+      heading: "Your setlist"
+      intro: "Check the matches, fix anything that looks wrong, then make your songbook."
+      done: "Finished looking up your songs."
+      paused: "Some songs couldn’t be looked up. Try again, or carry on with the ones we found."
+      resume: "Try again"
+    summary:
+      looking:
+        one: "Looking up your song"
+        other: "Looking up your songs: %{done} of %{count}"
+      found:
+        one: "%{found} of %{count} song found"
+        other: "%{found} of %{count} songs found"
+      check:
+        one: "Check %{count} match. It could be a different song or artist."
+        other: "Check %{count} matches. They could be a different song or artist."
+      over_limit: "Your book will hold the first %{limit}."
+      over_limit_with_upgrade:
+        one: "The first %{limit} go in a free book. You can add the last one for %{price}."
+        other: "The first %{limit} go in a free book. You can add the other %{count} for %{price}."
+      build:
+        one: "Make a songbook with %{count} song"
+        other: "Make a songbook with %{count} songs"
+      add:
+        one: "Add %{count} song to your book"
+        other: "Add %{count} songs to your book"
+      open: "Open your songbook"
+    song:
+      typed: "You typed “%{query}”"
+      states:
+        pending: "Looking up…"
+        matched: "Found"
+        check: "Check this"
+        pasted: "Your lyrics"
+        missing: "Not found"
+        skipped: "Left out"
+        placed: "In your book"
+      change: "Change"
+      version: "Closest matches"
+      use: "Use this one"
+      reword: "Search with different words"
+      search: "Search"
+      paste: "Paste the lyrics instead"
+      lyrics: "Lyrics for “%{title}”"
+      use_lyrics: "Use these lyrics"
+      skip: "Leave out"
+      skip_label: "Leave out %{title}"
+      include: "Put back"
+      include_label: "Put back %{title}"
+
   songbook_checkouts:
     unavailable: "Checkout is unavailable right now. Your songbook is unchanged. Please try again later."
     pending: "We’re checking your payment. Reopen this book in a moment. You don’t need to pay again."
@@ -205,6 +271,8 @@ en:
           feedback: "Want me to look for this song?"
           query: "Song title or artist"
           submit: "Send request"
+      setlist_html: "Have a whole set to print? %{link}"
+      setlist_link: "Paste your setlist"
       manual_divider: "or paste your lyrics"
       review_divider: "Review your lyrics"
       form:
@@ -394,6 +462,21 @@ en:
       ready: "Your contents and page numbers update automatically. Choose Print all, then Save as PDF to keep a copy."
       remove: "Remove a song to make room for another."
       free: "You can still print free or remove a song to make room."
+      setlist:
+        heading:
+          one: "We found %{found} of your %{count} song"
+          other: "We found %{found} of your %{count} songs"
+        offer:
+          one: "This book has %{in_book}. Add the last one, plus a table of contents, numbered pages and no QR codes."
+          other: "This book has %{in_book}. Add the other %{count}, plus a table of contents, numbered pages and no QR codes."
+        action:
+          one: "Add %{count} song for %{price}"
+          other: "Add %{count} songs for %{price}"
+    setlist:
+      add:
+        one: "Add %{count} song from your setlist"
+        other: "Add %{count} songs from your setlist"
+      review: "Back to your setlist"
     errors:
       at_capacity: "This book holds %{limit} songs. Open the song list to make room."
       back: "Back to your songbook"
@@ -529,6 +612,11 @@ en:
   activemodel:
     errors:
       models:
+        setlist:
+          attributes:
+            list:
+              too_few: "Add at least %{minimum} songs, one per line."
+              too_many: "Paste up to %{maximum} songs, one per line."
         song_search:
           attributes:
             query:

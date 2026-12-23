@@ -813,6 +813,188 @@ textarea:focus-visible {
   gap: var(--space-5);
 }
 
+/* A pasted setlist: the form, the running total, and one row per line. */
+.setlist-link,
+.setlist-hint {
+  margin: 0;
+  color: var(--content-secondary);
+  font-size: var(--text-label);
+}
+
+.setlist-link {
+  margin-top: var(--space-4);
+}
+
+.setlist-form {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.setlist-summary,
+.setlist-paused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--elevation-surface);
+}
+
+.setlist-summary > div:first-child {
+  flex: 1 1 16rem;
+}
+
+.setlist-summary h2 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.setlist-summary p,
+.setlist-paused p {
+  margin: var(--space-1) 0 0;
+  color: var(--content-secondary);
+  font-size: var(--text-label);
+}
+
+.setlist-paused p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.setlist-summary progress {
+  width: 100%;
+  height: var(--space-2);
+  margin-top: var(--space-2);
+  accent-color: var(--ui-accent);
+}
+
+.setlist-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Mid-run the total is still moving, so the book waits for the run to end. */
+.setlist-shell:not(.is-paused) :is(.setlist-build.is-early, .setlist-paused) {
+  display: none;
+}
+
+.setlist-songs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setlist-song {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  background: var(--elevation-surface);
+  font-size: var(--text-label);
+}
+
+.setlist-song.is-check,
+.setlist-song.is-missing {
+  border-color: var(--border-accent);
+}
+
+.setlist-song-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.setlist-song-number {
+  min-width: 2ch;
+  color: var(--content-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.setlist-song-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.setlist-song-copy span,
+.setlist-song-state,
+.setlist-song-fix summary {
+  color: var(--content-secondary);
+  font-size: var(--text-meta);
+}
+
+.setlist-song-state {
+  flex: none;
+  font-weight: var(--weight-bold);
+}
+
+.setlist-song:is(.is-check, .is-missing) .setlist-song-state {
+  color: var(--ui-accent);
+}
+
+.setlist-song.is-skipped .setlist-song-copy strong {
+  color: var(--content-secondary);
+  text-decoration: line-through;
+}
+
+.setlist-song-error {
+  margin: 0;
+  color: var(--ui-danger);
+}
+
+.setlist-song > :not(.setlist-song-line) {
+  margin-left: calc(2ch + var(--space-3));
+}
+
+.setlist-song :is(summary, .button-text) {
+  min-height: var(--control-touch);
+}
+
+.setlist-song-fix summary {
+  width: fit-content;
+  line-height: var(--control-touch);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+}
+
+.setlist-song-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.setlist-song-form .grow {
+  flex-basis: 14rem;
+}
+
+.setlist-song-form.is-stacked {
+  display: grid;
+}
+
+.setlist-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
 /* The note needs a readable box, not the full-height lyrics area. */
 .feedback-form textarea {
   min-height: 9rem;

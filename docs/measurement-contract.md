@@ -68,8 +68,9 @@ and event through [analytics.js](../app/javascript/lib/analytics.js).
   tokens, account identifiers and email addresses from browser payloads.
   Use fixed labels for tracked links and omit their destination URLs.
 - Use `analyticsUrl`, `analyticsTitle` and `analyticsReferrer` on every send.
-  Saved paths and titles become `/lyrics/:token` or `/songbooks/:token`,
-  including nested paths, format suffixes and trailing slashes. Reduce local
+  Saved paths and titles become `/lyrics/:token`, `/songbooks/:token` or
+  `/setlists/:token`. The blank form at `/setlists/new` keeps its path. This covers
+  nested paths, format suffixes and trailing slashes. Reduce local
   checkout return URLs to `/checkout`. Drop saved-page and checkout query
   strings, mask the `songbook` parameter elsewhere and strip fragments.
   Apply the same URL rules to same-origin referrers. Omit Stripe Checkout
@@ -98,11 +99,17 @@ name or custom properties.
 | `Print Dialog Opened` | A print attempt from the control or browser | `entry_method` (`print_page` or `songbook`), `page_count_in_session`, `songbook_size` for songbooks |
 | `Songbook Offer Shown` | The first eligible standalone sheet displayed the invitation, once per PrintLyrics visit | `songbook_offer_surface` (`sheet`), `page_count_in_session` |
 | `Songbook Offer Dismissed` | The visitor submitted **Not now** | — |
-| `Songbook Created` | A songbook reached at least two songs | `songbook_origin` (`offer` or `add_song`), `songbook_size` |
+| `Setlist Link Clicked` | A visitor followed the homepage link to the setlist form | — |
+| `Setlist Submitted` | The visitor submitted a pasted list, including one that was rejected | — |
+| `Setlist Matched` | Every line was looked up, once per list per tab | `setlist_size` (`2-10`, `11-25`, `26-50`, `51-100`), `setlist_found` (`all`, `most` for 75% or more, `some`, `none`) |
+| `Setlist Lookup Paused` | Lookups failed and the retry appeared, once per list per tab | `setlist_size`, `setlist_found` so far |
+| `Setlist Song Fixed` | The visitor submitted a change to one line, including repeats | `setlist_fix` (`choose`, `search`, `paste`, `leave_out`, `put_back`) |
+| `Songbook Created` | A songbook reached at least two songs | `songbook_origin` (`offer`, `add_song` or `setlist`), `songbook_size` |
 | `Songbook Created From Offer` | The offer produced that songbook | — |
 | `Songbook Printed` | A print attempt from a songbook preview | `songbook_size` |
-| `Songbook Upgrade Shown` | An eligible book displayed the price, once per book per tab when session storage works | `page_count_in_session` |
-| `Songbook Checkout Requested` | The visitor submitted the checkout form, including repeat attempts | — |
+| `Songbook Upgrade Shown` | An eligible book displayed the price, once per book per tab when session storage works | `upgrade_source` (`setlist` when pasted songs are waiting, otherwise `book`), `page_count_in_session` |
+| `Songbook Checkout Requested` | The visitor submitted the checkout form, including repeat attempts | `upgrade_source` |
+| `Songbook Upgraded` | The buyer's browser returned from Stripe and the payment was confirmed, once per purchase. Buyers who close the tab are not counted | `upgrade_source`, `page_count_in_session` |
 | `Feedback Prompt Shown` | The generated sheet displayed its feedback prompt | `page_count_in_session` |
 | `Feedback Submitted` | Verified feedback saved and reported by Rails | `feedback_surface`, `song_query`, `feedback_note`, `feedback_reason` |
 | `Account Prompt Shown` | A fresh response displayed the save prompt | `account_prompt_surface` (`sheet` or `songbook`), `page_count_in_session` |
@@ -132,6 +139,7 @@ that never used the tool.
 | Sheet to printer | 60 min | `Print Page Generated` → `Print Dialog Opened` for a single sheet |
 | Set to printer | 24 h | `Songbook Created` → `Songbook Printed` |
 | Offer to printed set | 24 h | `Songbook Offer Shown` → `Songbook Created From Offer` → `Songbook Printed` |
+| Setlist to upgrade | 24 h | `Setlist Submitted` → `Setlist Matched` → `Songbook Created` → `Songbook Upgrade Shown` → `Songbook Checkout Requested` → `Songbook Upgraded`, with `upgrade_source` `setlist` where it applies |
 | Account to saved item | 24 h | `Account Prompt Shown` → `Account Created` → `Library Item Saved` |
 
 ### Reading the counts
@@ -158,6 +166,11 @@ that never used the tool.
   over 24 hours. Submissions include canceled and interrupted checkouts.
   Count [confirmed orders](organic-search-operations.md#measure-songbook-upgrades)
   in the application database and reconcile them with Stripe.
+- **Setlists.** Compare `Setlist Submitted` with `Songbook Created` where
+  `songbook_origin` is `setlist`, then split the upgrade events by
+  `upgrade_source`. Songs added from a list do not report
+  `Print Page Generated`. `bin/rails setlists:report` has the counts the browser
+  cannot see: songs found, songs missed and paid books.
 - **Completions.** A print attempt cannot confirm a physical print. Only the
   payment provider can confirm a tip. At low volumes, investigate large losses
   before drawing conclusions from small changes.
@@ -170,7 +183,7 @@ or response.
 
 | Trigger | Reporting rule |
 | --- | --- |
-| Form submit | Capture `data-analytics-submit` before Turbo intercepts the form. Send the name only. |
+| Form submit | Capture `data-analytics-submit` and fixed `data-analytics-props` before Turbo intercepts the form. |
 | Link click | Read `data-analytics-click` and fixed `data-analytics-props` on primary and middle clicks. Leave navigation uninterrupted. |
 | `turbo:frame-load` | Read `data-analytics-response` for the miss and process page-response markers in the frame. Back navigation restores the panel without another frame load. |
 | `turbo:load` | Send one pageview, check the body markers for new sheets and songbooks, then process page-response markers. |

@@ -260,6 +260,12 @@
         </div>
       </div>
 
+      <% if Setlist.enabled? && !@songbook %>
+        <p class="setlist-link">
+          <%= t(".setlist_html", link: link_to(t(".setlist_link"), new_setlist_path, data: { turbo_frame: "_top", analytics_click: "Setlist Link Clicked" })) %>
+        </p>
+      <% end %>
+
       <div class="divider">
         <span><%= t(@lyric.lyrics.present? ? ".review_divider" : ".manual_divider") %></span>
       </div>

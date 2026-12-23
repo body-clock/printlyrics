@@ -38,6 +38,15 @@ Rails.application.routes.draw do
     end
   end
   resources :songbooks, only: %i[create show update], param: :token
+
+  # A pasted list of songs. The browser asks for one match at a time, and the
+  # list then fills one songbook.
+  resources :setlists, only: %i[new create show], param: :token do
+    post :songbook, on: :member, to: "setlists#fill_book"
+    resources :songs, only: :update, controller: "setlist_songs" do
+      post :match, on: :member
+    end
+  end
   patch "songbooks/:token/order", to: "songbooks#swap", as: :songbook_order
   post "songbooks/:token/checkout", to: "songbook_checkouts#create", as: :songbook_checkout
   get "checkout/:reference/return", to: "songbook_checkouts#show", as: :songbook_checkout_return

@@ -31,9 +31,10 @@ class SongSearch
   # Raises LrcLibClient::ServiceError when the source is unavailable. Callers
   # translate that into user copy and an HTTP status. Tests inject a clock to
   # drive the deadline without waiting.
-  def perform(client:, clock: nil)
+  def perform(client:, clock: nil, limit: RESULT_LIMIT)
     return false unless valid?
 
+    @limit = limit
     @attempts = []
     @deadline_reached = false
     @results = find_results(client, clock || DEFAULT_CLOCK)
@@ -89,7 +90,7 @@ class SongSearch
       accepted = song_query.rank(rows, accepted_only: true) do |counts|
         @attempts.last[:rejections] = counts
       end
-      return accepted.first(RESULT_LIMIT) if accepted.any?
+      return accepted.first(@limit) if accepted.any?
     end
 
     # A failure on a broad attempt must not hide a later hit, but a search that

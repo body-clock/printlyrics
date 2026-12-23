@@ -19,6 +19,7 @@ class Songbook < ApplicationRecord
   has_many :entries, -> { order(:position) },
     class_name: "SongbookEntry", dependent: :destroy, inverse_of: :songbook
   has_many :lyrics, through: :entries
+  has_one :setlist, dependent: :destroy
 
   def self.new_book_limit = SongbookCheckout.enabled? ? FREE_LIMIT : MAX_SONGS
 
