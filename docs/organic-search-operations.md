@@ -937,6 +937,43 @@ source. Re-read this section after the deploy and compare the same
 signals over a full 30 days; the first reading's 14.8% event miss rate is the
 comparison, with the window difference stated.
 
+### Third Umami reading, 2026-12-23
+
+Funnels cover the 30 days from 2026-11-23 to 2026-12-22, with the previous 30
+days for comparison. Session details cover 2026-12-09 to 2026-12-22: 52,628 rows
+in 2,451 visits, split after 30 minutes of quiet. Production was running v1.29.0,
+so no reading includes the title-only retry or the one-time songbook offer.
+
+| Funnel, by visitors | Previous 30 days | Latest 30 days |
+| --- | --- | --- |
+| Search to miss | 2,023 → 458 (22.6%) | 2,356 → 658 (27.9%) |
+| Search to printer | 2,023 → 1,139 → 883 → 699 | 2,356 → 1,755 → 1,385 → 1,100 |
+| Sheet to printer | 1,099 → 733 (66.7%) | 1,612 → 1,086 (67.4%) |
+| Set to printer | 223 → 147 (65.9%) | 322 → 219 (68.0%) |
+| Offer to printed set | 433 → 73 → 37 | 678 → 121 → 62 |
+
+| Gap | Evidence | Change that follows this reading |
+| --- | --- | --- |
+| A miss hides songs the search found | 301 of 336 recorded misses had candidates that ranking rejected. After a first miss, 172 of 329 laptop and phone visits neither picked a song nor pasted lyrics. | Close matches |
+| Loaded lyrics are easy to miss on a phone | Leaving out the busiest 2% of visitors, 73% of phone picks led straight to a sheet and 12% to the homepage or no further step. At 390 × 664 the lyrics began 28 px above the fold and the submit 378 px below it. | Move to the loaded lyrics and confirm them |
+| A wrong pick is a dead end | With the same exclusion, 17% of laptop picks and 11% of phone picks led straight to another search. Phones also hid the album, so versions could look identical. | **See other matches** and albums on phones |
+| Song requests are refused | 10 of 39 requests in the retained server logs were refused with bodies too small to hold a Turnstile token. | Hold the submit until the check answers |
+| Apple devices repeat print events | iOS reported 1,271 prints and macOS 651. Ignoring repeats within three seconds leaves 618 and 414. Windows goes from 1,844 to 1,842. | Three-second reporting gap |
+
+The last change lowers `Print Dialog Opened` event totals by about a fifth, and
+`Songbook Printed` totals too, without any change in printing. Funnels count
+visitors, so they stay comparable. Add a note in Umami on the release date, then
+compare the same funnels after 14 days. The changes worked if fewer miss visits
+end without a sheet and more phone picks lead to one. Expect a modest gain from
+close matches: replaying 20 recorded misses offered something for 5, and only one
+was clearly the song.
+
+Three things stay unexplained. Phones reach the print dialog less often than
+laptops (373 of 607 visitors against 642 of 909), and most of those visits
+record nothing after the sheet. The sheet's feedback prompt had 5,858 showings
+and no submissions. In-app browsers may report a print that never opens a
+dialog, which needs a check on a device.
+
 ## 5. Monitor and recover
 
 Review these symptoms weekly during the first 90 days:

@@ -10,11 +10,12 @@ const SIZE_KEY = "printlyrics-size"
 const COLUMNS_KEY = "printlyrics-columns"
 const SIZES = ["s", "m", "l", "xl"]
 
-// One print reaches the report twice when the visitor presses the button: the
-// control reports it, then `window.print()` raises `beforeprint` and the
-// window reports it again. The pair arrives within a few milliseconds, so a
-// report this soon after the last one is the same print.
-const PRINT_REPORT_GAP_MS = 250
+// One print reaches the report more than once. The control reports it, then
+// `window.print()` raises `beforeprint`. Production events from iOS and macOS
+// repeat within a second or two, sometimes after `afterprint`, while only two
+// of 1,844 Windows prints came within three seconds of another. A report this
+// soon after the last one is the same print.
+const PRINT_REPORT_GAP_MS = 3000
 
 export default class extends Controller {
   static targets = [
@@ -505,9 +506,6 @@ export default class extends Controller {
   }
 
   restorePagePreview() {
-    // The print attempt is over, so the next `beforeprint` is a new one and not
-    // the half of a click this controller already reported.
-    this.lastPrintReport = 0
     window.requestAnimationFrame(() => this.fitPagePreview())
   }
 }

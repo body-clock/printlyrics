@@ -19,6 +19,10 @@ class SongSearch
   # that survive rather than the source's first five.
   RESULT_LIMIT = 5
 
+  # A guess is worth less than an answer, and the ways out of a miss sit below
+  # the guesses in the same panel.
+  CLOSE_MATCH_LIMIT = 3
+
   DEFAULT_CLOCK = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
 
   attribute :query, :string
@@ -26,7 +30,7 @@ class SongSearch
   validates :query, presence: true
   validates :query, length: { maximum: 200 }
 
-  attr_reader :results, :attempts, :deadline_reached, :elapsed_ms, :retry_title
+  attr_reader :results, :close_matches, :attempts, :deadline_reached, :elapsed_ms, :retry_title
 
   # Raises LrcLibClient::ServiceError when the source is unavailable. Callers
   # translate that into user copy and an HTTP status. Tests inject a clock to
@@ -35,6 +39,7 @@ class SongSearch
     return false unless valid?
 
     @attempts = []
+    @close_matches = []
     @deadline_reached = false
     @results = find_results(client, clock || DEFAULT_CLOCK)
     true
@@ -52,13 +57,16 @@ class SongSearch
   # Every row is scored against the visitor's own words before it is shown,
   # whichever attempt produced it: LRCLIB answers some exact queries with an
   # unrelated record, and a wrong sheet is worse than no sheet. A tier whose
-  # rows all fail scoring is skipped rather than answered with.
+  # rows all fail scoring is skipped rather than answered with. If every tier
+  # fails, the rows that carry a title the visitor typed in full are kept aside
+  # in `close_matches` for the visitor to judge.
   def find_results(client, clock)
     song_query = SongQuery.new(query)
     @retry_title = song_query.retry_title
     started_at = clock.call
     expires_at = started_at + DEADLINE_SECONDS
     failure = nil
+    rejected = []
 
     song_query.each_attempt.with_index do |attempt, index|
       remaining = expires_at - clock.call
@@ -90,6 +98,8 @@ class SongSearch
         @attempts.last[:rejections] = counts
       end
       return accepted.first(RESULT_LIMIT) if accepted.any?
+
+      rejected.concat(rows)
     end
 
     # A failure on a broad attempt must not hide a later hit, but a search that
@@ -97,6 +107,8 @@ class SongSearch
     # to tell the visitor the source failed, not that the song does not exist.
     raise failure if failure
 
+    # Still a miss: these are offered as a question, never as the answer.
+    @close_matches = song_query.close_matches(rejected).first(CLOSE_MATCH_LIMIT)
     @elapsed_ms = ((clock.call - started_at) * 1000).round
     []
   end
