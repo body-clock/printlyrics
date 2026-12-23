@@ -1,7 +1,8 @@
 import { rememberCreatedSongbook, rememberReportedResponse, rememberReportedSheet } from "lib/reported_events"
 
 // Redact the entire saved path, including nested routes and format suffixes.
-const TOKEN_PATHS = /^\/(lyrics|songbooks)\/[^/]+/
+// The blank setlist form is the one route here without a token.
+const TOKEN_PATHS = /^\/(lyrics|songbooks|setlists)\/(?!new\/?$)[^/]+/
 
 // A share token is the only way to reach someone's saved page, so no reported
 // location may carry a real one. Paths become the synthetic `:token` form, and
@@ -56,7 +57,7 @@ export function trackEvent(name, props = {}) {
 // attempt has to be reported on submit rather than by the page that follows it.
 export function trackSubmittedEvent(form) {
   const name = form.dataset?.analyticsSubmit
-  if (name) trackEvent(name)
+  if (name) trackEvent(name, analyticsProperties(form))
 }
 
 export function trackLinkClick(event) {
@@ -79,7 +80,7 @@ export function trackPageResponses(root) {
   })
 }
 
-function analyticsProperties(marker) {
+export function analyticsProperties(marker) {
   try {
     const props = JSON.parse(marker.dataset.analyticsProps || "{}")
     return props && typeof props === "object" && !Array.isArray(props) ? props : {}

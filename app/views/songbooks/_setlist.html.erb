@@ -1,0 +1,9 @@
+<%# locals: (songbook:, setlist:, waiting_songs:) %>
+<%# The way back to the list, and into any room the book has for it. %>
+<div class="setlist-return no-print">
+  <% if waiting_songs.positive? && !songbook.full? %>
+    <%= button_to t(".add", count: [ waiting_songs, songbook.song_limit - songbook.entries.size ].min),
+          songbook_setlist_path(setlist), class: "button button-secondary" %>
+  <% end %>
+  <%= link_to t(".review"), setlist_path(setlist), class: "button-text" %>
+</div>

@@ -39,6 +39,15 @@ pages. The book and songs it currently contains have no expiry. The link
 remains editable by anyone who has it, so buyers should bookmark it and share
 a PDF when they want to distribute a read-only copy.
 
+## Pasted setlists
+
+A visitor with a whole set to print can paste the list instead of searching song
+by song. Show what was found, say plainly which matches are guesses, and keep
+pasting lyrics available for every line. State the free limit and the price
+before the book is made. The first songs always make a free, printable book; the
+upgrade adds the songs already found. The entry point has its own switch and is
+off in production until launch.
+
 ## Brand Personality
 
 Quiet, literate, and dependable. The product should feel considered without becoming precious, decorative, or self-conscious.

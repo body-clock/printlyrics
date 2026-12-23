@@ -17,3 +17,7 @@
 - **Saved library**
   - Description: Show a signed-in visitor's ten library slots, the saved sheets and songbooks in them, and the empty state that starts the first sheet.
   - Contract: [contract](patterns/saved-library.md)
+
+- **Setlist entry**
+  - Description: Turn a pasted list of songs into one songbook, showing which matches are certain, which are guesses, and what the free book will hold.
+  - Contract: [contract](patterns/setlist-entry.md)

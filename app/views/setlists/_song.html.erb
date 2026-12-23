@@ -1,0 +1,66 @@
+<%# locals: (song:, error: nil) %>
+<%
+  url = setlist_song_path(song.setlist, song)
+  state = song.placed? ? "placed" : (song.skipped? ? "skipped" : song.status)
+  name = song.found? ? song.title : song.query
+  fix = ->(kind) { { analytics_submit: "Setlist Song Fixed", analytics_props: { setlist_fix: kind }.to_json } }
+%>
+<li id="<%= dom_id(song) %>" class="setlist-song is-<%= state %>" tabindex="-1"
+    <% if song.pending? %>data-setlist-target="pending" data-match-url="<%= match_setlist_song_path(song.setlist, song) %>"<% end %>>
+  <div class="setlist-song-line">
+    <span class="setlist-song-number" aria-hidden="true"><%= song.position %></span>
+    <div class="setlist-song-copy">
+      <strong><%= name %></strong>
+      <% if song.artist.present? %><span><%= song.artist %></span><% end %>
+      <% if state == "check" %><span><%= t("setlists.song.typed", query: song.query) %></span><% end %>
+    </div>
+    <span class="setlist-song-state"><%= t("setlists.song.states.#{state}") %></span>
+  </div>
+
+  <% if error %><p class="setlist-song-error" role="alert"><%= error %></p><% end %>
+
+  <% if state == "skipped" %>
+    <%= button_to t("setlists.song.include"), url, method: :patch, params: { setlist_song: { skipped: false } }, form: { data: fix.call("put_back") },
+          class: "button-text", aria: { label: t("setlists.song.include_label", title: name) } %>
+  <% elsif !song.placed? && !song.pending? %>
+    <%= tag.details open: state.in?(%w[check missing]), class: "setlist-song-fix" do %>
+      <summary><%= t("setlists.song.change") %><span class="sr-only"> <%= name %></span></summary>
+
+      <% if song.candidates.any? %>
+        <%= form_with url: url, method: :patch, scope: :setlist_song, data: fix.call("choose"), class: "setlist-song-form" do |form| %>
+          <div class="field grow">
+            <%= form.label :source_id, t("setlists.song.version"), for: dom_id(song, :source) %>
+            <%= form.select :source_id,
+                  options_for_select(song.candidates.map { |row| [ "#{row["title"]} — #{row["artist"]}", row["id"] ] }, song.source_id),
+                  {}, id: dom_id(song, :source) %>
+          </div>
+          <%= form.button t("setlists.song.use"), class: "button button-secondary" %>
+        <% end %>
+      <% end %>
+
+      <%= form_with url: url, method: :patch, scope: :setlist_song, data: fix.call("search"), class: "setlist-song-form" do |form| %>
+        <div class="field grow">
+          <%= form.label :query, t("setlists.song.reword"), for: dom_id(song, :query) %>
+          <%= form.text_field :query, value: song.query, id: dom_id(song, :query), maxlength: 200, required: true, autocomplete: "off" %>
+        </div>
+        <%= form.button t("setlists.song.search"), class: "button button-secondary" %>
+      <% end %>
+
+      <%= tag.details class: "setlist-song-paste" do %>
+        <summary><%= t("setlists.song.paste") %></summary>
+        <%= form_with url: url, method: :patch, scope: :setlist_song, data: fix.call("paste"), class: "setlist-song-form is-stacked" do |form| %>
+          <div class="field">
+            <%= form.label :lyrics, t("setlists.song.lyrics", title: name), for: dom_id(song, :lyrics) %>
+            <%= form.text_area :lyrics, id: dom_id(song, :lyrics), rows: 8, required: true, maxlength: SetlistSong::LYRICS_LIMIT %>
+          </div>
+          <%= form.button t("setlists.song.use_lyrics"), class: "button button-secondary" %>
+        <% end %>
+      <% end %>
+
+      <% if song.found? %>
+        <%= button_to t("setlists.song.skip"), url, method: :patch, params: { setlist_song: { skipped: true } }, form: { data: fix.call("leave_out") },
+              class: "button-text button-text-danger", aria: { label: t("setlists.song.skip_label", title: name) } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</li>

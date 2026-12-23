@@ -30,6 +30,9 @@ env:
 <% if %w[true false].include?(ENV["SONGBOOK_CHECKOUT_ENABLED"]) %>
     SONGBOOK_CHECKOUT_ENABLED: "<%= ENV.fetch("SONGBOOK_CHECKOUT_ENABLED") %>"
 <% end %>
+<% if %w[true false].include?(ENV["SETLISTS_ENABLED"]) %>
+    SETLISTS_ENABLED: "<%= ENV.fetch("SETLISTS_ENABLED") %>"
+<% end %>
     DONATION_URL: "https://ko-fi.com/patrickperkins"
     # Public by design — it is in the page source. Umami generates it when the
     # site is added to the dashboard, and a blank value renders no tracker; the
@@ -102,6 +105,7 @@ aliases:
   purge: app exec --reuse "bin/rails lyrics:purge_expired"
   feedback: app exec --reuse "bin/rails feedback:list"
   feedback-demand: app exec --reuse "bin/rails feedback:demand"
+  setlists: app exec --reuse "bin/rails setlists:report"
   search-misses: app exec --reuse "bin/rails search_misses:report"
   search-miss-list: app exec --reuse "bin/rails search_misses:list"
 

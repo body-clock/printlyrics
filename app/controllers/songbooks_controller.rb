@@ -31,6 +31,8 @@ class SongbooksController < ApplicationController
   def show
     @songbook = Songbook.preload(entries: :lyric).renew_retention!(params[:token])
     @upgrade_available = SongbookCheckout.available_for?(@songbook)
+    @setlist = @songbook.setlist
+    @waiting_songs = @setlist&.waiting_count.to_i
     session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
     @generated_page_key = generated_page_key
     @created_songbook = created_songbook

@@ -6,11 +6,46 @@ module LrcLibClientInjection
   # Replace the controller's source client with a fake for the duration of the
   # block, so higher-level tests never reach the network.
   def with_lrc_lib_client(client)
-    previous = LyricsController.lrc_lib_client_factory
-    LyricsController.lrc_lib_client_factory = -> { client }
+    controllers = [ LyricsController, SetlistSongsController ]
+    previous = controllers.map(&:lrc_lib_client_factory)
+    controllers.each { |controller| controller.lrc_lib_client_factory = -> { client } }
     yield
   ensure
-    LyricsController.lrc_lib_client_factory = previous
+    controllers.zip(previous) { |controller, factory| controller.lrc_lib_client_factory = factory }
+  end
+end
+
+# A lyric source holding the songs a setlist test needs. A song without lyrics
+# is a record that cannot be printed.
+class FakeSongCatalog
+  attr_reader :found
+  attr_accessor :offline
+
+  def initialize(*songs)
+    @found = []
+    @songs = songs.map.with_index(1) do |(title, artist, lyrics), id|
+      LrcLibResult.new(id:, title:, artist:, album: "Album", duration: 180.0,
+        plain_lyrics: lyrics || "#{title} lyric line", synced_lyrics: nil, instrumental: false)
+    end
+  end
+
+  def search(query, **) = matching(query)
+  def search_by_fields(track_name:, artist_name:, **) = matching("#{track_name} #{artist_name}")
+
+  def find(id)
+    raise LrcLibClient::ServiceError.new("offline", status: 503) if offline
+
+    @found << id.to_i
+    @songs.find { |song| song.id == id.to_i } || raise(LrcLibClient::NotFoundError)
+  end
+
+  private
+
+  def matching(query)
+    raise LrcLibClient::ServiceError.new("offline", status: 503) if offline
+
+    words = query.downcase.scan(/\w+/)
+    @songs.select { |song| (words - "#{song.title} #{song.artist}".downcase.scan(/\w+/)).empty? }
   end
 end
 
