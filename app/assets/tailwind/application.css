@@ -659,6 +659,22 @@ textarea:focus-visible {
   content: "";
 }
 
+.loaded-lyrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.loaded-lyrics p {
+  margin: 0;
+  color: var(--content-secondary);
+  font-size: var(--text-label);
+  scroll-margin-top: var(--space-1);
+}
+
 .lyrics-form {
   display: grid;
   gap: var(--space-5);
@@ -2445,12 +2461,21 @@ html:has(body.preview-body) {
     gap: var(--space-3);
   }
 
+  /* The album is often the only thing that tells two recordings apart. */
   .search-result-meta {
-    max-width: 7rem;
+    max-width: 8rem;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-0-5);
   }
 
   .search-result-album {
-    display: none;
+    max-width: 100%;
+  }
+
+  /* Keep the submit on the same screen as the lyrics it acts on. */
+  .lyrics-form textarea {
+    max-height: 32svh;
   }
 
   .search-results-panel {

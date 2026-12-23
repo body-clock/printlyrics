@@ -400,6 +400,12 @@ class PrintAnalyticsTest < OrganicConversionTestCase
     assert_equal 1, analytics_calls_named("Print Dialog Opened").length
     page.execute_script("window.dispatchEvent(new Event('afterprint'))")
 
+    # Safari raises the pair again for the same dialog.
+    page.execute_script("window.dispatchEvent(new Event('beforeprint'))")
+    page.execute_script("window.dispatchEvent(new Event('afterprint'))")
+    assert_equal 1, analytics_calls_named("Print Dialog Opened").length
+    page.execute_script("const now = Date.now; Date.now = () => now() + 5000")
+
     # The control under the paper is the same action, so it reports once more
     # rather than a second event.
     within(".sheet-actions") { click_button "Print this sheet" }
@@ -1140,6 +1146,80 @@ class SearchRetryTest < OrganicConversionTestCase
       assert_not_includes captured_umami_payloads.to_json, "Lost Tune"
       assert_equal 2, SearchMiss.count
     end
+  end
+end
+
+class SongChoiceTest < OrganicConversionTestCase
+  PHONE = { width: 390, height: 664, deviceScaleFactor: 1, mobile: true }.freeze
+
+  test "a phone lands on the loaded lyrics and can go back to the other matches" do
+    results = [ "First Album", "Second Album" ].each.with_index(1).map { |album, id| recording(id, "Winter Road", album: album) }
+
+    with_lrc_lib_client(client_for("winter road" => results)) do
+      open_on_a_phone
+      fill_in "query", with: "Winter Road"
+      click_button "Search"
+      assert_text "First Album"
+      assert_text "Second Album"
+
+      first(".search-result-button").click
+      assert_selector "#lyric_review:focus", text: "Lyrics loaded"
+      assert_in_viewport "#lyric_review"
+      assert_in_viewport ".lyrics-form .button-primary"
+
+      click_button "See other matches"
+      assert_selector ".search-result", count: 2
+      assert_selector "#song-search-results:focus"
+      assert_in_viewport "#query"
+      assert_equal [ "Song Search Submitted", "Song Result Selected", "Song Matches Reopened" ],
+        captured_umami_events.map(&:first)
+    end
+  end
+
+  test "a close match keeps the miss on record and loads like any other song" do
+    song = recording(1, "Winter Road")
+
+    with_lrc_lib_client(client_for("winter road" => [ song ])) do
+      open_on_a_phone
+      fill_in "query", with: "Winter Road Quixby Plomar"
+      click_button "Search"
+      assert_text "No exact match. Is it one of these?"
+      assert_link "Paste lyrics"
+      wait_for_analytics_event("Song Search Missed")
+
+      click_button "Winter Road"
+      assert_field "Lyrics", with: /Snow/
+      click_button "See other matches"
+      assert_text "No exact match. Is it one of these?"
+
+      assert_equal 1, SearchMiss.count
+      assert_equal 1, analytics_calls_named("Song Search Missed").size
+    end
+  end
+
+  private
+
+  def open_on_a_phone
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", **PHONE)
+    visit root_path
+    page.execute_script(analytics_capture_source)
+  end
+
+  def recording(id, title, album: "Album")
+    LrcLibResult.from_api("id" => id, "trackName" => title, "artistName" => "Test Artist", "albumName" => album,
+      "duration" => 180, "plainLyrics" => ([ "Snow on the road\nLine two\nLine three" ] * 8).join("\n\n"))
+  end
+
+  def client_for(answers)
+    Object.new.tap do |client|
+      client.define_singleton_method(:search) { |query, **| answers.fetch(query, []) }
+      client.define_singleton_method(:find) { |id| answers.values.flatten.find { |row| row.id == id.to_i } }
+    end
+  end
+
+  def assert_in_viewport(selector)
+    box = page.evaluate_script("(({ top, bottom }) => [top, bottom, innerHeight])(document.querySelector('#{selector}').getBoundingClientRect())")
+    assert box[0] >= 0 && box[1] <= box[2], "#{selector} is outside the screen: #{box}"
   end
 end
 

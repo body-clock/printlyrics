@@ -56,6 +56,15 @@ class SongQuery
       .map { |match, _| match.result }
   end
 
+  # Records worth asking the visitor about after every attempt was rejected.
+  # Albums don't help tell these apart, so each recording appears once.
+  def close_matches(results)
+    matches = results.map { |row| CloseMatch.new(self, row) }.select(&:close?)
+    matches.each_with_index.sort_by { |match, index| [ *match.score, index ] }
+      .map { |match, _| match.result }
+      .uniq { |row| [ row.title, row.artist ].map { |value| value.downcase.squish } }
+  end
+
   private
 
   def parse_fields(raw)

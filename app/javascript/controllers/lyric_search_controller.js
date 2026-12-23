@@ -16,11 +16,14 @@ export default class extends Controller {
   connect() {
     this.frame = this.element.closest("turbo-frame")
     this.boundDelayRender = this.delayRender.bind(this)
+    this.boundShowOutcome = this.showOutcome.bind(this)
     this.frame.addEventListener("turbo:before-frame-render", this.boundDelayRender)
+    this.frame.addEventListener("turbo:frame-load", this.boundShowOutcome)
   }
 
   disconnect() {
     this.frame.removeEventListener("turbo:before-frame-render", this.boundDelayRender)
+    this.frame.removeEventListener("turbo:frame-load", this.boundShowOutcome)
   }
 
   start(event) {
@@ -70,6 +73,22 @@ export default class extends Controller {
       this.selectionStartedAt = null
       event.detail.resume()
     }, remaining)
+  }
+
+  // The frame replaces its content without moving the page. Loaded lyrics land
+  // below a phone's first screen, and a reopened list lands above the form.
+  // Restoring a cached page never loads the frame, so Back keeps its place.
+  showOutcome(event) {
+    if (event.target !== this.frame) return
+
+    const review = document.getElementById("lyric_review")
+    if (review) {
+      review.scrollIntoView({ block: "start" })
+      review.focus({ preventScroll: true })
+    } else if (this.hasPanelTarget && this.element.getBoundingClientRect().top < 0) {
+      this.element.scrollIntoView({ block: "start" })
+      this.panelTarget.focus({ preventScroll: true })
+    }
   }
 
   close(event) {

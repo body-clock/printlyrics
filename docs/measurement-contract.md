@@ -23,6 +23,11 @@ Count one miss per submission, including repeats. A fallback that finds a match,
 invalid input, an outage or a failed selection produces no miss. If writing the
 record fails, log the error class and keep manual entry available.
 
+A miss can offer up to three close matches: records whose title the visitor
+typed in full while something else in the query didn't fit. The search still
+counts as a miss. **See other matches** repeats a search the visitor has already
+seen, so it reports `Song Matches Reopened` and records neither a search nor a miss.
+
 **Try another search** focuses the existing field without reporting an event.
 **Search title only** submits a new search and reports one `Song Search Submitted`.
 Rejection counts stay in the private attempt data. Never include candidate
@@ -91,7 +96,8 @@ name or custom properties.
 | --- | --- | --- |
 | `Song Search Submitted` | Search form submitted | — |
 | `Song Search Missed` | Empty results frame loaded | — |
-| `Song Result Selected` | Result selected or its lookup retried | — |
+| `Song Result Selected` | Result or close match selected, or its lookup retried | — |
+| `Song Matches Reopened` | **See other matches** submitted after lyrics loaded | — |
 | `Manual Entry Submitted` | Generate form submitted, including after selecting a result | — |
 | `Print Page Generated` | A newly generated sheet loaded, alone or in a songbook | `page_count_in_session` |
 | `Second Print Page Generated` | The visit generated its second distinct sheet | — |
@@ -141,6 +147,11 @@ that never used the tool.
   Compare `Feedback Submitted` on `search_miss` with `Song Search Missed`
   to estimate responses to the miss prompt. The server can report feedback
   even when a browser blocks the miss event.
+- **Close matches.** Read `Song Result Selected` as the next step after
+  `Song Search Missed`, using individual sessions. Before close matches this
+  happened after 1 of 709 misses, so nearly every such selection is one.
+- **Wrong picks.** Compare `Song Matches Reopened` with `Song Result Selected`
+  for the share of loaded songs that weren't the one the visitor wanted.
 - **Generation.** The generate form also handles selected songs. Compare
   `Manual Entry Submitted` and `Print Page Generated` as a generation check.
   Neither count isolates visitors who pasted lyrics.
@@ -174,7 +185,7 @@ or response.
 | Link click | Read `data-analytics-click` and fixed `data-analytics-props` on primary and middle clicks. Leave navigation uninterrupted. |
 | `turbo:frame-load` | Read `data-analytics-response` for the miss and process page-response markers in the frame. Back navigation restores the panel without another frame load. |
 | `turbo:load` | Send one pageview, check the body markers for new sheets and songbooks, then process page-response markers. |
-| Print | The [preview controller](../app/javascript/controllers/preview_controller.js) handles the print control and `beforeprint`. Suppress duplicate reports for the same action. |
+| Print | The [preview controller](../app/javascript/controllers/preview_controller.js) handles the print control and `beforeprint`. Ignore another report within three seconds, because Safari can raise `beforeprint` again for the same dialog. |
 
 Pair `data-analytics-page-response` with `data-analytics-response-key`.
 Use `data-analytics-props` for fixed labels. The visit records the first

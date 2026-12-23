@@ -392,6 +392,53 @@ class SongSearchRelevanceTest < SongSearchTestCase
   end
 end
 
+class SongSearchCloseMatchTest < SongSearchTestCase
+  test "a title typed in full is offered when the rest of the query is wrong" do
+    wanted = row(id: 2, title: "Winter Road", artist: "Harbor Lane")
+    repeat = row(id: 3, title: "winter road", artist: "Harbor Lane", album: "Another Album")
+    longer = row(id: 4, title: "Winter Road Home", artist: "Harbor Lane")
+    search = SongSearch.new(query: "winter road quixby plomar")
+    search.perform(client: client_recording([]) { |q| q == "winter road" ? [ longer, wanted, repeat ] : [] })
+
+    assert search.empty?
+    assert_equal [ wanted ], search.close_matches
+  end
+
+  test "a title that is a small part of the query needs its artist" do
+    title_only = row(id: 1, title: "Winter Road", artist: "Someone")
+    credited = row(id: 2, title: "Winter Road", artist: "Harbor Lane")
+    search = SongSearch.new(query: "winter road quixby plomar vextil harbor")
+    search.perform(client: client_recording([]) { [ title_only, credited ] })
+
+    assert search.empty?
+    assert_equal [ credited ], search.close_matches
+  end
+
+  test "a one-word title needs its artist, even with the name run together" do
+    unknown = row(id: 1, title: "Lantern", artist: "Someone")
+    self_named = row(id: 2, title: "Lantern", artist: "Lantern")
+    credited = row(id: 3, title: "Lantern", artist: "Harbor Lane")
+    [ "lantern harborlane", "lantern quixby plomar harbor" ].each do |query|
+      search = SongSearch.new(query: query)
+      search.perform(client: client_recording([]) { [ unknown, self_named, credited ] })
+
+      assert search.empty?
+      assert_equal [ credited ], search.close_matches
+    end
+  end
+
+  test "an answered search and a reordered phrase of common words have none" do
+    exact = row(title: "Winter Road", artist: "Harbor Lane")
+    search = SongSearch.new(query: "winter road")
+    search.perform(client: client_recording([]) { [ exact ] })
+    assert_empty search.close_matches
+
+    search = SongSearch.new(query: "Is this it?")
+    search.perform(client: client_recording([]) { [ row(title: "This Is It") ] })
+    assert_empty search.close_matches
+  end
+end
+
 class SongSearchSpellingTest < SongSearchTestCase
   test "a complete title with a missing space or short typo needs no extra request" do
     wanted = row(title: "Red Sky in the Morning")
