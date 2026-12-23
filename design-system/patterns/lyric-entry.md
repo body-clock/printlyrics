@@ -7,6 +7,7 @@ description: >-
 status: discoverable
 sources:
   - app/views/lyrics/_combine_sheets.html.erb
+  - app/views/lyrics/_search_results.html.erb
   - app/views/lyrics/new.html.erb
   - app/javascript/controllers/lyric_search_controller.js
   - app/controllers/lyrics_controller.rb
@@ -51,6 +52,10 @@ Optional regions:
 - **Results panel** — a header with status/error and close, a list of matching
   songs, and a miss panel. Each match is a submit that loads the lyrics into the
   form.
+- **Close matches** — up to three songs above the miss panel, under a status
+  that asks whether one of them is right. Never present them as results.
+- **Loaded notice** — confirms loaded lyrics above the manual form and offers
+  **See other matches**. The page moves and gives it focus when lyrics load.
 - **Miss panel** — offers another search, then an external lookup and an
   anchor to the manual textarea, followed by a feedback form.
 - **Setlist link** — one line under search, outside the search form. Omit it
@@ -101,6 +106,9 @@ Behavioural:
 
 - A search with results lists them and selecting one fills the manual form
   without creating a lyric.
+- On a phone, selecting a song brings the loaded notice and the submit on
+  screen. **See other matches** returns to the list without a new search or
+  miss event.
 - A search with no results shows the miss panel and leaves the manual form
   usable. **Try another search** returns focus to the original editable query.
   A confident title and artist split also offers **Search title only**,

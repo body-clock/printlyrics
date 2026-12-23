@@ -65,6 +65,12 @@ rather than asking every alternative the source would also refuse. A malformed
 payload or any other status the client does not expect is not retried and is
 reported as a handled error.
 
+A miss can list up to three close matches when the visitor typed a whole title
+but something else in the query didn't fit, such as a misspelled artist. Unless
+the artist is named too, the title needs two words and half of the query. They
+come from requests the search already made, and the search is still recorded
+as a miss.
+
 After a miss, **Try another search** returns focus to the editable query.
 **Search title only** appears for a “title by artist” split with at least
 two cleaned words on each side. It starts a new search scored against the

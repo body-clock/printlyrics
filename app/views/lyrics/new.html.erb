@@ -114,6 +114,7 @@
             <section id="song-search-results"
               class="search-results-panel"
               aria-label="<%= t(".search.results_label") %>"
+              tabindex="-1"
               data-lyric-search-target="panel">
               <div class="search-results-header">
                 <% if @search_error.present? %>
@@ -153,42 +154,9 @@
               <% end %>
 
               <% if @results.present? %>
-                <div class="search-results" role="list" aria-label="<%= t(".search.matches_label") %>">
-                  <% @results.each do |result| %>
-                    <%= form_with url: select_lyrics_path,
-                      method: :post,
-                      data: {
-                        turbo_frame: "lyric_entry",
-                        analytics_submit: "Song Result Selected",
-                        action: "turbo:submit-start->lyric-search#selecting turbo:submit-end->lyric-search#selected"
-                      },
-                      html: { aria: { busy: "false" } },
-                      class: "search-result",
-                      role: "listitem" do |form| %>
-                      <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
-                      <%= form.hidden_field :result_id, value: result.id, id: nil %>
-                      <%= form.hidden_field :query, value: @query, id: nil %>
-                      <%= form.button class: "search-result-button",
-                        data: { lyric_search_target: "resultButton" } do %>
-                        <span class="search-result-copy" data-lyric-search-target="resultIdle">
-                          <strong><%= result.title %></strong>
-                          <span><%= result.artist %></span>
-                        </span>
-                        <span class="search-result-meta" data-lyric-search-target="resultIdle">
-                          <% if result.album.present? %><span class="search-result-album"><%= result.album %></span><% end %>
-                          <% if result.duration.positive? %><span><%= song_duration(result.duration) %></span><% end %>
-                        </span>
-                        <span class="search-result-loading search-busy-label"
-                          data-lyric-search-target="resultBusy"
-                          aria-live="polite"
-                          hidden>
-                          <span class="search-spinner" aria-hidden="true"></span>
-                          <%= t(".search.loading") %>
-                        </span>
-                      <% end %>
-                    <% end %>
-                  <% end %>
-                </div>
+                <%= render "search_results", results: @results, label: t(".search.matches_label") %>
+              <% elsif @close_matches.present? %>
+                <%= render "search_results", results: @close_matches, label: t(".search.close_matches_label") %>
               <% end %>
 
               <% if @results.blank? && @search_error.blank? %>
@@ -196,7 +164,7 @@
                     marker names the event and carries nothing else. It is read
                     when the frame renders, which is why it lives here rather
                     than on the body. %>
-                <div class="search-miss" data-analytics-response="Song Search Missed">
+                <%= tag.div class: "search-miss", data: { analytics_response: ("Song Search Missed" unless @reopened) } do %>
                   <p><%= t(".search.miss.prompt") %></p>
 
                   <div class="search-miss-actions">
@@ -253,7 +221,7 @@
                     <%= hidden_field_tag "feedback[surface]", "search_miss" %>
                     <%= render "shared/turnstile" %>
                   <% end %>
-                </div>
+                <% end %>
               <% end %>
             </section>
           <% end %>
@@ -270,10 +238,22 @@
         <span><%= t(@lyric.lyrics.present? ? ".review_divider" : ".manual_divider") %></span>
       </div>
 
+      <%# The frame swaps in place, so the lyric-search controller moves the
+          visitor here. Without it a phone still shows the search it started. %>
+      <% if @loaded_status.present? %>
+        <div class="loaded-lyrics">
+          <p id="lyric_review" role="status" tabindex="-1"><%= @loaded_status %></p>
+          <% if @query.present? %>
+            <%= button_to t(".search.reopen"), search_lyrics_path,
+                  params: { query: @query, songbook: @songbook&.token, reopened: true }.compact,
+                  class: "button-text",
+                  data: { turbo_submits_with: t(".search.busy") },
+                  form: { data: { turbo_frame: "lyric_entry", analytics_submit: "Song Matches Reopened" } } %>
+          <% end %>
+        </div>
+      <% end %>
+
       <%= form_with model: @lyric, url: lyrics_path, data: { turbo: false, analytics_submit: "Manual Entry Submitted" }, class: "lyrics-form" do |form| %>
-        <% if @loaded_status.present? %>
-          <p class="sr-only" role="status" aria-live="polite"><%= @loaded_status %></p>
-        <% end %>
         <%= hidden_field_tag :catalog_token, @catalog_token if @catalog_token.present? %>
         <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
 

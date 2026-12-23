@@ -7,6 +7,8 @@ module LyricSearch
     @lyric = Lyric.new
     @songbook = songbook_context
     @query = params[:query].to_s.strip
+    # Going back to a list the visitor has already seen is not another search.
+    @reopened = params[:reopened].present?
 
     search = SongSearch.new(query: @query)
 
@@ -14,14 +16,17 @@ module LyricSearch
       @results = search.results
 
       if search.empty?
-        SearchMiss.record(search, in_songbook: @songbook.present?, visit_sheet_count: visit.sheet_count)
+        unless @reopened
+          SearchMiss.record(search, in_songbook: @songbook.present?, visit_sheet_count: visit.sheet_count)
+        end
 
         # A search that found nothing still tells us the song's name, and the
         # manual form on this page can use it: the sheet is made from the
         # visitor's own words either way.
         @lyric = Lyric.new(title: @query)
         @retry_title = search.retry_title
-        @search_status = t("lyrics.search.empty")
+        @close_matches = search.close_matches
+        @search_status = t(@close_matches.any? ? "lyrics.search.close" : "lyrics.search.empty")
       else
         @search_status = t("lyrics.search.status", count: @results.size)
       end
