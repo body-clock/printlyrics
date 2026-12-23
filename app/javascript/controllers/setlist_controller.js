@@ -57,31 +57,44 @@ export default class extends Controller {
   async run() {
     if (this.running || !this.nextSong) return
 
-    const { signal } = this.request
-    this.running = true
-    this.element.classList.remove("is-paused")
-    this.statusTarget.textContent = ""
-    let failed = 0
-    let consecutive = 0
-
+    const signal = this.startLookup()
     try {
-      for (let song = this.nextSong; song && consecutive < MAX_CONSECUTIVE_FAILURES; song = this.nextSong) {
-        this.asked.add(song.id)
-        const found = await this.match(song.dataset.matchUrl, signal)
-        if (signal.aborted) return
-
-        failed += found ? 0 : 1
-        consecutive = found ? 0 : consecutive + 1
-        await pause(GAP_MS)
-        if (signal.aborted) return
-      }
+      const paused = await this.matchPendingSongs(signal)
+      if (!signal.aborted) this.finishLookup(paused)
     } finally {
       this.running = false
     }
+  }
 
-    this.element.classList.toggle("is-paused", failed > 0)
-    this.statusTarget.textContent = failed > 0 ? this.pausedValue : this.doneValue
-    this.report(failed > 0 ? "Setlist Lookup Paused" : "Setlist Matched")
+  startLookup() {
+    this.running = true
+    this.element.classList.remove("is-paused")
+    this.statusTarget.textContent = ""
+    return this.request.signal
+  }
+
+  async matchPendingSongs(signal) {
+    let consecutive = 0, failed = false
+    for (let song = this.nextSong; song && !signal.aborted; song = this.nextSong) {
+      const found = await this.matchSong(song, signal)
+      failed ||= !found
+      consecutive = found ? 0 : consecutive + 1
+      if (consecutive >= MAX_CONSECUTIVE_FAILURES) break
+    }
+    return failed
+  }
+
+  async matchSong(song, signal) {
+    this.asked.add(song.id)
+    const found = await this.match(song.dataset.matchUrl, signal)
+    if (!signal.aborted) await pause(GAP_MS)
+    return found
+  }
+
+  finishLookup(paused) {
+    this.element.classList.toggle("is-paused", paused)
+    this.statusTarget.textContent = paused ? this.pausedValue : this.doneValue
+    this.report(paused ? "Setlist Lookup Paused" : "Setlist Matched")
   }
 
   // Once per list, so a reworded line does not report the list again and the
@@ -99,29 +112,32 @@ export default class extends Controller {
 
   async match(url, signal) {
     try {
-      while (!signal.aborted) {
-        const response = await fetch(url, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            Accept: "text/vnd.turbo-stream.html",
-            "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || ""
-          },
-          signal
-        })
-        if (response.status === 202) {
-          await pause(BUSY_MS + Math.random() * GAP_MS)
-          continue
-        }
-        if (!response.ok || response.redirected) return false
+      const response = await this.requestMatch(url, signal)
+      if (!response?.ok || response.redirected) return false
 
-        Turbo.renderStreamMessage(await response.text())
-        return true
-      }
+      Turbo.renderStreamMessage(await response.text())
+      return true
     } catch {
       // A dropped connection leaves the line pending for the retry button.
+      return false
     }
-    return false
+  }
+
+  async requestMatch(url, signal) {
+    while (!signal.aborted) {
+      const response = await fetch(url, {
+        method: "POST", credentials: "same-origin", headers: this.matchHeaders, signal
+      })
+      if (response.status !== 202) return response
+      await pause(BUSY_MS + Math.random() * GAP_MS)
+    }
+  }
+
+  get matchHeaders() {
+    return {
+      Accept: "text/vnd.turbo-stream.html",
+      "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || ""
+    }
   }
 }
 

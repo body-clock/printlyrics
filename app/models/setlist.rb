@@ -29,11 +29,7 @@ class Setlist < ApplicationRecord
       next songbook if songs.waiting.none?
 
       update!(songbook: Songbook.create!) unless songbook
-      songs.waiting.each do |song|
-        break if songbook.full?
-
-        song.place!(songbook)
-      end
+      place_waiting_songs
       songbook
     end
   end
@@ -51,5 +47,15 @@ class Setlist < ApplicationRecord
     else found * 4 >= total * 3 ? "most" : "some"
     end
     { setlist_size: size, setlist_found: share }
+  end
+
+  private
+
+  def place_waiting_songs
+    songs.waiting.each do |song|
+      break if songbook.full?
+
+      song.place!(songbook)
+    end
   end
 end

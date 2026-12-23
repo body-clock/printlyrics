@@ -6,15 +6,11 @@ class SetlistTest < ActiveSupport::TestCase
       setlist = found_setlist(13)
       setlist.songs.second.skip!(true)
       book = setlist.fill_book!
-      assert_equal [ 1, *3..11 ].map { |n| "Song #{n}" }, titles(book)
-      assert_equal 2, setlist.waiting_count
-      assert_no_difference([ "Songbook.count", "Lyric.count" ]) { setlist.fill_book! }
+      assert_free_book(setlist, book)
 
       book.upgrade!
       setlist.fill_book!
-      assert_equal [ 1, *3..13 ].map { |n| "Song #{n}" }, titles(book)
-      assert_equal 0, setlist.waiting_count
-      assert_equal 0, setlist.songs.waiting.count
+      assert_upgraded_book(setlist, book)
     end
   end
 
@@ -50,4 +46,16 @@ class SetlistTest < ActiveSupport::TestCase
   end
 
   def titles(book) = book.reload.entries.map { |entry| entry.lyric.title }
+
+  def assert_free_book(setlist, book)
+    assert_equal [ 1, *3..11 ].map { |n| "Song #{n}" }, titles(book)
+    assert_equal 2, setlist.waiting_count
+    assert_no_difference([ "Songbook.count", "Lyric.count" ]) { setlist.fill_book! }
+  end
+
+  def assert_upgraded_book(setlist, book)
+    assert_equal [ 1, *3..13 ].map { |n| "Song #{n}" }, titles(book)
+    assert_equal 0, setlist.waiting_count
+    assert_equal 0, setlist.songs.waiting.count
+  end
 end

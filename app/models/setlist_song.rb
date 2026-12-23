@@ -26,15 +26,7 @@ class SetlistSong < ApplicationRecord
 
     search = SongSearch.new(query:)
     search.perform(client:, limit: SetlistMatch::POOL)
-    match = SetlistMatch.new(query, search.results)
-    result = first_printable(match.candidates, client)
-
-    if result
-      settle!(result, status: match.certain?(result) ? "matched" : "check",
-        candidates: match.candidates.map { |row| { id: row.id, title: row.title, artist: row.artist } })
-    else
-      change!(status: "missing", candidates: [])
-    end
+    apply_match!(SetlistMatch.new(query, search.results), client)
     search
   end
 
@@ -69,6 +61,15 @@ class SetlistSong < ApplicationRecord
   end
 
   private
+
+  def apply_match!(match, client)
+    rows = match.candidates
+    result = first_printable(rows, client)
+    return change!(status: "missing", candidates: []) unless result
+
+    settle!(result, status: match.certain?(result) ? "matched" : "check",
+      candidates: rows.map { |row| { id: row.id, title: row.title, artist: row.artist } })
+  end
 
   def first_printable(rows, client)
     rows.each do |row|

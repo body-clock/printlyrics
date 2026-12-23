@@ -21,10 +21,7 @@ class SongbooksController < ApplicationController
 
   def show
     @songbook = Songbook.preload(entries: :lyric).renew_retention!(params[:token])
-    @upgrade_available = SongbookCheckout.available_for?(@songbook)
-    @setlist = @songbook.setlist
-    @waiting_songs = @setlist&.waiting_count.to_i
-    session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
+    prepare_upgrade_offer
     @generated_page_key = generated_page_key
     @created_songbook = created_songbook
     # A song added to a set lands here rather than on its own page, and the
@@ -73,6 +70,13 @@ class SongbooksController < ApplicationController
 
   private
 
+  def prepare_upgrade_offer
+    @upgrade_available = SongbookCheckout.available_for?(@songbook)
+    @setlist = @songbook.setlist
+    @waiting_songs = @setlist&.waiting_count.to_i
+    session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
+  end
+
   # Only this value can send a visitor back to add another song.
   def destination_for(songbook)
     return root_path(songbook: songbook.token) if params[:then] == "add_song" && !songbook.full?
@@ -109,10 +113,8 @@ class SongbooksController < ApplicationController
   # the order that survived. One sheet or several arrive the same way, and a
   # request that arrives with more than a set may hold is cut to size.
   def requested_lyrics
-    tokens = Array(params[:lyric_tokens].presence || params[:lyric_token])
-      .map(&:to_s)
-      .uniq
-      .first(Songbook.new_book_limit)
+    supplied = params[:lyric_tokens].presence || params[:lyric_token]
+    tokens = Array(supplied).map(&:to_s).uniq.first(Songbook.new_book_limit)
     by_token = Lyric.active.where(token: tokens).index_by(&:token)
 
     tokens.filter_map { |token| by_token[token] }

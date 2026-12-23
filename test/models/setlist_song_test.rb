@@ -18,6 +18,16 @@ class SetlistSongTest < ActiveSupport::TestCase
     assert match("Jolene", client).matched?
   end
 
+  test "a second artist beyond the first five recordings still makes the title ambiguous" do
+    recordings = Array.new(5) { [ "Hallelujah", "Jeff Buckley" ] }
+    client = FakeSongCatalog.new(*recordings, [ "Hallelujah", "Leonard Cohen" ])
+
+    song = match("Hallelujah", client)
+
+    assert song.check?
+    assert_equal [ "Jeff Buckley", "Leonard Cohen" ], song.candidates.pluck("artist")
+  end
+
   test "the version on the most albums is suggested first, and a swapped record is not" do
     client = FakeSongCatalog.new([ "Jolene", "Cover Band" ], [ "Jolene", "Dolly Parton" ], [ "Jolene", "Dolly Parton" ],
       [ "Frank Sinatra", "My Way" ], [ "My Way", "Frank Sinatra" ], [ "My Way", "Frank Sinatra" ])
