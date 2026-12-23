@@ -172,6 +172,7 @@ class SongbookCheckoutReturnTest < SongbookCheckoutTestCase
     assert_redirected_to songbook_path(@book)
     follow_redirect!
     assert_select "[role=status]", /upgraded/
+    assert_select "[data-analytics-page-response='Songbook Upgraded'][data-analytics-props*='book']", 1
     assert_select "[data-contents-heading='Contents']"
     assert_select "[data-preview-mark], form[action='#{songbook_checkout_path(@book)}']", count: 0
     assert_select "a[href='#{root_path(songbook: @book.token)}']"

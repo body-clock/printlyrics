@@ -1,5 +1,5 @@
 ---
-sourcesHash: c07fa3bed6c0b95b72ae604744497a5334f168fe5fd3a2225af85e0d5755496c
+sourcesHash: 41ebdddabeb980ee4163123f70e2590c6f04bbf840735abed14ff756f372d031
 id: inline-offer
 description: >-
   Offer one optional next step tied to a result or visit, such as keeping a
@@ -65,7 +65,9 @@ The partials share one visual role.
 - The **songbook upgrade** uses the binder's `.songbook-format` layout. A
   secondary button shows the one-time $6.99 price and opens Stripe Checkout.
   The copy explains that this book can hold 100 songs and that anyone with the
-  link can edit it. Keep the print action available throughout.
+  link can edit it. Keep the print action available throughout. When songs from
+  a pasted setlist are waiting, the heading and button count them and the button
+  is primary, because adding them is what the visitor came to do.
 
 All variants are `no-print` and follow the width of their sheet, panel, or binder.
 

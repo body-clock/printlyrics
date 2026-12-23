@@ -264,6 +264,7 @@ Rules that make those surfaces read correctly:
 
 - **Properties are per event.** `entry_method` rides only on
   `Print Dialog Opened`, `songbook_origin` only on `Songbook Created`,
+  `upgrade_source` only on the three upgrade events,
   `songbook_offer_surface` only on `Songbook Offer Shown`, `account_method` on
   `Account Created` and `Account Signed In`, `account_prompt_surface` on the
   two prompt events, and `saved_item_type` and `save_source` on
@@ -337,7 +338,8 @@ Rules that make those surfaces read correctly:
 
 Use `Songbook Upgrade Shown` → `Songbook Checkout Requested` over 24 hours to
 see how many exposed visitors try checkout. Exposures include shared links and
-older books. A repeat attempt counts as another submit. An impression counts
+older books. `upgrade_source` separates books with pasted songs waiting from the
+rest. A repeat attempt counts as another submit. An impression counts
 the first render per tab and book when session storage is available.
 
 For actual sales, count [confirmed orders](../README.md#songbook-upgrades) by

@@ -205,11 +205,37 @@ disputes require manual review. They do not automatically remove songs or
 revoke a purchase.
 
 Count confirmed upgrades by original allowance without exposing payment IDs.
+Umami's `Songbook Upgraded` misses buyers who close the tab, so use this for sales.
 See [measuring songbook upgrades](docs/organic-search-operations.md#measure-songbook-upgrades)
 for the related Umami events.
 
 ```sh
 bin/rails runner 'p SongbookPurchase.where.not(paid_at: nil).joins(:songbook).group("songbooks.free_song_limit").count'
+```
+
+### Pasted setlists
+
+`/setlists/new` turns a list of 2 to 100 songs, one per line, into one songbook.
+The browser asks the server to look up one line at a time, and the server runs
+one setlist lookup at a time across all visitors, so a list never floods LRCLIB
+or takes every web thread. A line that names its artist is matched outright. A
+title that several artists share is marked **Check this**. A visitor can choose
+another match, search with different words, paste lyrics, or leave a line out.
+
+The first songs fill a free book and the rest wait on the setlist with their
+lyrics loaded. The upgrade offer then counts those songs. Payment confirmation
+adds them from the database, even if the buyer has closed the tab. If that step
+fails, the paid book shows a free button that adds them.
+
+The entry point is on in development and off in production. To launch it, set
+the environment **variable** `SETLISTS_ENABLED` to `true` in `printlyrics-prod`
+and deploy. Turning it off hides the form; existing setlists keep working.
+
+Count lists, matches, books and paid upgrades without song or buyer details:
+
+```sh
+bin/rails setlists:report          # the last 30 days; DAYS=7 changes the window
+bin/kamal setlists                 # the same report in production
 ```
 
 ## Accounts
@@ -242,7 +268,8 @@ deployment.
 Free, unsaved pages and songbooks expire 180 days after their last visit. Visits
 renew the retention window. Visiting a songbook renews it and every song in it.
 An upgraded book and every song still in it have no expiry. A page saved to
-an account is kept while the account holds it. Search misses are eligible
+an account is kept while the account holds it. A setlist that never became a
+book is deleted after 30 days; otherwise it is deleted with its book. Search misses are eligible
 for deletion 180 days after submission. Run the task below to purge expired
 rows, or use `bin/kamal purge` in production.
 

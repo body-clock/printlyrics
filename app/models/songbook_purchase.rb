@@ -42,13 +42,20 @@ class SongbookPurchase < ApplicationRecord
   # Both the signed webhook and the browser return (after a server-side Stripe
   # lookup) use this transaction. A redirect or an unpaid Session grants nothing.
   def fulfill!(checkout)
-    with_lock do
+    paid = with_lock do
       next false if paid_at? || !confirmed?(checkout)
 
       songbook.upgrade!
       update!(paid_at: Time.current, payment_intent_id: checkout[:payment_intent])
       true
     end
+    deliver_waiting_songs if paid
+    paid
+  end
+
+  # What the buyer was adding: payment places the songs a pasted list left waiting.
+  def source
+    songbook.setlist&.songs&.exists?(placed_at: paid_at..) ? "setlist" : "book"
   end
 
   def assign_attempt(browser_key)
@@ -57,6 +64,14 @@ class SongbookPurchase < ApplicationRecord
   end
 
   private
+
+  # The payment is already recorded. If this fails the book still offers the
+  # waiting songs, so the buyer can add them with one click.
+  def deliver_waiting_songs
+    songbook.setlist&.fill_book!
+  rescue StandardError => error
+    Honeybadger.notify(error)
+  end
 
   def confirmed?(checkout)
     matches_purchase?(checkout) && paid_in_full?(checkout) && valid_payment_intent?(checkout)

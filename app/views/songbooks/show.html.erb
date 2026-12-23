@@ -88,7 +88,12 @@
     <% end %>
 
     <% if @upgrade_available || @songbook.upgraded? || @songbook.full? %>
-      <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: @upgrade_available %>
+      <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: @upgrade_available,
+            setlist: @setlist, waiting_songs: @waiting_songs %>
+    <% end %>
+
+    <% if @setlist %>
+      <%= render "songbooks/setlist", songbook: @songbook, setlist: @setlist, waiting_songs: @waiting_songs %>
     <% end %>
 
     <%= render "songbooks/tracks", songbook: @songbook, upgrade_available: @upgrade_available %>

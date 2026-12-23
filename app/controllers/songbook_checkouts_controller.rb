@@ -21,6 +21,7 @@ class SongbookCheckoutsController < ApplicationController
 
   def show
     if self.class.checkout_factory.call.confirm(@purchase)
+      report_upgrade
       completed(@purchase.songbook)
     else
       pending
@@ -53,6 +54,14 @@ class SongbookCheckoutsController < ApplicationController
 
     @purchase = SongbookPurchase.find_by!(reference: params[:reference], browser_key: session[:songbook_buyer])
     raise ActiveRecord::RecordNotFound unless @purchase.songbook
+  end
+
+  # The return link can be opened again, and one purchase is one upgrade.
+  def report_upgrade
+    return if session[:reported_upgrade] == @purchase.reference
+
+    session[:reported_upgrade] = @purchase.reference
+    remember_page_response("Songbook Upgraded", upgrade_source: @purchase.reload.source)
   end
 
   def completed(book)

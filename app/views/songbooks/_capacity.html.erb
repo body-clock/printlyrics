@@ -1,16 +1,31 @@
+<%# locals: (songbook:, upgrade_available:, setlist: nil, waiting_songs: 0) %>
 <% if upgrade_available %>
+  <%
+    # A pasted list makes the upgrade concrete: these songs are found, and the
+    # price adds them.
+    from_setlist = waiting_songs.positive?
+    addable = [ waiting_songs, Songbook::UPGRADED_LIMIT - songbook.entries.size ].min
+    price = number_to_currency(SongbookPurchase::AMOUNT_CENTS / 100.0)
+    source = { upgrade_source: from_setlist ? "setlist" : "book" }.to_json
+  %>
   <section class="songbook-format no-print" id="songbook-capacity" aria-labelledby="capacity-heading"
            data-analytics-page-response="Songbook Upgrade Shown"
+           data-analytics-props="<%= source %>"
            data-analytics-response-key="upgrade-<%= songbook.token %>">
     <div class="songbook-format-copy">
-      <h2 id="capacity-heading"><%= songbook.full? ? t(".full", limit: songbook.song_limit) : t(".heading") %></h2>
-      <p><%= t(".offer") %></p>
+      <% if from_setlist %>
+        <h2 id="capacity-heading"><%= t(".setlist.heading", found: setlist.found_count, count: setlist.songs.size) %></h2>
+        <p><%= t(".setlist.offer", in_book: songbook.entries.size, count: addable) %></p>
+      <% else %>
+        <h2 id="capacity-heading"><%= songbook.full? ? t(".full", limit: songbook.song_limit) : t(".heading") %></h2>
+        <p><%= t(".offer") %></p>
+      <% end %>
       <p><%= t(".terms") %></p>
       <% if songbook.full? %><p><%= t(".free") %></p><% end %>
     </div>
-    <%= button_to t(".action", price: number_to_currency(SongbookPurchase::AMOUNT_CENTS / 100.0)),
-          songbook_checkout_path(songbook), class: "button button-secondary",
-          form: { data: { turbo: false, analytics_submit: "Songbook Checkout Requested" } } %>
+    <%= button_to (from_setlist ? t(".setlist.action", count: addable, price: price) : t(".action", price: price)),
+          songbook_checkout_path(songbook), class: "button #{from_setlist ? "button-primary" : "button-secondary"}",
+          form: { data: { turbo: false, analytics_submit: "Songbook Checkout Requested", analytics_props: source } } %>
   </section>
 <% else %>
   <section class="songbook-format no-print" id="songbook-capacity" aria-labelledby="capacity-heading">

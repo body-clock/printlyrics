@@ -2,7 +2,7 @@
 # of whether the visitor chooses to send feedback.
 class SearchMiss < ApplicationRecord
   RETENTION_PERIOD = 180.days
-  LINKS_AND_EMAILS = %r{(?:https?://|www\.|/(?:lyrics|songbooks)/)\S+|\S+@\S+}i
+  LINKS_AND_EMAILS = %r{(?:https?://|www\.|/(?:lyrics|songbooks|setlists)/)\S+|\S+@\S+}i
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 

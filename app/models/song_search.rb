@@ -35,7 +35,7 @@ class SongSearch
   # Raises LrcLibClient::ServiceError when the source is unavailable. Callers
   # translate that into user copy and an HTTP status. Tests inject a clock to
   # drive the deadline without waiting.
-  def perform(client:, clock: nil)
+  def perform(client:, clock: nil, limit: RESULT_LIMIT)
     return false unless valid?
 
     @song_query = SongQuery.new(query)
@@ -43,7 +43,7 @@ class SongSearch
     @attempts = []
     @close_matches = []
     @deadline_reached = false
-    @results = find_results(client, clock || DEFAULT_CLOCK)
+    @results = find_results(client, clock || DEFAULT_CLOCK, limit)
     true
   end
 
@@ -62,12 +62,12 @@ class SongSearch
   # rows all fail scoring is skipped rather than answered with. If every tier
   # fails, the rows that carry a title the visitor typed in full are kept aside
   # in `close_matches` for the visitor to judge.
-  def find_results(client, clock)
+  def find_results(client, clock, limit)
     started_at = clock.call
     rejected = []
     each_response(client, clock, started_at) do |rows|
       accepted = rank(rows)
-      return accepted.first(RESULT_LIMIT) if accepted.any?
+      return accepted.first(limit) if accepted.any?
       rejected.concat(rows)
     end
     finish_miss(rejected, clock, started_at)

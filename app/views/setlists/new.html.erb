@@ -1,0 +1,31 @@
+<% content_for :title, t(".title") %>
+<% content_for :description, t(".intro") %>
+
+<div class="account-shell setlist-shell">
+  <%= render "shared/flash" %>
+
+  <div class="account-heading">
+    <h1><%= t(".heading") %></h1>
+    <p><%= t(".intro") %></p>
+  </div>
+
+  <%= form_with model: @setlist_text, url: setlists_path, class: "setlist-form",
+        data: { analytics_submit: "Setlist Submitted" } do |form| %>
+    <%= render "shared/form_errors", errors: @setlist_text.errors, messages: { list: @setlist_text.errors[:list].first } %>
+
+    <div class="field">
+      <%= form.label :list, t(".list") %>
+      <%= form.text_area :list, rows: 12, required: true, maxlength: SetlistText::MAX_CHARACTERS,
+            placeholder: t(".placeholder"), aria: field_aria(@setlist_text.errors, :list, hint: "setlist-hint") %>
+      <p class="setlist-hint" id="setlist-hint"><%= t(".hint") %></p>
+    </div>
+
+    <%= form.button t(".submit"), class: "button button-primary button-wide" %>
+    <p class="entry-link-note">
+      <%= SongbookCheckout.enabled? ?
+            t(".limit_with_upgrade", limit: Songbook.new_book_limit, maximum: Songbook::UPGRADED_LIMIT,
+              price: number_to_currency(SongbookPurchase::AMOUNT_CENTS / 100.0)) :
+            t(".limit", limit: Songbook.new_book_limit) %>
+    </p>
+  <% end %>
+</div>

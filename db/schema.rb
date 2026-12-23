@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_184550) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   create_table "feedbacks", force: :cascade do |t|
     t.string "surface", null: false
     t.string "query", limit: 200
@@ -91,6 +91,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_184550) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "setlist_songs", force: :cascade do |t|
+    t.integer "setlist_id", null: false
+    t.integer "position", null: false
+    t.string "query", limit: 200, null: false
+    t.string "status", default: "pending", null: false
+    t.boolean "skipped", default: false, null: false
+    t.json "candidates", default: [], null: false
+    t.integer "source_id"
+    t.string "title", limit: 200
+    t.string "artist", limit: 200
+    t.string "album"
+    t.integer "duration_seconds"
+    t.text "lyrics"
+    t.datetime "placed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["setlist_id", "position"], name: "index_setlist_songs_on_setlist_id_and_position", unique: true
+    t.check_constraint "status IN ('pending', 'matched', 'check', 'pasted', 'missing')", name: "setlist_songs_status_supported"
+  end
+
+  create_table "setlists", force: :cascade do |t|
+    t.integer "songbook_id"
+    t.string "token", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["songbook_id"], name: "index_setlists_on_songbook_id", unique: true
+    t.index ["token"], name: "index_setlists_on_token", unique: true
   end
 
   create_table "songbook_entries", force: :cascade do |t|
@@ -175,6 +204,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_184550) do
   add_foreign_key "premium_grants", "users"
   add_foreign_key "saved_items", "users"
   add_foreign_key "sessions", "users"
+  add_foreign_key "setlist_songs", "setlists", on_delete: :cascade
+  add_foreign_key "setlists", "songbooks", on_delete: :cascade
   add_foreign_key "songbook_entries", "lyrics", on_delete: :cascade
   add_foreign_key "songbook_entries", "songbooks", on_delete: :cascade
   add_foreign_key "songbook_purchases", "songbooks", on_delete: :nullify
