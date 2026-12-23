@@ -555,9 +555,11 @@ No other analytics host should receive a request.
    one `Songbook Created` and one `Songbook Created From Offer` arrive.
    Reloading the book or using Back to return to it must leave both counts
    unchanged. Repeat in a fresh visit using **Make a songbook** in the offer.
-   In another fresh visit, return to the entry panel after two sheets and
-   confirm the offer appears there. **Not now** should send
-   `Songbook Offer Dismissed` and settle the offer for the rest of the visit.
+   In another visit, ignore the invitation. Try **New sheet**, Back, a search,
+   result selection and a third sheet. Expect no further invitation or showing.
+   Check that **Combine 3 sheets** still works. In a fresh visit, try **Not now**
+   on the second sheet. Expect one `Songbook Offer Dismissed` and no further
+   invitation or Combine action for the visit.
 7. From the first generated page, choose **Start songbook**, add a second song, and
    print the set. Confirm exactly one `Songbook Created` arrives for the second
    song and no `Songbook Created From Offer`, because a set built by adding a
@@ -616,35 +618,26 @@ are still assembling sets by hand, and a closing gap means the songbook surface
 absorbed the work. `Print Dialog Opened` minus `Songbook Printed` is the
 single-sheet prints, which no goal reports directly.
 
-The sheet that crosses two in a visit offers the visitor the sheets it already
-has, as a songbook, so the offer and `Second Print Page Generated` fire from the
-same moment. The offer is rendered from the visit the server holds, so every tab
-gathers the same set and the entry panel — where a visit that already made
-sheets returns for the next one — carries it as the same component. Either
-answer settles it for the rest of the visit. **Make a songbook** and the
-sheet toolbar's **Combine 2 sheets** submit the same offer. The toolbar count
-follows the offered sheets. **Not now** restores **Start songbook** for
-starting a new book with just the current sheet.
+The first new standalone preview with at least two sheets in the visit shows
+**Make a songbook**. The invitation reports `Songbook Offer Shown` once per
+PrintLyrics visit with `songbook_offer_surface=sheet` and the current
+`page_count_in_session` bucket. The visit keeps that state across tabs and
+resets after 30 minutes without a new sheet or an answer. A second sheet added
+directly to a book can reach the two-sheet milestone without an invitation.
 
-The offer's own moments are Umami's alone: `Songbook Offer Shown` when a response
-renders the strip, and `Songbook Offer Dismissed` when the visitor answers it
-with **Not now**. They are properties-carried readings rather than goals: a
-showing carries the same `page_count_in_session` the sheet events use, and
-`songbook_offer_surface`, which is `sheet` on the page that crossed two and
-`entry` on the panel the visit comes back to. They exist to say whether the
-offer was there at all, which the question `Songbook Created From Offer` alone
-cannot answer, and the surface is what separates a strip beside the print button
-from one above a search box the visitor was already leaving. A showing is a
-response rather than a visit: the entry panel's strip is inside the frame its
-searches re-render, so one visit reports one for the sheet that crossed two and
-one for every frame response beneath it, and the count is of renderings. Read
-both names by session — whether the strip was there, and what the visits that
-saw it went on to do.
+Ignoring the invitation leaves **Combine** in the toolbar on later generated
+sheets and below the blank entry form. Searches and selections leave it out.
+All three actions gather the offered sheets in order and report
+`Songbook Created From Offer` on creation. **Not now** sends
+`Songbook Offer Dismissed` and restores **Start songbook** for the current
+sheet. Accepting or dismissing ends the offer for this visit.
 
-Divide `Songbook Created From Offer` by `Songbook Created` for the share of
-songbooks created through the offer. To follow visits from the offer to a
-print, use the **Offer to printed set** funnel. Check each placement
-separately because one visit can produce several showings.
+Use the **Offer to printed set** funnel to compare the share of exposed visits
+that create a book and go on to print. Earlier releases counted every render,
+including `entry` events on searches and selections. Compare distinct visits
+across releases. A drop in raw impressions is expected. Divide
+`Songbook Created From Offer` by `Songbook Created` for the share of books
+created through the offer.
 
 `Second Print Page Generated` is the demand the suggestion can reach, because the
 offer renders only to a visit that already holds two sheets, and it keeps the

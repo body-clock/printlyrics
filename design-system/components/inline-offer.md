@@ -1,5 +1,5 @@
 ---
-sourcesHash: 25e3b3bfc8e3127dba8a05ecf281e4510258e8c0a4bc3c06403da97dcffb0d04
+sourcesHash: c07fa3bed6c0b95b72ae604744497a5334f168fe5fd3a2225af85e0d5755496c
 id: inline-offer
 description: >-
   Offer one optional next step tied to a result or visit, such as keeping a
@@ -26,7 +26,7 @@ tests:
 - The visitor has generated one or more sheets and can take a related action.
 - The offer can be declined without losing the result.
 - Place save and feedback actions under the paper. The songbook suggestion
-  relates to earlier sheets and sits above the entry form or preview.
+  relates to earlier sheets and sits above the paper in the preview.
 
 ## When not to use
 
@@ -44,7 +44,7 @@ The partials share one visual role.
 ```erb
 <%= render "shared/account_prompt", item: @lyric, surface: "sheet" %>
 <%= render "shared/library_prompt", item: @lyric %>
-<%= render "shared/songbook_prompt", surface: "sheet" %>
+<%= render "shared/songbook_prompt" if @show_songbook_offer %>
 <%= render "shared/feedback_prompt", page_key: @generated_page_key %>
 <%= render "songbooks/capacity", songbook: @songbook, upgrade_available: upgrade_available %>
 ```
@@ -56,10 +56,10 @@ The partials share one visual role.
   "already saved" line, or a "library is full" line. The save action is
   secondary. No dismiss is needed because the visitor already has an account.
 - **Songbook offer** (`.songbook-prompt`): one message with `role="status"`, a
-  primary "Make a songbook" action, and a compact dismiss button. It is
-  server-gated by `visit.offer_pending?`. The required `surface` selects the
-  supporting copy and labels the showing. The sheet toolbar can submit the
-  same `#songbook-offer` form without adding another showing.
+  primary "Make a songbook" action, and a compact dismiss button. The server
+  shows it once per visit on the first eligible standalone preview. Its action
+  submits the toolbar’s `#songbook-offer` form, which also works on its own
+  when the invitation is absent. Turbo leaves the invitation out of snapshots.
 - **Feedback line** (`.feedback-prompt`): one line of copy and a link to the
   feedback page. It only renders when `page_key` is present.
 - The **songbook upgrade** uses the binder's `.songbook-format` layout. A
@@ -84,8 +84,7 @@ All variants are `no-print` and follow the width of their sheet, panel, or binde
 - After payment is confirmed, replace the offer with the upgraded song count
   and directions for saving a PDF. Returning from checkout alone grants no
   upgrade. A visitor who cancels can continue using the same book.
-- On a phone the sheet-width prompts shrink to the viewport; the entry prompt is
-  already fluid.
+- On a phone the sheet-width prompts shrink to the viewport.
 
 ## Accessibility
 

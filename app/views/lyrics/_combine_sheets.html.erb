@@ -1,0 +1,5 @@
+<%= button_to label, songbooks_path,
+      params: { lyric_tokens: visit.sheets, size: SongbookEntry::DEFAULT_SIZE, columns: SongbookEntry::BEST_FIT },
+      class: button_class,
+      form: { id: "songbook-offer", class: "combine-sheets no-print",
+              data: { turbo_frame: "_top", controller: "layout-preference" } } %>

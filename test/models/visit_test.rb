@@ -50,13 +50,18 @@ class VisitTest < ActiveSupport::TestCase
   end
 
   test "offers the set once the visit holds a second sheet" do
-    visit = build_visit
-
+    session = {}
+    visit = build_visit(session: session)
     visit.record_sheet("first")
-    assert_not visit.offer_pending?
+    assert_not visit.show_offer!
 
     visit.record_sheet("second")
-    assert visit.offer_pending?
+    assert visit.show_offer!
+
+    another_tab = build_visit(session: session)
+    another_tab.record_sheet("third")
+    assert_not another_tab.show_offer!
+    assert another_tab.offer_pending?
   end
 
   test "one answer settles the offer for the rest of the visit" do
@@ -68,6 +73,7 @@ class VisitTest < ActiveSupport::TestCase
 
     assert visit.offer_answered?
     assert_not visit.offer_pending?
+    assert_not visit.show_offer!
 
     # A sheet made after the answer does not ask the same visit again.
     visit.record_sheet("third")
@@ -97,6 +103,7 @@ class VisitTest < ActiveSupport::TestCase
     visit = Visit.new(session, clock: clock)
     visit.record_sheet("first")
     visit.record_sheet("second")
+    assert visit.show_offer!
     visit.answer_offer!
 
     clock.now += (Visit::WINDOW_SECONDS + 1).seconds
@@ -105,6 +112,8 @@ class VisitTest < ActiveSupport::TestCase
 
     assert_equal %w[third], later.sheets
     assert_not later.offer_answered?
+    later.record_sheet("fourth")
+    assert later.show_offer!
   end
 
   test "the window is extended by the sheets a visit keeps making" do
@@ -120,10 +129,6 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal %w[first second], visit.sheets
   end
 
-  test "identifies each rendered offer on its own" do
-    assert_not_equal build_visit.offer_key, build_visit.offer_key
-  end
-
   test "reads a session holding something else as an empty visit" do
     visit = Visit.new({ visit: "nonsense" })
 
@@ -133,7 +138,5 @@ class VisitTest < ActiveSupport::TestCase
 
   private
 
-  def build_visit(session: {})
-    Visit.new(session, clock: -> { Time.utc(2026, 10, 7, 12, 0, 0) })
-  end
+  def build_visit(session: {}) = Visit.new(session, clock: -> { Time.utc(2026, 10, 7, 12, 0, 0) })
 end

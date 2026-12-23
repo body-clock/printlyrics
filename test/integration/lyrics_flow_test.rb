@@ -173,12 +173,10 @@ class LyricEntryTest < LyricsFlowTestCase
     get root_path
     assert_select ".songbook-prompt", count: 0
 
-    # The second sheet of the visit is what turns the panel into an offer, in
-    # whichever tab it was generated.
     generate_sheet(title: "Second Song")
     get root_path
-    assert_select ".songbook-prompt .button-songbook", /Make a songbook/
-    assert_select ".songbook-prompt", text: /2 sheets/
+    assert_select ".songbook-prompt", count: 0
+    assert_select "#songbook-offer button", /Combine 2 sheets/
   end
 
   test "the entry panel offers nothing while a set is already being built" do
@@ -188,7 +186,7 @@ class LyricEntryTest < LyricsFlowTestCase
 
     get root_path(songbook: songbook.token)
 
-    assert_select ".songbook-prompt", count: 0
+    assert_select ".songbook-prompt, #songbook-offer", count: 0
   end
 
   test "selecting a result fills the editable form without persisting" do

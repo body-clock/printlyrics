@@ -1,11 +1,12 @@
 ---
-sourcesHash: 56a05c9e9d2641778656ed2e29c37badf88deae33877fc276a55e8bd97e4ba0b
+sourcesHash: 26f58b9f187d9908eebf3a4c21c9bb0a553ce84d40c8814742dc03dce1968985
 id: print-preview
 description: >-
   Review a lyric sheet or songbook, adjust size and columns, and print or save
   as PDF. Upgraded books include a table of contents and numbered pages.
 status: discoverable
 sources:
+  - app/views/lyrics/_combine_sheets.html.erb
   - app/views/lyrics/show.html.erb
   - app/views/songbooks/show.html.erb
   - app/views/songbooks/_capacity.html.erb
@@ -44,7 +45,7 @@ Required regions for a nonempty preview (an empty songbook keeps the add
 action, song count and empty state until a song is added):
 
 1. **Control bar** — New sheet, Start songbook, size, columns and Print on a
-   single sheet. While the offer is visible, “Combine 2 sheets” replaces
+   single sheet. While the offer is pending, “Combine 2 sheets” replaces
    Start songbook and shows the offered count. On a phone the actions share
    the first row and formatting occupies the second. A songbook keeps
    Add a song and Print all in one row.
@@ -56,8 +57,9 @@ action, song count and empty state until a song is added):
 
 Optional regions:
 
-- **Songbook offer** — when the visit has more than one sheet and has not
-  answered the offer.
+- **Songbook offer** — once per visit on the first new standalone sheet
+  with at least two sheets collected. Later generated sheets keep only the
+  toolbar action until the visitor accepts or dismisses the offer.
 - **Songbook binder** — on a songbook, the home above the paper: a heading and
   count, a set-wide format card, and one navigable card per song with its title,
   artist, format summary and current-song marker. Edit list reveals move

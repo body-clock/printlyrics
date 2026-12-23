@@ -560,7 +560,7 @@ class SongbookOfferTest < OrganicConversionTestCase
     assert_equal [ "First Song", "Second Song" ], all(".paper .lyric-header h1").map(&:text)
   end
 
-  test "the entry panel offers the sheets the visit already made" do
+  test "the blank entry form keeps a quiet way to combine sheets" do
     visit root_path
     refute_selector ".songbook-prompt"
 
@@ -573,10 +573,9 @@ class SongbookOfferTest < OrganicConversionTestCase
 
     click_link "New sheet"
 
-    # The entry panel is where a visit that already made sheets returns for the
-    # next one, so the offer is there too, not only on the sheet it just made.
-    assert_selector ".songbook-prompt", text: "2 sheets"
-    click_button "Make a songbook"
+    assert_selector "#lyric_entry"
+    assert_no_selector ".songbook-prompt"
+    click_button "Combine 2 sheets into a songbook"
 
     assert_current_path %r{/songbooks/}
     assert_selector ".songbook-track", count: 2
@@ -607,7 +606,9 @@ class SongbookOfferTest < OrganicConversionTestCase
     click_link "New sheet"
     refute_selector ".songbook-prompt"
   end
+end
 
+class SongbookOfferAnalyticsTest < OrganicConversionTestCase
   test "the offer's own moments reach the tracker" do
     visit root_path
     install_persistent_analytics_capture
@@ -628,29 +629,45 @@ class SongbookOfferTest < OrganicConversionTestCase
     assert_includes captured_umami_events.map(&:first), "Songbook Offer Dismissed"
   end
 
-  test "a showing says which placement rendered the offer" do
+  test "only the first offer counts through search, selection and later sheets" do
     visit root_path
     install_persistent_analytics_capture
     page.execute_script(analytics_capture_source)
+    2.times do |i|
+      fill_in "Lyrics", with: "Song #{i}"
+      click_button "Preview lyric sheet"
+      click_link "New sheet" if i.zero?
+    end
 
-    fill_in "Lyrics", with: "First song line"
-    click_button "Preview lyric sheet"
-    click_link "New sheet"
-    fill_in "Lyrics", with: "Second song line"
-    click_button "Preview lyric sheet"
-
-    # The sheet that crossed two, then the panel the visit came back to for the
-    # next one. Both are one event, and only the marker says which is which.
     assert_selector ".songbook-prompt", text: "2 sheets"
+    showing = wait_for_umami_events("Songbook Offer Shown").sole.last
+    assert_equal({ "songbook_offer_surface" => "sheet", "page_count_in_session" => "2" }, showing["data"])
     click_link "New sheet"
-    assert_selector ".songbook-prompt", text: "2 sheets"
+    assert_button "Combine 2 sheets into a songbook"
+    page.go_back
+    assert_button "Combine 2 sheets"
+    assert_no_selector ".songbook-prompt"
+    click_link "New sheet"
 
-    showings = wait_for_umami_events("Songbook Offer Shown", count: 2)
+    result = LrcLibResult.from_api("id" => 42, "trackName" => "Winter",
+      "artistName" => "Choir", "plainLyrics" => "Third line")
+    client = Object.new
+    client.define_singleton_method(:search) { |_, **| [ result ] }
+    client.define_singleton_method(:find) { |_| result }
+    with_lrc_lib_client(client) do
+      fill_in "Song title or artist", with: "Winter"
+      click_button "Search"
+      assert_selector ".search-result"
+      assert_no_selector ".songbook-prompt, #songbook-offer"
+      click_button "Winter"
+      assert_field "Lyrics", with: "Third line"
+      assert_no_selector ".songbook-prompt, #songbook-offer"
+      click_button "Preview lyric sheet"
+    end
 
-    assert_equal [ "sheet", "entry" ],
-      showings.map { |_, payload| payload.dig("data", "songbook_offer_surface") }
-    assert_equal [ "2", "2" ],
-      showings.map { |_, payload| payload.dig("data", "page_count_in_session") }
+    assert_button "Combine 3 sheets"
+    assert_no_selector ".songbook-prompt"
+    assert_equal 1, umami_events_named("Songbook Offer Shown").size
   end
 end
 

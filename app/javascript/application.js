@@ -29,7 +29,5 @@ document.addEventListener("click", trackLinkClick, true)
 document.addEventListener("auxclick", trackLinkClick, true)
 document.addEventListener("turbo:frame-load", (event) => {
   trackResponseEvents(event.target)
-  // The entry panel's songbook offer arrives with a frame render as well as with
-  // a whole page, so the same response is read for both kinds of marker.
   trackPageResponses(event.target)
 })

@@ -1,5 +1,5 @@
 ---
-sourcesHash: 63a567e5b462e6b1a7bcf76bb4f0bb9acf800d5b22bc84984a0d5806c1bf3d0c
+sourcesHash: 4e3bc93212d47aaa6276ebbb2aeaba5b0cff805b3529f4ee821a00792ae6762b
 id: site-shell
 description: >-
   Frame a normal page with a skip link, the global site header and footer, one

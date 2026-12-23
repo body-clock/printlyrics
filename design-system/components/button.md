@@ -1,11 +1,12 @@
 ---
-sourcesHash: 7a37729069b27a910a0da2d5aed3817d42b821e5bf39800c09a5b066a6b1cb40
+sourcesHash: 41107c87040b43da585e2926245d11252a2070b0e254717bb83b56ccc52609ca
 id: button
 description: >-
   Invoke one immediate action or styled navigation step through the shared
   filled, outlined, print, or quiet text action.
 status: discoverable
 sources:
+  - app/views/lyrics/_combine_sheets.html.erb
   - app/assets/tailwind/application.css
   - app/views/lyrics/new.html.erb
   - app/views/lyrics/show.html.erb
