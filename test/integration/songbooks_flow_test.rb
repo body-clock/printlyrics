@@ -18,11 +18,7 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "an unrelated set does not consume the creation marker" do
-    first = generate_sheet(title: "First Song")
-    second = generate_sheet(title: "Second Song")
-
-    post songbooks_path, params: { lyric_tokens: [ first.token, second.token ] }
-    created = Songbook.last
+    created = create_from_offer
     other = Songbook.start_with(Lyric.create!(lyrics: "Other line"))
 
     get songbook_path(other)
@@ -107,6 +103,16 @@ class SongbooksFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".songbook-prompt, #songbook-offer", count: 0
+  end
+
+  private
+
+  def create_from_offer
+    first = generate_sheet(title: "First Song")
+    second = generate_sheet(title: "Second Song")
+
+    post songbooks_path, params: { lyric_tokens: [ first.token, second.token ] }
+    Songbook.last
   end
 end
 
@@ -197,10 +203,7 @@ class SongbookCreationFlowTest < ActionDispatch::IntegrationTest
     lyrics = Songbook::MAX_SONGS.times.map { |index| Lyric.create!(lyrics: "Line #{index}") }
     songbook = Songbook.start_with(*lyrics)
 
-    post lyrics_path, params: {
-      songbook: songbook.token,
-      lyric: { title: "One More", lyrics: "A line that does not fit" }
-    }
+    submit_overflow_song(songbook)
 
     generated = Lyric.last
     assert_redirected_to lyric_path(generated)
@@ -209,16 +212,22 @@ class SongbookCreationFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[role=alert]", /already holds 25 songs/
   end
+
+  private
+
+  def submit_overflow_song(songbook)
+    post lyrics_path, params: {
+      songbook: songbook.token,
+      lyric: { title: "One More", lyrics: "A line that does not fit" }
+    }
+  end
 end
 
 class SongbookEntryFlowTest < ActionDispatch::IntegrationTest
   test "generating from the songbook context appends the song and lands on the set" do
     songbook = Songbook.start_with(Lyric.create!(lyrics: "First line", title: "First Song"))
 
-    post lyrics_path, params: {
-      songbook: songbook.token,
-      lyric: { title: "Second Song", artist: "An Artist", lyrics: "Second line" }
-    }
+    add_second_song(songbook)
 
     assert_redirected_to songbook_path(songbook)
     follow_redirect!
@@ -257,9 +266,7 @@ class SongbookEntryFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "an unrelated set does not consume the generated page's marker" do
-    post lyrics_path, params: {
-      lyric: { title: "Generated Song", lyrics: "A printable line" }
-    }
+    post lyrics_path, params: { lyric: { title: "Generated Song", lyrics: "A printable line" } }
     generated = Lyric.last
     other = Songbook.start_with(Lyric.create!(lyrics: "Other line"))
 
@@ -290,19 +297,7 @@ class SongbookEntryFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "the songbook survives search and selection" do
-    result = LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
-      duration: 214.0,
-      plain_lyrics: "[Verse]\nLove, rising from the mists",
-      synced_lyrics: nil,
-      instrumental: false
-    )
-    client = Object.new
-    client.define_singleton_method(:search) { |_, **| [ result ] }
-    client.define_singleton_method(:find) { |_| result }
+    client = selection_client
     songbook = Songbook.start_with(Lyric.create!(lyrics: "First line"))
 
     with_lrc_lib_client(client) do
@@ -316,6 +311,32 @@ class SongbookEntryFlowTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "form[action='#{lyrics_path}'] input[name='songbook'][value='#{songbook.token}']", count: 1
     end
+  end
+
+  private
+
+  def add_second_song(songbook)
+    post lyrics_path, params: {
+      songbook: songbook.token,
+      lyric: { title: "Second Song", artist: "An Artist", lyrics: "Second line" }
+    }
+  end
+
+  def source_song
+    LrcLibResult.new(
+      id: 42, title: "The Kiss", artist: "Judee Sill", album: "Heart Food", duration: 214.0,
+      plain_lyrics: "[Verse]\nLove, rising from the mists",
+      synced_lyrics: nil,
+      instrumental: false
+    )
+  end
+
+  def selection_client
+    result = source_song
+    client = Object.new
+    client.define_singleton_method(:search) { |_, **| [ result ] }
+    client.define_singleton_method(:find) { |_| result }
+    client
   end
 end
 

@@ -8,23 +8,22 @@ class SearchMiss < ApplicationRecord
 
   def self.record(search, in_songbook:, visit_sheet_count:)
     query = search.query.gsub(LINKS_AND_EMAILS, "[redacted]")
-    attempts = search.attempts
-    # Tokenization can turn an address into separate search terms. Keep the
-    # diagnostic counts but omit all request text when redacting a query.
-    if query != search.query
-      attempts = attempts.map { |attempt| attempt.except(:params) }
-    end
-
-    create!(
-      query: query.first(200), attempts: attempts, elapsed_ms: search.elapsed_ms,
-      deadline_reached: search.deadline_reached, in_songbook: in_songbook,
-      visit_sheet_count: visit_sheet_count
-    )
+    create!(**diagnostics(search, query), in_songbook:, visit_sheet_count:)
   rescue ActiveRecord::ActiveRecordError => error
     # A failed write must leave the manual form available. Database errors
     # can include the statement and its values, so log only the error class.
     Rails.logger.warn("Could not record search miss (#{error.class})")
   end
+
+  def self.diagnostics(search, query)
+    # Tokenization can turn an address into separate search terms. Keep the
+    # diagnostic counts but omit all request text when redacting a query.
+    attempts = search.attempts
+    attempts = attempts.map { |attempt| attempt.except(:params) } if query != search.query
+
+    { query: query.first(200), attempts:, elapsed_ms: search.elapsed_ms, deadline_reached: search.deadline_reached }
+  end
+  private_class_method :diagnostics
 
   def self.purge_expired!
     where(created_at: ..RETENTION_PERIOD.ago).delete_all
@@ -51,7 +50,13 @@ class SearchMiss < ApplicationRecord
     parsed = SongQuery.new(query)
     return "title_artist_separator" if parsed.field_parts
 
-    case parsed.tokens.size
+    term_count_label(parsed.tokens.size)
+  end
+
+  private
+
+  def term_count_label(count)
+    case count
     when 0 then "no_terms"
     when 1 then "one_term"
     when 2..5 then "two_to_five_terms"

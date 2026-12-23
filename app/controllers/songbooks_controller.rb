@@ -16,24 +16,12 @@ class SongbooksController < ApplicationController
     # a one-song draft instead, and only becomes a set later.
     remember_created_songbook(songbook, origin: "offer")
 
-    # Starting a songbook from a sheet goes straight to the entry form
-    # for the next song. Anything else — including
-    # the offer that gathers sheets a visitor already made — wants the set it
-    # just created. Only this one value is honoured, so the parameter cannot
-    # send anyone anywhere else.
-    if params[:then] == "add_song" && !songbook.full?
-      redirect_to root_path(songbook: songbook.token)
-    else
-      redirect_to songbook
-    end
+    redirect_to destination_for(songbook)
   end
 
   def show
     @songbook = Songbook.preload(entries: :lyric).renew_retention!(params[:token])
-    @upgrade_available = SongbookCheckout.available_for?(@songbook)
-    @setlist = @songbook.setlist
-    @waiting_songs = @setlist&.waiting_count.to_i
-    session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
+    prepare_upgrade_offer
     @generated_page_key = generated_page_key
     @created_songbook = created_songbook
     # A song added to a set lands here rather than on its own page, and the
@@ -82,24 +70,38 @@ class SongbooksController < ApplicationController
 
   private
 
+  def prepare_upgrade_offer
+    @upgrade_available = SongbookCheckout.available_for?(@songbook)
+    @setlist = @songbook.setlist
+    @waiting_songs = @setlist&.waiting_count.to_i
+    session[:songbook_buyer] ||= SecureRandom.hex(24) if @upgrade_available
+  end
+
+  # Only this value can send a visitor back to add another song.
+  def destination_for(songbook)
+    return root_path(songbook: songbook.token) if params[:then] == "add_song" && !songbook.full?
+
+    songbook
+  end
+
   # A bulk change sends one dimension so the other can stay mixed.
   def requested_layout(require_all: true)
-    return if require_all && !(params.key?(:size) && params.key?(:columns))
+    size = requested_size(require_all)
+    columns = requested_columns(require_all)
+    size.merge(columns).presence if size && columns
+  end
 
-    attributes = {}
-    if params.key?(:size)
-      size = params[:size].to_s
-      return unless SongbookEntry::SIZES.include?(size)
-      attributes[:size] = size
-    end
+  def requested_size(required)
+    return {} unless required || params.key?(:size)
 
-    if params.key?(:columns)
-      mode = SongbookEntry::COLUMN_MODES[params[:columns].to_s]
-      return unless mode
-      attributes.merge!(mode)
-    end
+    size = params[:size].to_s
+    { size: size } if SongbookEntry::SIZES.include?(size)
+  end
 
-    attributes.presence
+  def requested_columns(required)
+    return {} unless required || params.key?(:columns)
+
+    SongbookEntry::COLUMN_MODES[params[:columns].to_s]
   end
 
   def render_layout_error
@@ -111,10 +113,8 @@ class SongbooksController < ApplicationController
   # the order that survived. One sheet or several arrive the same way, and a
   # request that arrives with more than a set may hold is cut to size.
   def requested_lyrics
-    tokens = Array(params[:lyric_tokens].presence || params[:lyric_token])
-      .map(&:to_s)
-      .uniq
-      .first(Songbook.new_book_limit)
+    supplied = params[:lyric_tokens].presence || params[:lyric_token]
+    tokens = Array(supplied).map(&:to_s).uniq.first(Songbook.new_book_limit)
     by_token = Lyric.active.where(token: tokens).index_by(&:token)
 
     tokens.filter_map { |token| by_token[token] }

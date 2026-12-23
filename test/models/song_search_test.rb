@@ -14,15 +14,21 @@ class SongSearchTestCase < ActiveSupport::TestCase
 
   def row(id: 1, title:, artist: "Somebody", album: "Some Album")
     LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
+      id:, title:, artist:, album:,
       duration: 214.0,
       plain_lyrics: "A printable line",
       synced_lyrics: nil,
       instrumental: false
     )
+  end
+
+  def timeout_client(timeouts)
+    client = Object.new
+    client.define_singleton_method(:search) do |_, **options|
+      timeouts << options.fetch(:timeout)
+      []
+    end
+    client
   end
 end
 
@@ -161,11 +167,7 @@ class SongSearchBudgetTest < SongSearchTestCase
     timeouts = []
     ticks = [ 0.0, 0.0, 2.0 ]
     clock = -> { ticks.shift || 2.0 }
-    client = Object.new
-    client.define_singleton_method(:search) do |_, **options|
-      timeouts << options.fetch(:timeout)
-      []
-    end
+    client = timeout_client(timeouts)
 
     search = SongSearch.new(query: "three little witches")
     assert search.perform(client: client, clock: clock)
@@ -176,11 +178,7 @@ class SongSearchBudgetTest < SongSearchTestCase
 
   test "lets the client retry a busy source within the ladder's budget" do
     calls = []
-    client = Object.new
-    client.define_singleton_method(:search) do |query, **options|
-      calls << [ query, options ]
-      []
-    end
+    client = options_client(calls)
 
     search = SongSearch.new(query: "the kiss")
     assert search.perform(client: client)
@@ -198,6 +196,17 @@ class SongSearchBudgetTest < SongSearchTestCase
     assert search.perform(client: client_recording(calls) { |_| [] }, clock: -> { 0.0 })
 
     assert_equal 9, calls.size
+  end
+
+  private
+
+  def options_client(calls)
+    client = Object.new
+    client.define_singleton_method(:search) do |query, **options|
+      calls << [ query, options ]
+      []
+    end
+    client
   end
 end
 
@@ -281,11 +290,7 @@ class SongSearchOutageTest < SongSearchTestCase
     timeouts = []
     ticks = [ 0.0, 0.0, 4.6 ]
     clock = -> { ticks.shift || 4.6 }
-    client = Object.new
-    client.define_singleton_method(:search) do |_, **options|
-      timeouts << options.fetch(:timeout)
-      []
-    end
+    client = timeout_client(timeouts)
 
     search = SongSearch.new(query: "three little witches")
     assert search.perform(client: client, clock: clock)
@@ -366,12 +371,7 @@ class SongSearchRelevanceTest < SongSearchTestCase
     result = row(title: "Battle Belongs", artist: "Phil Wickham")
     fields = []
 
-    client = Object.new
-    client.define_singleton_method(:search) { |_, **| [] }
-    client.define_singleton_method(:search_by_fields) do |track_name:, artist_name:, **|
-      fields << [ track_name, artist_name ]
-      [ result ]
-    end
+    client = field_client(fields, result)
 
     search = SongSearch.new(query: "Battle Belongs by Phil Wickham")
     assert search.perform(client: client)
@@ -389,6 +389,18 @@ class SongSearchRelevanceTest < SongSearchTestCase
     assert search.perform(client: client_recording([]) { [ wrong_order, album_match, wanted ] })
 
     assert_equal [ wanted ], search.results
+  end
+
+  private
+
+  def field_client(fields, result)
+    client = Object.new
+    client.define_singleton_method(:search) { |_, **| [] }
+    client.define_singleton_method(:search_by_fields) do |track_name:, artist_name:, **|
+      fields << [ track_name, artist_name ]
+      [ result ]
+    end
+    client
   end
 end
 
@@ -440,6 +452,23 @@ class SongSearchCloseMatchTest < SongSearchTestCase
 end
 
 class SongSearchSpellingTest < SongSearchTestCase
+  SPELLING_EXAMPLES = [
+    [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
+    [ "Stick togetther", "stick together", "Stick Together", "John Mark Nelson" ],
+    [ "Elpaso city", "el paso city", "El Paso City", "Marty Robbins" ],
+    [ "Videophone", "video phone", "Video Phone", "Beyoncé" ],
+    [ "Babycomback Player", "baby come back player", "Baby Come Back", "Player" ],
+    [ "Lost and Found by Revivialists", "lost and found revivalists", "Lost and Found", "The Revivalists" ],
+    [ "Colours of the Wind", "colors of the wind", "Colors of the Wind", "Vanessa Williams" ],
+    [ "Itts a heartache", "its a heartache", "It's a Heartache", "Bonnie Tyler" ],
+    [ "Obssesed Olivia Rodrigo", "obsessed olivia rodrigo", "obsessed", "Olivia Rodrigo" ],
+    [ "Gratefull Heart", "grateful heart", "Grateful Heart", "ManifestMusic.Studio" ],
+    [ "Pop! Illlt", "pop illit", "Pop", "ILLIT" ],
+    [ "Wedding Song by Paul Stokey", "wedding song paul stookey", "The Wedding Song", "Paul Stookey" ],
+    [ "Texa Hold'em", "texas hold 'em", "Texas Hold 'Em", "Beyoncé" ],
+    [ "A Living Prayer Allison Kraus", "a living prayer alison krauss", "A Living Prayer", "Alison Krauss" ]
+  ].freeze
+
   test "a complete title with a missing space or short typo needs no extra request" do
     wanted = row(title: "Red Sky in the Morning")
     decoy = row(title: "Red Sky in the Evening")
@@ -455,36 +484,12 @@ class SongSearchSpellingTest < SongSearchTestCase
   end
 
   test "recovers spelling and spacing misses before single-word searches" do
-    examples = [
-      [ "Amour plsatique", "amour plastique", "Amour plastique", "Videoclub" ],
-      [ "Stick togetther", "stick together", "Stick Together", "John Mark Nelson" ],
-      [ "Elpaso city", "el paso city", "El Paso City", "Marty Robbins" ],
-      [ "Videophone", "video phone", "Video Phone", "Beyoncé" ],
-      [ "Babycomback Player", "baby come back player", "Baby Come Back", "Player" ],
-      [ "Lost and Found by Revivialists", "lost and found revivalists", "Lost and Found", "The Revivalists" ],
-      [ "Colours of the Wind", "colors of the wind", "Colors of the Wind", "Vanessa Williams" ],
-      [ "Itts a heartache", "its a heartache", "It's a Heartache", "Bonnie Tyler" ],
-      [ "Obssesed Olivia Rodrigo", "obsessed olivia rodrigo", "obsessed", "Olivia Rodrigo" ],
-      [ "Gratefull Heart", "grateful heart", "Grateful Heart", "ManifestMusic.Studio" ],
-      [ "Pop! Illlt", "pop illit", "Pop", "ILLIT" ],
-      [ "Wedding Song by Paul Stokey", "wedding song paul stookey", "The Wedding Song", "Paul Stookey" ],
-      [ "Texa Hold'em", "texas hold 'em", "Texas Hold 'Em", "Beyoncé" ],
-      [ "A Living Prayer Allison Kraus", "a living prayer alison krauss", "A Living Prayer", "Alison Krauss" ]
-    ]
-    examples.each_with_index do |(_, _, title, artist), index|
+    SPELLING_EXAMPLES.each_with_index do |(_, _, title, artist), index|
       Song.create!(source_id: index + 1, title: title, artist: artist, last_verified_at: Time.current)
     end
 
-    examples.each do |query, request, title, artist|
-      wanted = row(title: title, artist: artist)
-      calls = []
-      client = client_recording(calls) { |words| words == request ? [ wanted ] : [] }
-      client.define_singleton_method(:search_by_fields) { |**| [] }
-
-      search = SongSearch.new(query: query)
-      assert search.perform(client: client)
-      assert_equal [ wanted ], search.results, query
-      assert_equal request, calls.second, query
+    SPELLING_EXAMPLES.each do |query, request, title, artist|
+      assert_spelling_recovered(query, request, title, artist)
     end
   end
 
@@ -510,5 +515,19 @@ class SongSearchSpellingTest < SongSearchTestCase
     assert search.perform(client: client, clock: -> { calls.size.to_f })
 
     assert_equal [ wanted ], search.results
+  end
+
+  private
+
+  def assert_spelling_recovered(query, request, title, artist)
+    wanted = row(title: title, artist: artist)
+    calls = []
+    client = client_recording(calls) { |words| words == request ? [ wanted ] : [] }
+    client.define_singleton_method(:search_by_fields) { |**| [] }
+
+    search = SongSearch.new(query: query)
+    assert search.perform(client: client)
+    assert_equal [ wanted ], search.results, query
+    assert_equal request, calls.second, query
   end
 end

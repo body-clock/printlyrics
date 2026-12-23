@@ -74,11 +74,21 @@ class SongbookPurchase < ApplicationRecord
   end
 
   def confirmed?(checkout)
+    matches_purchase?(checkout) && paid_in_full?(checkout) && valid_payment_intent?(checkout)
+  end
+
+  def matches_purchase?(checkout)
     songbook.present? && checkout_session_id.present? &&
-      checkout[:id] == checkout_session_id && checkout[:client_reference_id] == reference &&
-      checkout[:mode] == "payment" && checkout[:livemode] == Rails.env.production? &&
+      checkout[:id] == checkout_session_id && checkout[:client_reference_id] == reference
+  end
+
+  def paid_in_full?(checkout)
+    checkout[:mode] == "payment" && checkout[:livemode] == Rails.env.production? &&
       checkout[:status] == "complete" && checkout[:payment_status] == "paid" &&
-      checkout[:amount_total] == amount_cents && checkout[:currency] == currency &&
-      checkout[:payment_intent].is_a?(String) && checkout[:payment_intent].present?
+      checkout[:amount_total] == amount_cents && checkout[:currency] == currency
+  end
+
+  def valid_payment_intent?(checkout)
+    checkout[:payment_intent].is_a?(String) && checkout[:payment_intent].present?
   end
 end

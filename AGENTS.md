@@ -28,6 +28,9 @@ and configuration files as the source of truth for versions and tooling.
 - Browser tests: `bin/rails test:system` (Selenium with headless Chrome).
 - Ruby style: `bin/rubocop path/to/changed_file.rb`. Asset verification:
   `bin/rails assets:precompile`.
+- Stimulus controllers: `npm ci --ignore-scripts` installs ESLint for local
+  checks, then `npm run lint` checks the controllers and their helpers.
+  Only linting and the full CI pipeline need Node.js for application work.
 - Security checks: `bin/brakeman --no-pager`, `bin/bundler-audit`, and
   `bin/importmap audit`. Dependency audits require network access.
 - `bin/ci` runs the local pipeline in `config/ci.rb`, including setup and

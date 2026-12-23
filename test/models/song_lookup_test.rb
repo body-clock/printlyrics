@@ -2,18 +2,7 @@ require "test_helper"
 
 class SongLookupTest < ActiveSupport::TestCase
   test "successful lookup exposes a signed catalog token without persisting" do
-    result = LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
-      duration: 214,
-      plain_lyrics: "Love, rising",
-      synced_lyrics: nil,
-      instrumental: false
-    )
-    client = Object.new
-    client.define_singleton_method(:find) { |_| result }
+    client = lookup_client
     lookup = SongLookup.new
 
     assert_no_difference([ "Lyric.count", "Song.count" ]) do
@@ -43,5 +32,15 @@ class SongLookupTest < ActiveSupport::TestCase
     Object.new.tap do |client|
       client.define_singleton_method(:find) { |_| raise error }
     end
+  end
+
+  def lookup_client
+    result = LrcLibResult.new(
+      id: 42, title: "The Kiss", artist: "Judee Sill", album: "Heart Food",
+      duration: 214, plain_lyrics: "Love, rising", synced_lyrics: nil, instrumental: false
+    )
+    client = Object.new
+    client.define_singleton_method(:find) { |_| result }
+    client
   end
 end

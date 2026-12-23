@@ -1,5 +1,12 @@
 class CreateFeedbacks < ActiveRecord::Migration[8.1]
   def change
+    create_feedbacks
+    add_index :feedbacks, :created_at
+  end
+
+  private
+
+  def create_feedbacks
     create_table :feedbacks do |t|
       # Which form the visitor used: the search-miss prompt on the entry panel,
       # or the feedback page.
@@ -19,7 +26,5 @@ class CreateFeedbacks < ActiveRecord::Migration[8.1]
 
       t.timestamps
     end
-
-    add_index :feedbacks, :created_at
   end
 end

@@ -8,16 +8,7 @@ class OmniauthCallbacksController < ApplicationController
   def create
     sign_in = GoogleSignIn.new(request.env["omniauth.auth"])
     user = sign_in.call
-
-    start_new_session_for(user)
-    if sign_in.created?
-      remember_page_response("Account Created", account_method: "google")
-    else
-      remember_page_response("Account Signed In", account_method: "google")
-    end
-    redirect_to after_authentication_url,
-      notice: flash[:notice].presence ||
-        (sign_in.created? ? t("accounts.created") : t("accounts.login.welcome_back"))
+    complete_sign_in(user, method: "google", created: sign_in.created?)
   rescue GoogleSignIn::Refused => error
     # The message names what was refused, never the payload it refused.
     Rails.logger.info("Google sign-in refused (#{error.message}).")

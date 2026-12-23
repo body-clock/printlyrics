@@ -8,13 +8,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     policy = response.headers["Content-Security-Policy"]
     assert policy, "expected a Content-Security-Policy header"
 
-    assert_includes policy, "default-src 'self'"
-    assert_includes policy, "object-src 'none'"
-    assert_includes policy, "script-src 'self' #{Rails.configuration.x.umami_origin} https://challenges.cloudflare.com 'nonce-"
-    assert_includes policy, "frame-src https://challenges.cloudflare.com"
-    assert_includes policy, "style-src 'self' https: 'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps='"
-    assert_includes policy, "style-src-attr 'unsafe-inline'"
-    assert_includes policy, "frame-ancestors 'none'"
+    assert_policy_directives(policy)
     assert_no_match(/unsafe-eval/, policy)
     assert_no_match(/script-src[^;]*'unsafe-inline'/, policy)
     assert_no_match(/style-src\s[^;]*'unsafe-inline'/, policy)
@@ -44,15 +38,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     get root_path
 
     nonce = response.body[/<script[^>]*\bnonce="([^"]+)"/, 1]
-    # Data blocks (importmap, JSON-LD) are not subject to script-src; executable
-    # inline scripts (module or classic) must carry the nonce.
-    executable = response.body.scan(/<script[^>]*>/).reject do |tag|
-      tag.include?("src=") || tag.match?(/type="(?:application\/ld\+json|importmap)"/)
-    end
-    assert executable.any?, "expected executable inline scripts in the page"
-    executable.each do |tag|
-      assert_includes tag, %(nonce="#{nonce}"), "executable inline script missing nonce: #{tag}"
-    end
+    assert_inline_nonces(nonce)
 
     response.body.scan(/<script[^>]*\bsrc="([^"]+)"/).flatten.each do |src|
       assert_match(%r{\A(?:#{Regexp.escape(Rails.configuration.x.umami_origin)}|https://challenges\.cloudflare\.com|/)}, src, "external script not allowlisted: #{src}")
@@ -77,5 +63,29 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.headers["Content-Security-Policy"], "default-src 'self'"
+  end
+
+  private
+
+  def assert_policy_directives(policy)
+    assert_includes policy, "default-src 'self'"
+    assert_includes policy, "object-src 'none'"
+    assert_includes policy, "script-src 'self' #{Rails.configuration.x.umami_origin} https://challenges.cloudflare.com 'nonce-"
+    assert_includes policy, "frame-src https://challenges.cloudflare.com"
+    assert_includes policy, "style-src 'self' https: 'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps='"
+    assert_includes policy, "style-src-attr 'unsafe-inline'"
+    assert_includes policy, "frame-ancestors 'none'"
+  end
+
+  def assert_inline_nonces(nonce)
+    # Data blocks (importmap, JSON-LD) are not subject to script-src; executable
+    # inline scripts (module or classic) must carry the nonce.
+    executable = response.body.scan(/<script[^>]*>/).reject do |tag|
+      tag.include?("src=") || tag.match?(/type="(?:application\/ld\+json|importmap)"/)
+    end
+    assert executable.any?, "expected executable inline scripts in the page"
+    executable.each do |tag|
+      assert_includes tag, %(nonce="#{nonce}"), "executable inline script missing nonce: #{tag}"
+    end
   end
 end

@@ -24,28 +24,42 @@ class SpamCheckTest < ApplicationSystemTestCase
     source = Object.new
     source.define_singleton_method(:search) { |*, **| [] }
 
-    with_turnstile_site_key("test-key") do
-      with_turnstile_client(verifier) do
-        with_lrc_lib_client(source) do
-          inject_on_new_document(WIDGET)
-          visit root_path
-          fill_in "query", with: "A song nobody has"
-          click_button "Search"
-          assert_text "No matches found"
-          click_button "Send request"
-
-          assert_text "Running a quick spam check"
-          assert_equal 0, Feedback.count
-          page.execute_script("window.challenge.options['error-callback']()")
-          assert_text "Running a quick spam check"
-
-          page.execute_script("window.answerChallenge()")
-          assert_text I18n.t("feedbacks.created")
-        end
-      end
-    end
+    submit_during_challenge(verifier, source)
 
     assert_equal "A song nobody has", Feedback.sole.query
     assert_equal [ "a-token" ], Array.new(tokens.size) { tokens.pop }
+  end
+
+  private
+
+  def request_missing_song
+    inject_on_new_document(WIDGET)
+    visit root_path
+    fill_in "query", with: "A song nobody has"
+    click_button "Search"
+    assert_text "No matches found"
+    click_button "Send request"
+  end
+
+  def complete_challenge
+    assert_text "Running a quick spam check"
+    assert_equal 0, Feedback.count
+    page.execute_script("window.challenge.options['error-callback']()")
+    assert_text "Running a quick spam check"
+
+    page.execute_script("window.answerChallenge()")
+    assert_text I18n.t("feedbacks.created")
+  end
+
+  def submit_during_challenge(verifier, source)
+    with_turnstile_site_key("test-key") do
+      with_turnstile_client(verifier) do
+        with_lrc_lib_client(source) do
+          request_missing_song
+
+          complete_challenge
+        end
+      end
+    end
   end
 end

@@ -27,11 +27,7 @@ class GoogleSignIn
   end
 
   def call
-    raise Refused, "Google sign-in is not configured" unless self.class.configured?
-    raise Refused, "no Google payload arrived" if auth.blank?
-    raise Refused, "the payload is not a Google one" unless provider == PROVIDER
-    raise Refused, "no Google uid arrived" if uid.blank?
-
+    validate_payload!
     identity = Identity.find_by(provider: PROVIDER, uid: uid)
     return identity.user if identity
 
@@ -46,6 +42,13 @@ class GoogleSignIn
   def created? = @created
 
   private
+
+  def validate_payload!
+    raise Refused, "Google sign-in is not configured" unless self.class.configured?
+    raise Refused, "no Google payload arrived" if auth.blank?
+    raise Refused, "the payload is not a Google one" unless provider == PROVIDER
+    raise Refused, "no Google uid arrived" if uid.blank?
+  end
 
   def auth
     @auth || {}

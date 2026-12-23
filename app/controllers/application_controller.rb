@@ -67,13 +67,20 @@ class ApplicationController < ActionController::Base
   #   Vary: Accept   lets caches key HTML and Markdown apart
   def expose_markdown_twin(html_path:, markdown_path: "#{html_path}.md")
     @markdown_url = request.base_url + markdown_path
+    vary_by_accept
+    response.headers["Link"] = alternate_link(html_path, markdown_path)
+  end
+
+  def vary_by_accept
     vary = response.headers["Vary"].to_s.split(",").map(&:strip).reject(&:empty?)
     response.headers["Vary"] = (vary + [ "Accept" ]).uniq.join(", ")
-    response.headers["Link"] =
-      if request.format.md?
-        %(<#{html_path}>; rel="alternate"; type="text/html")
-      else
-        %(<#{markdown_path}>; rel="alternate"; type="text/markdown")
-      end
+  end
+
+  def alternate_link(html_path, markdown_path)
+    if request.format.md?
+      %(<#{html_path}>; rel="alternate"; type="text/html")
+    else
+      %(<#{markdown_path}>; rel="alternate"; type="text/markdown")
+    end
   end
 end

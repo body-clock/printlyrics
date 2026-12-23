@@ -21,18 +21,21 @@ module SongSource
   # never leaves this method.
   def report_source_failure(error)
     Rails.logger.warn("LRCLIB unavailable during #{controller_name}##{action_name}: #{error.message}")
-    detail = {
+    detail = failure_details(error)
+    if error.source_unavailable?
+      Honeybadger.event("lrclib_source_failure", detail)
+    else
+      Honeybadger.notify(error, context: detail)
+    end
+  end
+
+  def failure_details(error)
+    {
       action: action_name,
       endpoint: error.endpoint,
       status: error.status,
       attempts: error.attempts,
       detail: error.detail
     }.compact
-
-    if error.source_unavailable?
-      Honeybadger.event("lrclib_source_failure", detail)
-    else
-      Honeybadger.notify(error, context: detail)
-    end
   end
 end

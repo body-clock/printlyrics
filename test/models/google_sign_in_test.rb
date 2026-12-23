@@ -1,20 +1,6 @@
 require "test_helper"
 
 class GoogleSignInTest < ActiveSupport::TestCase
-  def google_auth(uid: "google-uid-1", email: "person@example.test", email_verified: true,
-    provider: "google_oauth2")
-    OmniAuth::AuthHash.new(
-      provider: provider,
-      uid: uid,
-      info: {
-        name: "Google Person",
-        email: email_verified ? email : nil,
-        unverified_email: email,
-        email_verified: email_verified
-      }
-    )
-  end
-
   def sign_in(**options) = GoogleSignIn.new(google_auth(**options))
 
   test "a verified address with no account creates one and links it" do
@@ -33,11 +19,8 @@ class GoogleSignInTest < ActiveSupport::TestCase
 
   test "an existing password account is not claimed by a Google sign-in" do
     with_google_configured do
-      existing = User.create!(
-        email_address: "person@example.test",
-        password: "long-password",
-        password_confirmation: "long-password"
-      )
+      existing = User.create!(email_address: "person@example.test",
+        password: "long-password", password_confirmation: "long-password")
 
       assert_raises(GoogleSignIn::Refused) { sign_in.call }
       assert_equal 1, User.count

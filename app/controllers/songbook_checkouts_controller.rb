@@ -12,14 +12,7 @@ class SongbookCheckoutsController < ApplicationController
     return completed(book) if book.upgraded?
     return unavailable(book) unless SongbookCheckout.available_for?(book)
 
-    book = Songbook.renew_retention!(book.token)
-    browser_key = session[:songbook_buyer] ||= SecureRandom.hex(24)
-    origin = Rails.env.production? ? "https://printlyrics.app" : request.base_url
-    path = self.class.checkout_factory.call.start(book, browser_key:, origin:)
-    return completed(book) unless path
-
-    response.set_header("Referrer-Policy", "no-referrer")
-    redirect_to "https://checkout.stripe.com/#{path}", allow_other_host: true, status: :see_other
+    start_checkout(Songbook.renew_retention!(book.token))
   rescue SongbookCheckout::Unavailable
     unavailable(book)
   rescue SongbookCheckout::InProgress
@@ -44,6 +37,16 @@ class SongbookCheckoutsController < ApplicationController
   end
 
   private
+
+  def start_checkout(book)
+    browser_key = session[:songbook_buyer] ||= SecureRandom.hex(24)
+    origin = Rails.env.production? ? "https://printlyrics.app" : request.base_url
+    path = self.class.checkout_factory.call.start(book, browser_key:, origin:)
+    return completed(book) unless path
+
+    response.set_header("Referrer-Policy", "no-referrer")
+    redirect_to "https://checkout.stripe.com/#{path}", allow_other_host: true, status: :see_other
+  end
 
   def find_purchase
     response.set_header("Referrer-Policy", "no-referrer")

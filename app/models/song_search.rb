@@ -38,11 +38,12 @@ class SongSearch
   def perform(client:, clock: nil, limit: RESULT_LIMIT)
     return false unless valid?
 
-    @limit = limit
+    @song_query = SongQuery.new(query)
+    @retry_title = @song_query.retry_title
     @attempts = []
     @close_matches = []
     @deadline_reached = false
-    @results = find_results(client, clock || DEFAULT_CLOCK)
+    @results = find_results(client, clock || DEFAULT_CLOCK, limit)
     true
   end
 
@@ -61,77 +62,72 @@ class SongSearch
   # rows all fail scoring is skipped rather than answered with. If every tier
   # fails, the rows that carry a title the visitor typed in full are kept aside
   # in `close_matches` for the visitor to judge.
-  def find_results(client, clock)
-    song_query = SongQuery.new(query)
-    @retry_title = song_query.retry_title
+  def find_results(client, clock, limit)
     started_at = clock.call
-    expires_at = started_at + DEADLINE_SECONDS
-    failure = nil
     rejected = []
+    each_response(client, clock, started_at) do |rows|
+      accepted = rank(rows)
+      return accepted.first(limit) if accepted.any?
+      rejected.concat(rows)
+    end
+    finish_miss(rejected, clock, started_at)
+  end
 
-    song_query.each_attempt.with_index do |attempt, index|
-      remaining = expires_at - clock.call
+  def each_response(client, clock, started_at)
+    failure = nil
+    each_attempt(clock, started_at) do |attempt, remaining|
+      rows = request(client, attempt, remaining:) { |error| failure = error }
+      next unless rows
+
+      @attempts << { kind: attempt.kind, params: attempt.params, candidates: rows.size }
+      yield rows unless rows.empty?
+    end
+    # A later hit wins, but a failed attempt means we cannot declare a miss.
+    raise failure if failure
+  end
+
+  def each_attempt(clock, started_at)
+    @song_query.each_attempt.with_index do |attempt, index|
+      remaining = started_at + DEADLINE_SECONDS - clock.call
       if index.positive? && remaining <= 0
         @deadline_reached = true
         break
       end
-
-      begin
-        # The client retries a busy source within the time this rung has left,
-        # with backoff and jitter, so a transient overload still answers the
-        # visitor's precise query. An answer with a status is about the source
-        # rather than this query — a rate limit, an edge error, its overload
-        # refusal — so once the client's attempts are spent the next rung would
-        # meet the same refusal and the ladder ends. A timeout or connection
-        # failure is about the request, so the ladder still tries on.
-        rows = request(client, attempt, remaining: remaining)
-      rescue LrcLibClient::ServiceError => error
-        raise if LrcLibClient::RETRYABLE_STATUSES.include?(error.status)
-
-        failure = error
-        next
-      end
-
-      @attempts << { kind: attempt.kind, params: attempt.params, candidates: rows.size }
-      next if rows.empty?
-
-      accepted = song_query.rank(rows, accepted_only: true) do |counts|
-        @attempts.last[:rejections] = counts
-      end
-      return accepted.first(@limit) if accepted.any?
-
-      rejected.concat(rows)
+      yield attempt, remaining
     end
+  end
 
-    # A failure on a broad attempt must not hide a later hit, but a search that
-    # produced no result is still an outage rather than a miss: the caller has
-    # to tell the visitor the source failed, not that the song does not exist.
-    raise failure if failure
+  def rank(rows)
+    @song_query.rank(rows, accepted_only: true) { |counts| @attempts.last[:rejections] = counts }
+  end
 
-    # Still a miss: these are offered as a question, never as the answer.
-    @close_matches = song_query.close_matches(rejected).first(CLOSE_MATCH_LIMIT)
+  def finish_miss(rejected, clock, started_at)
+    @close_matches = @song_query.close_matches(rejected).first(CLOSE_MATCH_LIMIT)
     @elapsed_ms = ((clock.call - started_at) * 1000).round
     []
   end
 
   def request(client, attempt, remaining:)
+    timeout = attempt_timeout(remaining)
+    return client.search_by_fields(**attempt.params, retries: true, timeout:) if attempt.kind == :fields
+
+    client.search(attempt.params[:q], retries: true, timeout:)
+  rescue LrcLibClient::ServiceError => error
+    # A source-wide refusal stops the search. A transport failure can be
+    # specific to this request, so another attempt may still answer.
+    raise if LrcLibClient::RETRYABLE_STATUSES.include?(error.status)
+
+    yield error
+    nil
+  end
+
+  def attempt_timeout(remaining)
     # The budget is checked between attempts, but a single request can outlast
     # it: the client's own read timeout is longer than the ladder's deadline.
     # Passing what is left makes the deadline the visitor sees true, and a late
     # rung gets a usable floor rather than a sliver that only records a timeout.
     # An attempt that still runs with no time left (only the first can) gets the
     # full budget.
-    timeout = if remaining.positive?
-      [ remaining, MIN_ATTEMPT_SECONDS ].max
-    else
-      DEADLINE_SECONDS
-    end
-
-    case attempt.kind
-    when :fields
-      client.search_by_fields(**attempt.params, retries: true, timeout: timeout)
-    else
-      client.search(attempt.params[:q], retries: true, timeout: timeout)
-    end
+    remaining.positive? ? [ remaining, MIN_ATTEMPT_SECONDS ].max : DEADLINE_SECONDS
   end
 end

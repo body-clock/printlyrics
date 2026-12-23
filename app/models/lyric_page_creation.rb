@@ -27,18 +27,20 @@ class LyricPageCreation
     Lyric.transaction do
       song = find_or_create_song(metadata)
 
-      song.with_lock do
-        @lyric = song.lyrics.build(@attributes)
-        @lyric.source_url = "https://lrclib.net/api/get/#{song.source_id}"
-        @lyric.save!
-        song.promote!(metadata)
-      end
+      song.with_lock { save_and_promote(song, metadata) }
     end
 
     true
   rescue ActiveRecord::RecordInvalid
     @lyric ||= Lyric.new(@attributes)
     false
+  end
+
+  def save_and_promote(song, metadata)
+    @lyric = song.lyrics.build(@attributes)
+    @lyric.source_url = "https://lrclib.net/api/get/#{song.source_id}"
+    @lyric.save!
+    song.promote!(metadata)
   end
 
   def catalog_attributes(metadata)

@@ -16,25 +16,15 @@ class LyricPageCreationTestCase < ActiveSupport::TestCase
   private
 
   def build_operation(lyrics: "A printable line")
-    result = LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
-      duration: 214,
-      plain_lyrics: lyrics,
-      synced_lyrics: nil,
-      instrumental: false
-    )
+    result = source_result(lyrics)
+    attributes = { title: "Edited title", artist: "Edited artist", lyrics:, source_url: result.source_url }
+    LyricPageCreation.new(attributes:, catalog_token: SongCatalogToken.issue(result))
+  end
 
-    LyricPageCreation.new(
-      attributes: {
-        title: "Edited title",
-        artist: "Edited artist",
-        lyrics: lyrics,
-        source_url: result.source_url
-      },
-      catalog_token: SongCatalogToken.issue(result)
+  def source_result(lyrics)
+    LrcLibResult.new(
+      id: 42, title: "The Kiss", artist: "Judee Sill", album: "Heart Food",
+      duration: 214, plain_lyrics: lyrics, synced_lyrics: nil, instrumental: false
     )
   end
 end
@@ -47,7 +37,36 @@ class LyricPageCreationTest < LyricPageCreationTestCase
       assert operation.save
     end
 
-    lyric = operation.lyric
+    assert_sourced_lyric(operation.lyric)
+  end
+
+  test "repeat generation reuses the song and keeps counting demand" do
+    first = build_operation
+    assert first.save
+    original_song = first.lyric.song.reload
+
+    travel 1.hour do
+      second = repeat_generation
+      assert_second_print(second.lyric.song.reload, original_song)
+
+      repeat_generation
+      assert_equal 3, original_song.reload.print_page_count
+    end
+  end
+
+  test "concurrent generation reuses the song and increments demand safely" do
+    operations = 2.times.map { build_operation }
+    results = save_concurrently(operations)
+
+    assert_equal [ true, true ], results
+    assert_equal 1, Song.count
+    assert_equal 2, Lyric.count
+    assert_equal 2, Song.first.print_page_count
+  end
+
+  private
+
+  def assert_sourced_lyric(lyric)
     song = lyric.song
     assert_equal "Edited title", lyric.title
     assert_equal "Edited artist", lyric.artist
@@ -58,69 +77,53 @@ class LyricPageCreationTest < LyricPageCreationTestCase
     assert song.last_verified_at
   end
 
-  test "repeat generation reuses the song and keeps counting demand" do
-    first = build_operation
-    assert first.save
-    original_song = first.lyric.song.reload
-    original_updated_at = original_song.updated_at
+  def assert_second_print(song, original_song)
+    assert_equal 2, song.print_page_count
+    assert_equal original_song.updated_at, song.updated_at
+    assert_operator song.last_verified_at, :>, original_song.last_verified_at
+  end
 
-    travel 1.hour do
-      second = build_operation
-      assert_no_difference("Song.count") { assert second.save }
+  def repeat_generation
+    operation = build_operation
+    assert_no_difference("Song.count") { assert operation.save }
+    operation
+  end
 
-      song = second.lyric.song.reload
-      assert_equal 2, song.print_page_count
-      assert_equal original_updated_at, song.updated_at
-      assert_operator song.last_verified_at, :>, original_song.last_verified_at
-
-      third = build_operation
-      assert_no_difference("Song.count") { assert third.save }
-
-      song.reload
-      assert_equal 3, song.print_page_count
+  def save_when_ready(operation, ready, start)
+    Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        ready << true
+        start.pop
+        operation.save
+      end
     end
   end
 
-  test "concurrent generation reuses the song and increments demand safely" do
-    operations = 2.times.map { build_operation }
+  def save_concurrently(operations)
     ready = Queue.new
     start = Queue.new
 
     threads = operations.map do |operation|
-      Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          ready << true
-          start.pop
-          operation.save
-        end
-      end
+      save_when_ready(operation, ready, start)
     end
 
     operations.size.times { ready.pop }
     operations.size.times { start << true }
-    results = threads.map(&:value)
-
-    assert_equal [ true, true ], results
-    assert_equal 1, Song.count
-    assert_equal 2, Lyric.count
-    assert_equal 2, Song.first.print_page_count
+    threads.map(&:value)
   end
 end
 
 class InvalidLyricPageCreationTest < LyricPageCreationTestCase
   test "invalid token safely degrades to manual creation" do
     operation = LyricPageCreation.new(
-      attributes: {
-        title: "Manual",
-        artist: "Person",
-        lyrics: "My own line",
-        source_url: "https://lrclib.net/api/get/999"
-      },
+      attributes: { title: "Manual", artist: "Person", lyrics: "My own line",
+        source_url: "https://lrclib.net/api/get/999" },
       catalog_token: "forged"
     )
 
-    assert_difference("Lyric.count", 1) { assert operation.save }
-    assert_no_difference("Song.count") { }
+    assert_no_difference("Song.count") do
+      assert_difference("Lyric.count", 1) { assert operation.save }
+    end
     assert_nil operation.lyric.song
     assert_nil operation.lyric.source_url
   end

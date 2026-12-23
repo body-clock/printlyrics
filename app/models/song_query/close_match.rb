@@ -7,13 +7,17 @@ class SongQuery::CloseMatch < SongQuery::Match
   def close?
     return false if %i[insufficient_terms ordered_title].include?(rejection_reason)
 
-    title = @title_words.select { |word| Words.significant?(word) }.uniq
+    title = significant_title_words
     return false unless title.any? && title.all? { |word| typed?(word) }
 
     named_artist? || (title.many? && title.size * 2 >= @words.size)
   end
 
   private
+
+  def significant_title_words
+    @title_words.select { |word| Words.significant?(word) }.uniq
+  end
 
   def typed?(word) = @typed.any? { |typed| Words.same_word?(typed, word) }
 

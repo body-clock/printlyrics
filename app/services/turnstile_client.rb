@@ -22,14 +22,11 @@ class TurnstileClient
   TOKEN_MAX_LENGTH = 2048
 
   def initialize(connection: nil, site_key: nil, secret_key: nil, hostnames: nil)
-    @site_key = site_key || Rails.configuration.x.turnstile_site_key
-    @secret_key = secret_key || Rails.configuration.x.turnstile_secret_key
-    @hostnames = hostnames || Rails.configuration.x.turnstile_hostnames
-    @connection = connection || Faraday.new do |faraday|
-      faraday.options.timeout = 10
-      faraday.options.open_timeout = 5
-      faraday.adapter Faraday.default_adapter
-    end
+    config = Rails.configuration.x
+    @site_key = site_key || config.turnstile_site_key
+    @secret_key = secret_key || config.turnstile_secret_key
+    @hostnames = hostnames || config.turnstile_hostnames
+    @connection = connection || build_connection
   end
 
   # True only when Cloudflare confirms the token, for this action, on a hostname
@@ -50,6 +47,14 @@ class TurnstileClient
   end
 
   private
+
+  def build_connection
+    Faraday.new do |faraday|
+      faraday.options.timeout = 10
+      faraday.options.open_timeout = 5
+      faraday.adapter Faraday.default_adapter
+    end
+  end
 
   # A gate is armed only when both keys are present: a site key without its
   # secret is a half-configured host, and rejecting every visitor there would
@@ -74,11 +79,15 @@ class TurnstileClient
       "Content-Type" => "application/x-www-form-urlencoded")
     raise ServiceError, "Siteverify returned #{response.status}" unless response.success?
 
-    parsed = JSON.parse(response.body)
+    parse_response(response.body)
+  rescue JSON::ParserError, Faraday::Error, SocketError, SystemCallError => error
+    raise ServiceError, error.message
+  end
+
+  def parse_response(body)
+    parsed = JSON.parse(body)
     raise ServiceError, "Siteverify returned #{parsed.class}" unless parsed.is_a?(Hash)
 
     parsed
-  rescue JSON::ParserError, Faraday::Error, SocketError, SystemCallError => error
-    raise ServiceError, error.message
   end
 end

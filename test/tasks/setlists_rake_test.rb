@@ -3,11 +3,7 @@ require "rake"
 
 class SetlistsRakeTest < ActiveSupport::TestCase
   test "the report follows lists through to paid books without naming a song" do
-    setlist = Setlist.create!
-    setlist.songs.create!(query: "Secret tune", title: "Secret tune", lyrics: "Line", position: 1, status: "pasted")
-    setlist.songs.create!(query: "Lost tune", position: 2, status: "missing")
-    book = setlist.fill_book!
-    SongbookPurchase.reserve(book, browser_key: "browser").update!(paid_at: Time.current, checkout_session_id: "cs_test", payment_intent_id: "pi_test")
+    create_upgraded_setlist
     Setlist.create!(created_at: 40.days.ago)
 
     output = run_task("setlists:report")
@@ -29,5 +25,13 @@ class SetlistsRakeTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?(name)
     Rake::Task[name].reenable
     capture_io { Rake::Task[name].invoke }.first
+  end
+
+  def create_upgraded_setlist
+    setlist = Setlist.create!
+    setlist.songs.create!(query: "Secret tune", title: "Secret tune", lyrics: "Line", position: 1, status: "pasted")
+    setlist.songs.create!(query: "Lost tune", position: 2, status: "missing")
+    book = setlist.fill_book!
+    SongbookPurchase.reserve(book, browser_key: "browser").update!(paid_at: Time.current, checkout_session_id: "cs_test", payment_intent_id: "pi_test")
   end
 end

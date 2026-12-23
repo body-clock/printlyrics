@@ -26,33 +26,55 @@ export default class extends Controller {
     const tracks = this.trackTargets
     const index = tracks.indexOf(track)
     const neighbor = tracks[index + offset]
-    if (!neighbor) return
+    if (!neighbor || !(await this.saveMove(track, neighbor, offset))) return
 
+    this.moveTrack(track, neighbor, offset, currentTarget)
+    this.announceMove(track, index, offset)
+  }
+
+  saveMove(track, neighbor, offset) {
+    this.beginSave()
+    return updateSongbook(this.urlValue, this.swapTokens(track, neighbor, offset))
+      .then(() => true)
+      .catch(() => {
+        this.showError()
+        return false
+      })
+      .finally(() => this.endSave())
+  }
+
+  swapTokens(track, neighbor, offset) {
     const [first, second] = offset === 1 ? [track, neighbor] : [neighbor, track]
+    return { first_token: first.dataset.previewBinderSong, second_token: second.dataset.previewBinderSong }
+  }
+
+  beginSave() {
     this.saving = true
     this.statusTarget.classList.add("sr-only")
     this.statusTarget.textContent = ""
     this.element.setAttribute("aria-busy", "true")
-    try {
-      await updateSongbook(this.urlValue, {
-        first_token: first.dataset.previewBinderSong,
-        second_token: second.dataset.previewBinderSong
-      })
-    } catch {
-      this.statusTarget.classList.remove("sr-only")
-      this.statusTarget.textContent = this.errorValue
-      return
-    } finally {
-      this.saving = false
-      this.element.removeAttribute("aria-busy")
-    }
+  }
 
+  endSave() {
+    this.saving = false
+    this.element.removeAttribute("aria-busy")
+  }
+
+  showError() {
+    this.statusTarget.classList.remove("sr-only")
+    this.statusTarget.textContent = this.errorValue
+  }
+
+  moveTrack(track, neighbor, offset, currentTarget) {
     // Move the neighbour so the tapped button keeps keyboard focus.
     if (offset === 1) track.before(neighbor)
     else track.after(neighbor)
     const focused = currentTarget === document.activeElement
     this.refreshPositions()
     if (focused && currentTarget.disabled) track.querySelector(".songbook-step:enabled").focus({ preventScroll: true })
+  }
+
+  announceMove(track, index, offset) {
     this.dispatch("reordered", { detail: { index, offset } })
     this.statusTarget.textContent = this.movedValue
       .replace("%{position}", index + offset + 1)

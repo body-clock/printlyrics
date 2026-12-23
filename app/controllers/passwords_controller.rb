@@ -20,14 +20,7 @@ class PasswordsController < ApplicationController
 
   def update
     attributes = password_params
-    missing = %i[password password_confirmation].select { |attribute| attributes[attribute].blank? }
-
-    if missing.any?
-      missing.each { |attribute| @user.errors.add(attribute, :blank) }
-      return render :edit, status: :unprocessable_content
-    end
-
-    if @user.update(attributes)
+    if passwords_present?(attributes) && @user.update(attributes)
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: t("accounts.password_reset.updated")
     else
@@ -36,6 +29,12 @@ class PasswordsController < ApplicationController
   end
 
   private
+
+  def passwords_present?(attributes)
+    missing = %i[password password_confirmation].select { |attribute| attributes[attribute].blank? }
+    missing.each { |attribute| @user.errors.add(attribute, :blank) }
+    missing.empty?
+  end
 
   def set_user_by_token
     @user = User.find_by_password_reset_token!(params[:token])

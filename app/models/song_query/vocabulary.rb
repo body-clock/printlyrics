@@ -18,12 +18,7 @@ class SongQuery::Vocabulary
 
   def initialize(songs)
     @index = {}
-    songs.each do |title, artist|
-      terms = spellings(title).merge(spellings(artist)).freeze
-      terms.each_key do |word|
-        (@index[word] ||= []) << terms
-      end
-    end
+    songs.each { |title, artist| index_song(title, artist) }
     @index.each_value(&:freeze)
     @index.freeze
   end
@@ -35,16 +30,7 @@ class SongQuery::Vocabulary
     anchors = words.filter_map { |token| @index[Words.fold(token)] }
     seen = Set.new.compare_by_identity
     anchors.sort_by(&:size).each do |candidates|
-      best = nil
-      candidates.each do |terms|
-        next unless seen.add?(terms)
-
-        changes = replacements(words, terms)
-        next unless changes
-        return {} if changes.empty?
-
-        best = changes if !best || changes.size < best.size
-      end
+      best = best_correction(words, candidates, seen)
       return best if best
     end
     {}
@@ -52,17 +38,31 @@ class SongQuery::Vocabulary
 
   private
 
+  def index_song(title, artist)
+    terms = spellings(title).merge(spellings(artist)).freeze
+    terms.each_key { |word| (@index[word] ||= []) << terms }
+  end
+
+  def best_correction(words, candidates, seen)
+    candidates.lazy.filter_map do |terms|
+      next unless seen.add?(terms)
+
+      changes = replacements(words, terms)
+      return changes if changes&.empty?
+
+      changes
+    end.min_by(&:size)
+  end
+
   # Never form a compound across the boundary between title and performer.
   def spellings(text)
     tokens = Words.tokenize(text)
-    terms = {}
-    (1..3).each do |size|
+    (1..3).each_with_object({}) do |size, terms|
       tokens.each_cons(size) do |part|
         key = Words.fold(part.join)
         terms[key] ||= size == 1 ? key : part.join(" ")
       end
     end
-    terms
   end
 
   def replacements(words, terms)
@@ -81,8 +81,12 @@ class SongQuery::Vocabulary
     terms.each do |candidate, spelling|
       next if candidate.match?(/\d/)
       return spelling if Words.same_word?(word, candidate)
-      return spelling if word.size == candidate.size + 1 && word.squeeze == candidate
+      return spelling if repeated_letter?(word, candidate)
     end
     nil
+  end
+
+  def repeated_letter?(word, candidate)
+    word.size == candidate.size + 1 && word.squeeze == candidate
   end
 end

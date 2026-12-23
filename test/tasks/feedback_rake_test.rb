@@ -3,9 +3,7 @@ require "rake"
 
 class FeedbackRakeTest < ActiveSupport::TestCase
   test "list prints each submission with its surface, note, and reply address" do
-    older = Feedback.create!(surface: "search_miss", query: "A song nobody has", verified: true)
-    older.update_column(:created_at, 2.days.ago)
-    Feedback.create!(surface: "feedback_page", message: "Three columns, please.", contact_email: "singer@example.com")
+    create_submissions
 
     output, = capture_io { list_task.invoke }
 
@@ -73,5 +71,11 @@ class FeedbackRakeTest < ActiveSupport::TestCase
   def rake_task(name)
     Rails.application.load_tasks unless Rake::Task.task_defined?(name)
     Rake::Task[name].tap(&:reenable)
+  end
+
+  def create_submissions
+    older = Feedback.create!(surface: "search_miss", query: "A song nobody has", verified: true)
+    older.update_column(:created_at, 2.days.ago)
+    Feedback.create!(surface: "feedback_page", message: "Three columns, please.", contact_email: "singer@example.com")
   end
 end

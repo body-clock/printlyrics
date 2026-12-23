@@ -4,38 +4,11 @@ module LyricSearch
   include SongSource
 
   def search
-    @lyric = Lyric.new
-    @songbook = songbook_context
-    @query = params[:query].to_s.strip
-    # Going back to a list the visitor has already seen is not another search.
-    @reopened = params[:reopened].present?
+    search = prepare_search
+    return render_search_results(search) if search.perform(client: lrc_lib_client)
 
-    search = SongSearch.new(query: @query)
-
-    if search.perform(client: lrc_lib_client)
-      @results = search.results
-
-      if search.empty?
-        unless @reopened
-          SearchMiss.record(search, in_songbook: @songbook.present?, visit_sheet_count: visit.sheet_count)
-        end
-
-        # A search that found nothing still tells us the song's name, and the
-        # manual form on this page can use it: the sheet is made from the
-        # visitor's own words either way.
-        @lyric = Lyric.new(title: @query)
-        @retry_title = search.retry_title
-        @close_matches = search.close_matches
-        @search_status = t(@close_matches.any? ? "lyrics.search.close" : "lyrics.search.empty")
-      else
-        @search_status = t("lyrics.search.status", count: @results.size)
-      end
-
-      render :new, status: :ok
-    else
-      @search_error = search.errors.first&.message
-      render :new, status: :unprocessable_content
-    end
+    @search_error = search.errors.first&.message
+    render :new, status: :unprocessable_content
   rescue LrcLibClient::ServiceError => error
     report_source_failure(error)
     @search_error = t("songs.errors.service")
@@ -43,16 +16,8 @@ module LyricSearch
   end
 
   def select
-    @query = params[:query].to_s.strip
-    @songbook = songbook_context
-
-    lookup = SongLookup.new
-    lookup.perform(params[:result_id], client: lrc_lib_client)
-
-    @lyric = lookup.lyric
-    @loaded_status = t("lyrics.status.loaded")
-    @catalog_token = lookup.catalog_token
-
+    set_search_context
+    load_selection
     render :new, status: :ok
   rescue LrcLibClient::NotFoundError
     render_select_error(t("songs.errors.unavailable"), :unprocessable_content)
@@ -65,6 +30,47 @@ module LyricSearch
   end
 
   private
+
+  def set_search_context
+    @query = params[:query].to_s.strip
+    @songbook = songbook_context
+  end
+
+  def prepare_search
+    set_search_context
+    @lyric = Lyric.new
+    # Going back to a list the visitor has already seen is not another search.
+    @reopened = params[:reopened].present?
+    SongSearch.new(query: @query)
+  end
+
+  def render_search_results(search)
+    @results = search.results
+    if search.empty?
+      prepare_manual_entry(search)
+    else
+      @search_status = t("lyrics.search.status", count: @results.size)
+    end
+    render :new, status: :ok
+  end
+
+  def prepare_manual_entry(search)
+    SearchMiss.record(search, in_songbook: @songbook.present?, visit_sheet_count: visit.sheet_count) unless @reopened
+
+    # A missed search still gives the manual form a title.
+    @lyric = Lyric.new(title: @query)
+    @retry_title = search.retry_title
+    @close_matches = search.close_matches
+    @search_status = t(@close_matches.any? ? "lyrics.search.close" : "lyrics.search.empty")
+  end
+
+  def load_selection
+    lookup = SongLookup.new
+    lookup.perform(params[:result_id], client: lrc_lib_client)
+    @lyric = lookup.lyric
+    @loaded_status = t("lyrics.status.loaded")
+    @catalog_token = lookup.catalog_token
+  end
 
   def render_select_error(message, status, retry_result_id: nil)
     @lyric = Lyric.new(title: @query)

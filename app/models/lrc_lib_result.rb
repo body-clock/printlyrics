@@ -30,17 +30,19 @@ class LrcLibResult
     title = normalize_title(row["trackName"].to_s.strip, artist)
     return unless id&.positive? && title.present? && artist.present?
 
-    new(
-      id: id,
-      title: title,
-      artist: artist,
+    new(id:, title:, artist:, **track_attributes(row))
+  end
+
+  def self.track_attributes(row)
+    {
       album: row["albumName"].to_s.strip,
       duration: row["duration"].to_f,
       plain_lyrics: row["plainLyrics"].is_a?(String) ? row["plainLyrics"] : nil,
       synced_lyrics: row["syncedLyrics"].is_a?(String) ? row["syncedLyrics"] : nil,
       instrumental: row["instrumental"] == true
-    )
+    }
   end
+  private_class_method :track_attributes
 
   # The source's own separators, so an artist field that already leads the
   # title can be removed before the bracketed upload noise is.
@@ -80,11 +82,7 @@ class LrcLibResult
   # instead of the tens of kilobytes the source sends.
   def cache_attributes(lyrics: false)
     {
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
-      duration: duration,
+      id:, title:, artist:, album:, duration:,
       plain_lyrics: lyrics ? plain_lyrics : nil,
       synced_lyrics: lyrics ? synced_lyrics : nil,
       instrumental: instrumental

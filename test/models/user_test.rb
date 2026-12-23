@@ -3,11 +3,7 @@ require "test_helper"
 class UserTest < ActiveSupport::TestCase
   test "a password below the minimum is refused" do
     short = "a" * (User::PASSWORD_MINIMUM_LENGTH - 1)
-    user = User.new(
-      email_address: "short@example.test",
-      password: short,
-      password_confirmation: short
-    )
+    user = User.new(email_address: "short@example.test", password: short, password_confirmation: short)
 
     assert_not user.valid?
     assert user.errors.of_kind?(:password, :too_short)

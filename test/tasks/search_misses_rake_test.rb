@@ -8,12 +8,7 @@ class SearchMissesRakeTest < ActiveSupport::TestCase
     record("Another Song")
 
     output = run_task("search_misses:report")
-    assert_includes output, "3 misses across 2 queries"
-    assert_includes output, "2  No printable candidates"
-    assert_includes output, "1  Candidates rejected by ranking"
-    assert_includes output, "1  Stopped early by deadline"
-    assert_includes output, "2  Two to five terms"
-    assert_includes output, "1  One term" # Search strips the trailing word "Song".
+    assert_outcome_counts(output)
     assert_match(/2\s+\S+\s+rejected\s+"água viva"/, output)
     assert_operator output.index("água viva"), :<, output.index("Another Song")
   end
@@ -30,11 +25,7 @@ class SearchMissesRakeTest < ActiveSupport::TestCase
 
   test "report separates older records and counts each rejection reason once per search" do
     record("Older", candidates: 1)
-    record("Newer").update!(attempts: [
-      { candidates: 0 },
-      { candidates: 3, rejections: { one_term_short: 2, no_overlap: 1 } },
-      { candidates: 1, rejections: { one_term_short: 1 } }
-    ])
+    record_repeated_rejections
 
     output = run_task("search_misses:report")
     assert_includes output, "1  Candidates on the first attempt"
@@ -66,5 +57,22 @@ class SearchMissesRakeTest < ActiveSupport::TestCase
   def run_task(name)
     Rails.application.load_tasks unless Rake::Task.task_defined?(name)
     capture_io { Rake::Task[name].tap(&:reenable).invoke }.first
+  end
+
+  def assert_outcome_counts(output)
+    assert_includes output, "3 misses across 2 queries"
+    assert_includes output, "2  No printable candidates"
+    assert_includes output, "1  Candidates rejected by ranking"
+    assert_includes output, "1  Stopped early by deadline"
+    assert_includes output, "2  Two to five terms"
+    assert_includes output, "1  One term" # Search strips the trailing word "Song".
+  end
+
+  def record_repeated_rejections
+    record("Newer").update!(attempts: [
+      { candidates: 0 },
+      { candidates: 3, rejections: { one_term_short: 2, no_overlap: 1 } },
+      { candidates: 1, rejections: { one_term_short: 1 } }
+    ])
   end
 end

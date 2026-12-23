@@ -11,16 +11,8 @@ class SetlistSongsController < ApplicationController
   rescue_from ActiveRecord::RecordNotFound, with: -> { head :not_found }
 
   def match
-    return head :accepted unless LOOKUPS.try_acquire(1, 0)
-
-    begin
-      search = @song.find_match!(client: lrc_lib_client)
-    ensure
-      LOOKUPS.release
-    end
-    if search && @song.missing?
-      SearchMiss.record(search, in_songbook: true, visit_sheet_count: visit.sheet_count)
-    end
+    search = look_up_song { return head :accepted }
+    SearchMiss.record(search, in_songbook: true, visit_sheet_count: visit.sheet_count) if search && @song.missing?
     render_song
   rescue LrcLibClient::ServiceError => error
     report_source_failure(error)
@@ -30,15 +22,7 @@ class SetlistSongsController < ApplicationController
   # Each control on a line sends its own answer.
   def update
     answer = params.expect(setlist_song: %i[source_id query lyrics skipped])
-    if answer[:source_id].present?
-      @song.choose!(answer[:source_id], client: lrc_lib_client)
-    elsif answer[:query].present?
-      @song.reword!(answer[:query])
-    elsif answer[:lyrics].present?
-      @song.paste!(answer[:lyrics])
-    elsif answer.key?(:skipped)
-      @song.skip!(ActiveModel::Type::Boolean.new.cast(answer[:skipped]))
-    end
+    apply_answer(answer)
     render_song
   rescue LrcLibClient::NotFoundError
     render_song(error: t("songs.errors.unavailable"), status: :unprocessable_content)
@@ -49,19 +33,39 @@ class SetlistSongsController < ApplicationController
 
   private
 
+  def look_up_song
+    acquired = LOOKUPS.try_acquire(1, 0)
+    return yield unless acquired
+
+    @song.find_match!(client: lrc_lib_client)
+  ensure
+    LOOKUPS.release if acquired
+  end
+
+  def apply_answer(answer)
+    source_id, query, lyrics = answer.values_at(:source_id, :query, :lyrics)
+    return @song.choose!(source_id, client: lrc_lib_client) if source_id.present?
+    return @song.reword!(query) if query.present?
+    return @song.paste!(lyrics) if lyrics.present?
+
+    @song.skip!(ActiveModel::Type::Boolean.new.cast(answer[:skipped])) if answer.key?(:skipped)
+  end
+
   def find_song
     @setlist = Setlist.find_by!(token: params[:setlist_token])
     @song = @setlist.songs.find(params[:id])
   end
 
+  def song_updates(error)
+    [
+      turbo_stream.replace(@song, partial: "setlists/song", locals: { song: @song, error: error }),
+      turbo_stream.replace("setlist_summary", partial: "setlists/summary", locals: { setlist: @setlist })
+    ]
+  end
+
   def render_song(error: nil, status: :ok)
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace(@song, partial: "setlists/song", locals: { song: @song, error: error }),
-          turbo_stream.replace("setlist_summary", partial: "setlists/summary", locals: { setlist: @setlist })
-        ], status: status
-      end
+      format.turbo_stream { render turbo_stream: song_updates(error), status: status }
       format.html { redirect_to @setlist, alert: error, status: :see_other }
     end
   end

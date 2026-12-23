@@ -40,3 +40,6 @@
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# JavaScript lint dependencies
+/node_modules/

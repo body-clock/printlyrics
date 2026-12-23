@@ -1,0 +1,10 @@
+{
+  "name": "printlyrics",
+  "private": true,
+  "scripts": {
+    "lint": "eslint app/javascript/controllers"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0"
+  }
+}
