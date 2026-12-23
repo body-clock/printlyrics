@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.30.0](https://github.com/body-clock/printlyrics/compare/v1.29.0...v1.30.0) (2026-12-22)
+
+
+### Features
+
+* **search:** diagnose misses and offer title-only retries ([#197](https://github.com/body-clock/printlyrics/issues/197)) ([0370030](https://github.com/body-clock/printlyrics/commit/0370030e3381008d00b4c6a0a121163f3dfff30f))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump debug from 1.11.2 to 1.12.0 ([#200](https://github.com/body-clock/printlyrics/issues/200)) ([0c5ae02](https://github.com/body-clock/printlyrics/commit/0c5ae02a5b5540f5af67b31ea45ed0f09eb1fc4a))
+* **deps:** bump bootsnap from 1.26.2 to 1.27.0 ([#201](https://github.com/body-clock/printlyrics/issues/201)) ([1f87426](https://github.com/body-clock/printlyrics/commit/1f874267d93ee7a1b6c5f0773a448464abbd28b9))
+* **deps:** bump kamal from 2.12.0 to 2.13.0 ([#203](https://github.com/body-clock/printlyrics/issues/203)) ([599426f](https://github.com/body-clock/printlyrics/commit/599426fda961906b07c4dafac70642f0cdc00bdb))
+* **deps:** bump stripe from 20.1.0 to 22.0.0 ([#202](https://github.com/body-clock/printlyrics/issues/202)) ([15d4c91](https://github.com/body-clock/printlyrics/commit/15d4c91cd9bf4a28116a0565a5e472bdeb701fc7))
+* **deps:** bump thruster from 0.1.28 to 0.1.29 ([#199](https://github.com/body-clock/printlyrics/issues/199)) ([47c5b57](https://github.com/body-clock/printlyrics/commit/47c5b573577aa507aafd4569d3e3abede94c7e8c))
+
 ## [1.29.0](https://github.com/body-clock/printlyrics/compare/v1.28.0...v1.29.0) (2026-12-17)
 
 

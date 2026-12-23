@@ -70,4 +70,4 @@ end
 
 gem "rqrcode", "~> 3.2"
 
-gem "stripe", "~> 20.0"
+gem "stripe", "~> 22.0"
