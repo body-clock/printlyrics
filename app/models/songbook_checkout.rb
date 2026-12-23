@@ -24,29 +24,10 @@ class SongbookCheckout
 
     purchase = SongbookPurchase.reserve(book, browser_key:)
     return if purchase.paid_at?
+    return create_checkout(purchase, browser_key:, origin:) unless purchase.checkout_session_id?
 
-    if purchase.checkout_session_id?
-      checkout = @gateway.retrieve(purchase.checkout_session_id)
-      case checkout[:status]
-      when "complete"
-        purchase.fulfill!(checkout)
-        return if purchase.paid_at?
-        raise InProgress
-      when "expired"
-        purchase.restart!(browser_key:)
-      when "open"
-        raise InProgress unless purchase.browser_key == browser_key
-        return payment_path(checkout)
-      else
-        raise Unavailable
-      end
-    end
-
-    raise InProgress unless purchase.browser_key == browser_key
-    checkout = @gateway.create(purchase, origin:)
-    path = payment_path(checkout)
-    purchase.attach!(checkout)
-    path
+    checkout = @gateway.retrieve(purchase.checkout_session_id)
+    resume_checkout(purchase, checkout, browser_key:, origin:)
   end
 
   def confirm(purchase)
@@ -58,6 +39,39 @@ class SongbookCheckout
   end
 
   private
+
+  def resume_checkout(purchase, checkout, browser_key:, origin:)
+    case checkout[:status]
+    when "complete" then finish_checkout(purchase, checkout)
+    when "expired"
+      purchase.restart!(browser_key:)
+      create_checkout(purchase, browser_key:, origin:)
+    when "open" then resume_payment(purchase, checkout, browser_key)
+    else raise Unavailable
+    end
+  end
+
+  def finish_checkout(purchase, checkout)
+    purchase.fulfill!(checkout)
+    return if purchase.paid_at?
+
+    raise InProgress
+  end
+
+  def resume_payment(purchase, checkout, browser_key)
+    raise InProgress unless purchase.browser_key == browser_key
+
+    payment_path(checkout)
+  end
+
+  def create_checkout(purchase, browser_key:, origin:)
+    raise InProgress unless purchase.browser_key == browser_key
+
+    checkout = @gateway.create(purchase, origin:)
+    path = payment_path(checkout)
+    purchase.attach!(checkout)
+    path
+  end
 
   def payment_path(checkout)
     url = checkout[:url]

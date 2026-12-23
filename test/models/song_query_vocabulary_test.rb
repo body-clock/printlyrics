@@ -4,25 +4,14 @@ class SongQueryVocabularyTest < ActiveSupport::TestCase
   test "a sourced print teaches title and artist spellings after the index refreshes" do
     assert_not_includes requests("Midnight Silvre"), "midnight silver"
 
-    source = LrcLibResult.from_api({
-      "id" => 42, "trackName" => "Midnight Silver", "artistName" => "Ocean Lanterns",
-      "albumName" => "Album Secret", "plainLyrics" => "Private verse"
-    })
-    creation = LyricPageCreation.new(
-      catalog_token: SongCatalogToken.issue(source),
-      attributes: { title: "Edited Title", artist: "Local Band", lyrics: "Private verse" }
-    )
-    assert creation.save
+    print_edited_song
 
     assert_not_includes requests("Midnight Silvre"), "midnight silver"
     travel 11.minutes do
       assert_equal "midnight silver", requests("Midnight Silvre").second
       assert_equal "ocean lanterns", requests("Ocean Lantrens").second
       assert_equal "midnight silver", requests("Midnightsilver").second
-      assert_not_includes requests("Album Secrte"), "album secret"
-      assert_not_includes requests("Edited Tilte"), "edited title"
-      assert_not_includes requests("Local Bnad"), "local band"
-      assert_not_includes requests("Private Vesre"), "private verse"
+      assert_private_words_ignored
     end
   end
 
@@ -78,5 +67,28 @@ class SongQueryVocabularyTest < ActiveSupport::TestCase
 
   def requests(query)
     SongQuery.new(query).attempts.filter_map { |attempt| attempt.params[:q] }
+  end
+
+  def source_result
+    LrcLibResult.from_api({
+      "id" => 42, "trackName" => "Midnight Silver", "artistName" => "Ocean Lanterns",
+      "albumName" => "Album Secret", "plainLyrics" => "Private verse"
+    })
+  end
+
+  def print_edited_song
+    source = source_result
+    creation = LyricPageCreation.new(
+      catalog_token: SongCatalogToken.issue(source),
+      attributes: { title: "Edited Title", artist: "Local Band", lyrics: "Private verse" }
+    )
+    assert creation.save
+  end
+
+  def assert_private_words_ignored
+    assert_not_includes requests("Album Secrte"), "album secret"
+    assert_not_includes requests("Edited Tilte"), "edited title"
+    assert_not_includes requests("Local Bnad"), "local band"
+    assert_not_includes requests("Private Vesre"), "private verse"
   end
 end

@@ -3,18 +3,19 @@ class SongCatalogToken
   EXPIRY = 30.minutes
 
   def self.issue(result)
-    verifier.generate(
-      {
-        source_id: result.id,
-        title: result.title,
-        artist: result.artist,
-        album: result.album.presence,
-        duration_seconds: result.duration.round
-      },
-      purpose: PURPOSE,
-      expires_in: EXPIRY
-    )
+    verifier.generate(metadata(result), purpose: PURPOSE, expires_in: EXPIRY)
   end
+
+  def self.metadata(result)
+    {
+      source_id: result.id,
+      title: result.title,
+      artist: result.artist,
+      album: result.album.presence,
+      duration_seconds: result.duration.round
+    }
+  end
+  private_class_method :metadata
 
   def self.verify(token)
     return if token.blank?

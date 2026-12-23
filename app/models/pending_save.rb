@@ -19,10 +19,7 @@ class PendingSave
     pending = session.delete(SESSION_KEY)
     return unless pending.is_a?(Hash)
 
-    item_class = SavedItem.item_class(pending["item_type"])
-    return unless item_class
-
-    item = item_class.active.find_by(token: pending["token"])
+    item = SavedItem.find_active(pending["item_type"], pending["token"])
     return unless item
 
     SavedItem.add(user: user, item: item)

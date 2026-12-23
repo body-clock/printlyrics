@@ -8,11 +8,11 @@ class SongQuery::Match
     @query = query
     @result = result
     @title = Words.tokenize(result.title)
-    @title_words = @title.map { |word| Words.fold(word) }
-    @artist_words = Words.tokenize(result.artist).map { |word| Words.fold(word) }
+    @title_words = Words.fold_all(@title)
+    @artist_words = Words.fold_all(Words.tokenize(result.artist))
     @terms = @title_words + @artist_words
     @words = query.significant_tokens
-    @typed = query.tokens.map { |word| Words.fold(word) }
+    @typed = query.folded_tokens
   end
 
   def accepted? = rejection_reason.nil?
@@ -24,15 +24,7 @@ class SongQuery::Match
       return @title == @query.tokens ? nil : :ordered_title
     end
 
-    threshold = @words.size >= 4 ? @words.size - 1 : @words.size
-    return if coverage >= threshold
-    return :required_term if @required_term_missing
-    return :no_overlap if coverage.zero?
-    if @single_missing_word && @terms.any? { |word| Words.short_typo?(@single_missing_word, word) }
-      return :short_typo
-    end
-
-    coverage == threshold - 1 ? :one_term_short : :partial_overlap
+    coverage_rejection
   end
 
   def score
@@ -41,18 +33,42 @@ class SongQuery::Match
 
   private
 
+  def coverage_rejection
+    threshold = @words.size >= 4 ? @words.size - 1 : @words.size
+    return if coverage >= threshold
+    return :required_term if @required_term_missing
+    return :no_overlap if coverage.zero?
+    return :short_typo if short_typo?
+
+    coverage == threshold - 1 ? :one_term_short : :partial_overlap
+  end
+
+  def short_typo?
+    @single_missing_word && @terms.any? { |word| Words.short_typo?(@single_missing_word, word) }
+  end
+
   def coverage
     @coverage ||= count_matches
   end
 
   def count_matches
-    return @words.size if compound_title?
+    title = SongQuery::TitleMatch.new(@query, title: @title_words, artist: @artist_words)
+    return @words.size if title.compound_title?
 
-    missing = @words.reject do |token|
+    missing = missing_words
+    return @words.size if missing.empty? || title.alternate_spelling?
+
+    partial_coverage(missing)
+  end
+
+  def missing_words
+    @words.reject do |token|
       word = Words.fold(token)
       @terms.any? { |candidate| Words.same_word?(word, candidate) }
     end
-    return @words.size if missing.empty? || short_title_typo? || accent_match? || corrected_title?
+  end
+
+  def partial_coverage(missing)
     @required_term_missing = missing.any? { |token| must_match?(token) }
     return 0 if @required_term_missing
     @single_missing_word = Words.fold(missing.first) if missing.one?
@@ -60,26 +76,11 @@ class SongQuery::Match
     # Only give a distant spelling ("Cruise" for "Cruz") credit when
     # two other words support it. "Videophone" alone cannot match "Video".
     matches = @words.size - missing.size
-    if matches >= 2 && missing.any? { |token| @terms.any? { |word| Words.variant?(Words.fold(token), word) } }
-      matches += 1
-    end
-    matches
+    matches >= 2 && variant_match?(missing) ? matches + 1 : matches
   end
 
-  # An accent can change a short word's meaning. Each field must contribute
-  # a word the other lacks, and every significant word must match exactly
-  # once accents are removed.
-  def accent_match?
-    return false if @words.size < 2
-    return false if @words.all?(&:ascii_only?) && @terms.all?(&:ascii_only?)
-
-    words = @words.map { |word| Words.without_accents(Words.fold(word)) }
-    title = @title_words.map { |word| Words.without_accents(word) }
-    artist = @artist_words.map { |word| Words.without_accents(word) }
-
-    return false unless (words - title - artist).empty?
-
-    words.intersect?(title - artist) && words.intersect?(artist - title)
+  def variant_match?(missing)
+    missing.any? { |token| @terms.any? { |word| Words.variant?(Words.fold(token), word) } }
   end
 
   def must_match?(token)
@@ -87,36 +88,6 @@ class SongQuery::Match
     return true if token.match?(/\A\d+\z/)
 
     Words::NUMBER_WORDS.key?(token) && @terms.any? { |word| word.match?(/\A\d+\z/) }
-  end
-
-  def compound_title?
-    # Keep common words here: a missing space can join one to its neighbor.
-    if @typed.size < @title_words.size && @typed.none? { |word| word.match?(/\d/) }
-      return true if @typed.join == @title_words.join
-    end
-    return false if @words.size < 2
-
-    joined = Words.fold(@words.join)
-    @title_words.include?(joined) || @title_words.join == joined
-  end
-
-  def short_title_typo?
-    return false if @words.size < 3 || @typed.size != @title_words.size
-
-    differences = @typed.zip(@title_words).reject { |typed, title| typed == title }
-    return false unless differences.one? && Words.short_typo?(*differences.first)
-
-    (@typed & @title_words).count { |word| Words.significant?(word) } >= 2
-  end
-
-  def corrected_title?
-    return false if @query.corrections.empty?
-
-    words = @query.corrected_words.map { |word| Words.fold(word) }
-    return true if words == @title_words
-    return false if @query.tokens.one?
-
-    words == @terms || words == @artist_words + @title_words
   end
 
   def extra_title_words

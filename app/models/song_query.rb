@@ -15,6 +15,7 @@ class SongQuery
 
   def blank? = tokens.empty?
   def cleaned = tokens.join(" ")
+  def folded_tokens = @folded_tokens ||= Words.fold_all(tokens)
 
   def each_attempt(&block)
     Attempts.new(self).each(&block)
@@ -45,27 +46,32 @@ class SongQuery
     results.any? { |row| Match.new(self, row).accepted? }
   end
 
-  def rank(results, accepted_only: false)
+  def rank(results, accepted_only: false, &on_rejection)
     matches = results.map { |row| Match.new(self, row) }
-    if accepted_only
-      groups = matches.group_by(&:rejection_reason)
-      matches = groups.delete(nil) || []
-      yield groups.transform_values(&:size) if matches.empty? && block_given?
-    end
-    matches.each_with_index.sort_by { |match, index| [ *match.score, index ] }
-      .map { |match, _| match.result }
+    matches = accepted_matches(matches, &on_rejection) if accepted_only
+    ranked_results(matches)
   end
 
   # Records worth asking the visitor about after every attempt was rejected.
   # Albums don't help tell these apart, so each recording appears once.
   def close_matches(results)
     matches = results.map { |row| CloseMatch.new(self, row) }.select(&:close?)
-    matches.each_with_index.sort_by { |match, index| [ *match.score, index ] }
-      .map { |match, _| match.result }
-      .uniq { |row| [ row.title, row.artist ].map { |value| value.downcase.squish } }
+    ranked_results(matches).uniq { |row| [ row.title, row.artist ].map { |value| value.downcase.squish } }
   end
 
   private
+
+  def accepted_matches(matches)
+    groups = matches.group_by(&:rejection_reason)
+    accepted = groups.delete(nil) || []
+    yield groups.transform_values(&:size) if accepted.empty? && block_given?
+    accepted
+  end
+
+  def ranked_results(matches)
+    matches.each_with_index.sort_by { |match, index| [ *match.score, index ] }
+      .map { |match, _| match.result }
+  end
 
   def parse_fields(raw)
     structure = raw.unicode_normalize(:nfkc).gsub(Words::URL, " ").squish

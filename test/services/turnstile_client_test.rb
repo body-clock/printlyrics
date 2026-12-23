@@ -10,12 +10,7 @@ class TurnstileClientTestCase < ActiveSupport::TestCase
     yield stubs if block_given?
     connection = Faraday.new { |faraday| faraday.adapter(:test, stubs) }
 
-    TurnstileClient.new(
-      connection: connection,
-      site_key: site_key,
-      secret_key: secret_key,
-      hostnames: hostnames
-    )
+    TurnstileClient.new(connection:, site_key:, secret_key:, hostnames:)
   end
 
   def success_body(action: TurnstileClient::ACTION, hostname: "printlyrics.app")
@@ -38,11 +33,7 @@ class TurnstileClientTest < TurnstileClientTestCase
     end
 
     assert client.verify(DUMMY_TOKEN, remote_ip: "203.0.113.7")
-    assert_equal({
-      "secret" => "secret-key",
-      "response" => DUMMY_TOKEN,
-      "remoteip" => "203.0.113.7"
-    }, sent)
+    assert_equal({ "secret" => "secret-key", "response" => DUMMY_TOKEN, "remoteip" => "203.0.113.7" }, sent)
   end
 
   test "accepts any hostname the deployment claims" do

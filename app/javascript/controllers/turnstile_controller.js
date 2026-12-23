@@ -37,21 +37,18 @@ export default class extends Controller {
   }
 
   pollForApi() {
-    if (window.turnstile) {
-      this.renderWidget()
-      return
-    }
+    if (window.turnstile) return this.renderWidget()
 
     const startedAt = Date.now()
-    this.timer = setInterval(() => {
-      if (window.turnstile) {
-        clearInterval(this.timer)
-        this.renderWidget()
-      } else if (Date.now() - startedAt > API_TIMEOUT_MS) {
-        clearInterval(this.timer)
-        this.settle()
-      }
-    }, POLL_INTERVAL_MS)
+    this.timer = setInterval(() => this.checkApi(startedAt), POLL_INTERVAL_MS)
+  }
+
+  checkApi(startedAt) {
+    if (!window.turnstile && Date.now() - startedAt <= API_TIMEOUT_MS) return
+
+    clearInterval(this.timer)
+    if (window.turnstile) this.renderWidget()
+    else this.settle()
   }
 
   renderWidget() {
@@ -65,6 +62,12 @@ export default class extends Controller {
       // needs the visitor: the challenge still runs and still mints a token, and
       // the server still refuses an unjudged one.
       appearance: "interaction-only",
+      ...this.widgetCallbacks()
+    })
+  }
+
+  widgetCallbacks() {
+    return {
       callback: () => this.settle(),
       // The widget retries by itself. Give the retry the same bounded wait.
       "error-callback": () => { if (this.held) this.startHoldTimer() },
@@ -72,7 +75,7 @@ export default class extends Controller {
       "expired-callback": () => { this.settled = false },
       // The visitor has to answer now, and that can take any amount of time.
       "before-interactive-callback": () => this.stopHoldTimer()
-    })
+    }
   }
 
   hold(event) {

@@ -1,12 +1,29 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
+Metrics/AbcSize:
+  Enabled: true
+
+# Rails declares Minitest cases with test "..." do ... end.
+Metrics/BlockLength:
+  Enabled: true
+  Include:
+    - "test/**/*_test.rb"
+  # Ignore blocks passed to other methods, including setup and teardown.
+  AllowedPatterns:
+    - '\A(?!test\z)'
+  Max: 10
 
 Metrics/ClassLength:
   Enabled: true
   Max: 100
+
+Metrics/CyclomaticComplexity:
+  Enabled: true
+
+Metrics/MethodLength:
+  Enabled: true
+  Max: 8
+
+Metrics/PerceivedComplexity:
+  Enabled: true

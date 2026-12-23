@@ -22,6 +22,10 @@ class SavedItem < ApplicationRecord
     { "Lyric" => Lyric, "Songbook" => Songbook }[type]
   end
 
+  def self.find_active(type, token)
+    item_class(type)&.active&.find_by(token: token)
+  end
+
   # An upgrade can happen after a shelf loaded its copy, so check the current
   # book in the database. A saved or upgraded book keeps every song it holds.
   def self.keeps?(item)
@@ -38,16 +42,16 @@ class SavedItem < ApplicationRecord
     end
 
     transaction do
-      user.with_lock do
-        existing = where(user: user, item: item).first
-        next existing if existing
-
-        raise LimitReached if user.saved_items.count >= LIMIT
-
-        create!(user: user, item: item).tap { item.preserve! }
-      end
+      user.with_lock { find_by(user:, item:) || add_to_library(user, item) }
     end
   end
+
+  def self.add_to_library(user, item)
+    raise LimitReached if user.saved_items.count >= LIMIT
+
+    create!(user:, item:).tap { item.preserve! }
+  end
+  private_class_method :add_to_library
 
   # Release a free book before asking whether any other book keeps its songs.
   def release!

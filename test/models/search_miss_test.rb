@@ -21,17 +21,12 @@ class SearchMissTest < ActiveSupport::TestCase
   end
 
   test "a storage error does not break search or log the submitted words" do
-    unavailable = Class.new(SearchMiss) do
-      def self.create!(**attributes)
-        raise ActiveRecord::StatementInvalid, attributes.fetch(:query)
-      end
-    end
     search = empty_search("Something secret")
     output = StringIO.new
     original = Rails.logger
     Rails.logger = ActiveSupport::Logger.new(output)
 
-    unavailable.record(search, in_songbook: false, visit_sheet_count: 0)
+    unavailable_store.record(search, in_songbook: false, visit_sheet_count: 0)
 
     assert_includes output.string, "ActiveRecord::StatementInvalid"
     assert_not_includes output.string, search.query
@@ -48,5 +43,13 @@ class SearchMissTest < ActiveSupport::TestCase
     assert search.perform(client: client)
     assert search.empty?
     search
+  end
+
+  def unavailable_store
+    Class.new(SearchMiss) do
+      def self.create!(**attributes)
+        raise ActiveRecord::StatementInvalid, attributes.fetch(:query)
+      end
+    end
   end
 end

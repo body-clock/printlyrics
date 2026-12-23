@@ -44,16 +44,28 @@ module Authentication
   def start_new_session_for(user)
     user.sessions.create!.tap do |session_record|
       Current.session = session_record
-      # Keep sign-in cookies usable inside Superconductor's HTTPS preview iframe.
-      embedded_preview = Rails.env.development? && ENV["AGENT_WEB_HOST"].present?
-      cookies.signed.permanent[:session_id] = {
-        value: session_record.id,
-        httponly: true,
-        same_site: embedded_preview ? :none : :lax,
-        secure: Rails.env.production? || embedded_preview
-      }
+      cookies.signed.permanent[:session_id] = session_cookie(session_record)
       finish_pending_save_for(user)
     end
+  end
+
+  def session_cookie(session_record)
+    # Keep sign-in cookies usable inside Superconductor's HTTPS preview iframe.
+    embedded_preview = Rails.env.development? && ENV["AGENT_WEB_HOST"].present?
+    {
+      value: session_record.id,
+      httponly: true,
+      same_site: embedded_preview ? :none : :lax,
+      secure: Rails.env.production? || embedded_preview
+    }
+  end
+
+  def complete_sign_in(user, method:, created:)
+    start_new_session_for(user)
+    event = created ? "Account Created" : "Account Signed In"
+    remember_page_response(event, account_method: method)
+    notice = flash[:notice].presence || t(created ? "accounts.created" : "accounts.login.welcome_back")
+    redirect_to after_authentication_url, notice: notice
   end
 
   def terminate_session
@@ -73,10 +85,13 @@ module Authentication
     when :limit_reached
       flash[:alert] = t("accounts.library.full_after_sign_in", limit: SavedItem::LIMIT)
     when Lyric, Songbook
+      announce_library_save(result, source: "account_prompt")
       flash[:notice] = t("accounts.library.saved")
-      remember_page_response("Library Item Saved",
-        saved_item_type: result.class.name.underscore,
-        save_source: "account_prompt")
     end
+  end
+
+  def announce_library_save(item, source:)
+    remember_page_response("Library Item Saved",
+      saved_item_type: item.class.name.underscore, save_source: source)
   end
 end

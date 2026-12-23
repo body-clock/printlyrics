@@ -34,8 +34,11 @@ class SongQuery::Words
     .each_with_index.to_h { |word, number| [ word, number.to_s ] }.freeze
 
   def self.tokenize(text)
-    text.to_s
-      .unicode_normalize(:nfkc)
+    normalized_text(text).split.reject { |token| fold(token).empty? }
+  end
+
+  def self.normalized_text(text)
+    text.to_s.unicode_normalize(:nfkc)
       .gsub(URL, " ")
       .gsub(BRACKETED_NOISE, " ")
       .gsub(/\b(\d)\s*[-–—]\s*(\d)\b/, '\1 to \2')
@@ -43,13 +46,14 @@ class SongQuery::Words
       .gsub(/[“”]/, " ")
       .downcase
       .gsub(/[^\p{Alnum}'\-\s]/u, " ")
-      .split
-      .reject { |token| fold(token).empty? }
   end
+  private_class_method :normalized_text
 
   # Case is already folded; this drops the punctuation a source does not keep,
   # so "don't" and "dont" compare equal.
   def self.fold(token) = token.delete("'-")
+
+  def self.fold_all(tokens) = tokens.map { |word| fold(word) }
 
   def self.without_accents(word)
     return word if word.ascii_only? || !word.match?(/\A\p{Latin}+\z/)
@@ -59,29 +63,41 @@ class SongQuery::Words
 
   def self.same_word?(left, right)
     return true if left == right
-    return true if NUMBER_WORDS[left] == right || NUMBER_WORDS[right] == left
+    return true if same_number?(left, right)
     return false if left.match?(/\A\d+\z/) || right.match?(/\A\d+\z/)
     return false if (left.length - right.length).abs > TYPO_DISTANCE
-    return false if left.length < TYPO_LENGTH || right.length < TYPO_LENGTH
+    return false unless long_enough_for_typo?(left, right)
 
     one_edit?(left, right)
   end
+
+  def self.long_enough_for_typo?(left, right)
+    left.length >= TYPO_LENGTH && right.length >= TYPO_LENGTH
+  end
+  private_class_method :long_enough_for_typo?
+
+  def self.same_number?(left, right)
+    NUMBER_WORDS[left] == right || NUMBER_WORDS[right] == left
+  end
+  private_class_method :same_number?
 
   # Only used with independent evidence from the rest of an ordered title.
   def self.short_typo?(left, right)
     return false unless [ left.size, right.size ].min == 3
     return false if (left.size - right.size).abs > TYPO_DISTANCE
-    [ left, right ].each do |word|
-      return false unless word.match?(/\A\p{L}+\z/) && significant?(word)
-      return false if NUMBER_WORDS.key?(word)
-    end
+    return false unless typo_candidate?(left) && typo_candidate?(right)
     return false if without_accents(left) == without_accents(right)
 
     one_edit?(left, right)
   end
 
+  def self.typo_candidate?(word)
+    word.match?(/\A\p{L}+\z/) && significant?(word) && !NUMBER_WORDS.key?(word)
+  end
+  private_class_method :typo_candidate?
+
   def self.variant?(left, right)
-    return false if left.length < TYPO_LENGTH || right.length < TYPO_LENGTH
+    return false unless long_enough_for_typo?(left, right)
 
     left[0, VARIANT_PREFIX] == right[0, VARIANT_PREFIX]
   end
@@ -90,14 +106,22 @@ class SongQuery::Words
   # Compare the remaining suffix after an insertion, substitution or swap.
   def self.one_edit?(left, right)
     left, right = right, left if left.size > right.size
+    i = first_mismatch(left, right)
+    return left[i..] == right[(i + 1)..] if left.size != right.size
+
+    left[(i + 1)..] == right[(i + 1)..] || transposition?(left, right, i)
+  end
+
+  def self.first_mismatch(left, right)
     i = 0
     i += 1 while i < left.size && left[i] == right[i]
-    return left[i..] == right[(i + 1)..] if left.size != right.size
-    return true if left[(i + 1)..] == right[(i + 1)..]
+    i
+  end
 
+  def self.transposition?(left, right, i)
     left[i, 2] == right[i, 2].reverse && left[(i + 2)..] == right[(i + 2)..]
   end
-  private_class_method :one_edit?
+  private_class_method :one_edit?, :first_mismatch, :transposition?
 
   def self.clean(text)
     list = tokenize(text)

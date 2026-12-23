@@ -1,5 +1,12 @@
 class CreateSongbooks < ActiveRecord::Migration[8.1]
   def change
+    create_songbooks
+    create_entries
+  end
+
+  private
+
+  def create_songbooks
     create_table :songbooks do |t|
       t.string :token, null: false
       t.datetime :expires_at, null: false
@@ -9,7 +16,9 @@ class CreateSongbooks < ActiveRecord::Migration[8.1]
 
     add_index :songbooks, :token, unique: true
     add_index :songbooks, :expires_at
+  end
 
+  def create_entries
     create_table :songbook_entries do |t|
       # Songbooks and entries are deleted in bulk by the retention task, which
       # bypasses dependent callbacks, so the database owns the cascade.

@@ -5,10 +5,7 @@ class SongQueryTestCase < ActiveSupport::TestCase
 
   def row(id: 1, title:, artist: "Somebody", album: "Some Album")
     LrcLibResult.new(
-      id: id,
-      title: title,
-      artist: artist,
-      album: album,
+      id:, title:, artist:, album:,
       duration: 214.0,
       plain_lyrics: "A printable line",
       synced_lyrics: nil,
@@ -18,6 +15,19 @@ class SongQueryTestCase < ActiveSupport::TestCase
 end
 
 class SongQueryTest < SongQueryTestCase
+  EXPECTED_ATTEMPTS = [
+    [ :fields, "battle belongs phil wickham" ],
+    [ :keywords, "battle belongs by phil wickham" ],
+    [ :keywords, "battle belongs phil wickham" ],
+    [ :keywords, "belongs" ],
+    [ :keywords, "battle belongs" ],
+    [ :keywords, "belongs phil" ],
+    [ :keywords, "phil wickham" ],
+    [ :keywords, "belongs phil wickham" ],
+    [ :keywords, "battle phil wickham" ],
+    [ :keywords, "battle belongs wickham" ]
+  ].freeze
+
   test "strips the wrapping a visitor adds around a title" do
     assert_equal "jamaica farewell", SongQuery.new("LYRICS JAMAICA FAREWELL").cleaned
     assert_equal "battle belongs", SongQuery.new("Battle Belongs (Official Lyric Video)").cleaned
@@ -71,18 +81,8 @@ class SongQueryTest < SongQueryTestCase
   test "asks in the visitor's own words before broadening" do
     attempts = SongQuery.new("Battle Belongs by Phil Wickham").attempts
 
-    assert_equal [
-      [ :fields, "battle belongs phil wickham" ],
-      [ :keywords, "battle belongs by phil wickham" ],
-      [ :keywords, "battle belongs phil wickham" ],
-      [ :keywords, "belongs" ],
-      [ :keywords, "battle belongs" ],
-      [ :keywords, "belongs phil" ],
-      [ :keywords, "phil wickham" ],
-      [ :keywords, "belongs phil wickham" ],
-      [ :keywords, "battle phil wickham" ],
-      [ :keywords, "battle belongs wickham" ]
-    ], attempts.map { |attempt| [ attempt.kind, attempt.params[:q] || attempt.params.values.join(" ") ] }
+    actual = attempts.map { |attempt| [ attempt.kind, attempt.params[:q] || attempt.params.values.join(" ") ] }
+    assert_equal EXPECTED_ATTEMPTS, actual
   end
 
   test "keeps a title that merely contains the word by" do

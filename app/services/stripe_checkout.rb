@@ -12,23 +12,8 @@ class StripeCheckout
   end
 
   def create(purchase, origin:)
-    routes = Rails.application.routes.url_helpers
-    reference = purchase.reference
-    params = {
-      mode: "payment", allowed_payment_method_types: [ "card" ], adaptive_pricing: { enabled: false },
-      client_reference_id: reference,
-      success_url: origin + routes.songbook_checkout_return_path(reference),
-      cancel_url: origin + routes.songbook_checkout_cancel_path(reference),
-      expires_at: (purchase.updated_at + 45.minutes).to_i,
-      line_items: [ {
-        quantity: 1,
-        price_data: {
-          currency: purchase.currency, unit_amount: purchase.amount_cents,
-          product_data: { name: "PrintLyrics songbook upgrade", description: "One songbook, up to 100 songs with numbered pages and a table of contents." }
-        }
-      } ]
-    }
-    sessions.create(params, { idempotency_key: reference }).to_hash
+    params = checkout_params(purchase, origin)
+    sessions.create(params, { idempotency_key: purchase.reference }).to_hash
   rescue Stripe::StripeError
     raise SongbookCheckout::Unavailable
   end
@@ -40,6 +25,34 @@ class StripeCheckout
   end
 
   private
+
+  def checkout_params(purchase, origin)
+    {
+      mode: "payment", allowed_payment_method_types: [ "card" ], adaptive_pricing: { enabled: false },
+      client_reference_id: purchase.reference,
+      **return_urls(origin, purchase.reference),
+      expires_at: (purchase.updated_at + 45.minutes).to_i,
+      line_items: [ { quantity: 1, price_data: price_data(purchase) } ]
+    }
+  end
+
+  def return_urls(origin, reference)
+    routes = Rails.application.routes.url_helpers
+    {
+      success_url: origin + routes.songbook_checkout_return_path(reference),
+      cancel_url: origin + routes.songbook_checkout_cancel_path(reference)
+    }
+  end
+
+  def price_data(purchase)
+    {
+      currency: purchase.currency, unit_amount: purchase.amount_cents,
+      product_data: {
+        name: "PrintLyrics songbook upgrade",
+        description: "One songbook, up to 100 songs with numbered pages and a table of contents."
+      }
+    }
+  end
 
   def sessions
     @sessions ||= Stripe::StripeClient.new(Rails.configuration.x.stripe_secret_key).v1.checkout.sessions

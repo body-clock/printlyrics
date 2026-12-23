@@ -1,76 +1,66 @@
 class LrcLibClient
   class Transport
+    HEADERS = {
+      "Accept" => "application/json",
+      "User-Agent" => "PrintLyrics/1.0 (+https://printlyrics.app)"
+    }.freeze
+
     def initialize(connection: nil, sleeper: nil, clock: nil, jitter: nil)
       @sleeper = sleeper || ->(seconds) { sleep(seconds) }
       @clock = clock || DEFAULT_CLOCK
       @jitter = jitter || DEFAULT_JITTER
-      @connection = connection || Faraday.new(
-        url: "https://lrclib.net",
-        headers: {
-          "Accept" => "application/json",
-          "User-Agent" => "PrintLyrics/1.0 (+https://printlyrics.app)"
-        }
-      ) do |faraday|
+      @connection = connection || build_connection
+    end
+
+    def get(path, params = {}, not_found: false, retries: true, timeout: nil)
+      budget = RetryBudget.new(@clock, retries:, timeout:)
+      loop do
+        response = request(path, params, budget)
+        raise NotFoundError if not_found && response.status == 404
+        next if RETRYABLE_STATUSES.include?(response.status) && wait_for_retry(budget, response)
+
+        return parse_response(path, response, budget)
+      end
+    end
+
+    private
+
+    def build_connection
+      Faraday.new(url: "https://lrclib.net", headers: HEADERS) do |faraday|
         faraday.options.timeout = RETRY_BUDGET_SECONDS
         faraday.options.open_timeout = OPEN_TIMEOUT
         faraday.adapter Faraday.default_adapter
       end
     end
 
-    def get(path, params = {}, not_found: false, retries: true, timeout: nil)
-      attempts = 0
-      started_at = @clock.call
-      budget = timeout || RETRY_BUDGET_SECONDS
-      max_attempts = retries ? MAX_ATTEMPTS : 1
-
-      loop do
-        # The first attempt gets the whole budget; each retry gets what the
-        # previous request and wait left. The floor keeps a retry that the
-        # affordability check approved from being handed a timeout too small to
-        # hear any answer.
-        elapsed = attempts.zero? ? 0.0 : @clock.call - started_at
-        request_timeout = [ budget - elapsed, MIN_RETRY_WINDOW ].max
-        attempts += 1
-
-        response = begin
-          @connection.get(path, params) do |request|
-            request.options.timeout = request_timeout
-            request.options.open_timeout = [ request_timeout, OPEN_TIMEOUT ].min
-          end
-        rescue Faraday::Error, SocketError, SystemCallError => error
-          wait = retry_wait(nil, attempts)
-          if attempts < max_attempts && retry_window?(started_at, budget, wait)
-            @sleeper.call(wait)
-            next
-          end
-
-          raise service_error(path, attempts, started_at, error: error)
-        end
-        raise NotFoundError if not_found && response.status == 404
-
-        if RETRYABLE_STATUSES.include?(response.status) && attempts < max_attempts
-          wait = retry_wait(response, attempts)
-          if retry_window?(started_at, budget, wait)
-            @sleeper.call(wait)
-            next
-          end
-        end
-
-        raise service_error(path, attempts, started_at, response: response) unless response.success?
-
-        return JSON.parse(response.body)
+    def request(path, params, budget)
+      timeout = budget.next_timeout
+      @connection.get(path, params) do |request|
+        request.options.timeout = timeout
+        request.options.open_timeout = [ timeout, OPEN_TIMEOUT ].min
       end
-    rescue JSON::ParserError => error
-      raise service_error(path, attempts, started_at, error: error)
+    rescue Faraday::Error, SocketError, SystemCallError => error
+      retry if wait_for_retry(budget)
+
+      raise service_error(path, budget, error:)
     end
 
-    private
+    def parse_response(path, response, budget)
+      raise service_error(path, budget, response:) unless response.success?
 
-    # A retry is worth sending only when another attempt fits inside the budget
-    # after its wait. Measured after the answer arrived, not before, because a
-    # slow response consumes the same budget as the wait.
-    def retry_window?(started_at, budget, wait)
-      budget - (@clock.call - started_at) - wait > MIN_RETRY_WINDOW
+      JSON.parse(response.body)
+    rescue JSON::ParserError => error
+      raise service_error(path, budget, error:)
+    end
+
+    def wait_for_retry(budget, response = nil)
+      return false unless budget.attempts_left?
+
+      wait = retry_wait(response, budget.attempts)
+      return false unless budget.retry_window?(wait)
+
+      @sleeper.call(wait)
+      true
     end
 
     # The header is the source's own instruction; without one, back off by a
@@ -84,19 +74,19 @@ class LrcLibClient
       @jitter.call([ backoff, MAX_RETRY_WAIT ].min)
     end
 
-    def service_error(path, attempts, started_at, response: nil, error: nil)
+    def service_error(path, budget, response: nil, error: nil)
       status = response&.status
       detail = response && failure_detail(response.body)
-      elapsed = (@clock.call - started_at).round(2)
-      summary =
-        if error
-          "LRCLIB request to #{path} failed with #{error.class} after #{attempts} #{"attempt".pluralize(attempts)} in #{elapsed}s"
-        else
-          "LRCLIB answered #{status} for #{path} after #{attempts} #{"attempt".pluralize(attempts)} in #{elapsed}s"
-        end
+      summary = failure_summary(path, budget, status, error)
       summary += " (#{detail})" if detail.present?
 
-      ServiceError.new(summary, endpoint: path, status: status, detail: detail, attempts: attempts, cause: error)
+      ServiceError.new(summary, endpoint: path, status:, detail:, attempts: budget.attempts, cause: error)
+    end
+
+    def failure_summary(path, budget, status, error)
+      failure = error ? "request to #{path} failed with #{error.class}" : "answered #{status} for #{path}"
+      attempts = budget.attempts
+      "LRCLIB #{failure} after #{attempts} #{"attempt".pluralize(attempts)} in #{budget.elapsed.round(2)}s"
     end
 
     # LRCLIB explains its own overload in the body; keep that phrase for the

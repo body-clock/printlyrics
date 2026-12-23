@@ -1,7 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { sessionPageCountProperties, songbookSizeProperties, trackEvent } from "lib/analytics"
-import { formatGrid, planLyrics } from "lib/lyric_layout"
-import { fillColumn, setStanzaText, splitAtLyricLine } from "lib/lyric_columns"
+import { SongPages } from "controllers/preview/song_pages"
 import { renderSongbook } from "lib/songbook_contents"
 import { updateSongbook } from "lib/songbook_update"
 import { SettingsStore } from "lib/settings_store"
@@ -25,27 +24,20 @@ export default class extends Controller {
 
   connect() {
     this.settings = new SettingsStore()
-    const storedSize = this.settings.get(SIZE_KEY, "m")
-    const storedColumns = this.settings.get(COLUMNS_KEY, "auto")
-    this.defaults = {
-      size: SIZES.includes(storedSize) ? storedSize : "m",
-      columns: ["1", "2"].includes(storedColumns) ? storedColumns : "auto"
-    }
     this.saveQueue = Promise.resolve()
     this.activeSongToken = null
-    this.scrollFrame = null
     this.lastPrintReport = 0
+    this.loadSources()
+    this.watchScroll()
+    this.refreshAllControls()
+    this.renderPages()
+  }
 
-    this.songs = this.songSources()
-    // Each marked sheet gets a clone of the same template.
-    this.mark = this.element.querySelector("template[data-preview-mark]")?.content.firstElementChild.cloneNode(true)
-
+  watchScroll() {
+    this.scrollFrame = null
     this.onScroll = this.onScroll.bind(this)
     window.addEventListener("scroll", this.onScroll, { passive: true })
     window.addEventListener("resize", this.onScroll, { passive: true })
-
-    this.refreshAllControls()
-    this.renderPages()
   }
 
   disconnect() {
@@ -54,29 +46,49 @@ export default class extends Controller {
     if (this.scrollFrame) window.cancelAnimationFrame(this.scrollFrame)
   }
 
-  // Keep the original stanzas in an inert template. A Turbo snapshot or a
-  // reconnect must build from those sources, never from the measured pages
-  // where a stanza may already be split across several sheets.
-  songSources() {
-    let originals = this.element.querySelector("template[data-preview-sources]")
-    if (!originals) {
-      originals = document.createElement("template")
-      originals.dataset.previewSources = ""
-      originals.content.append(...this.pagesTarget.querySelectorAll("[data-preview-song]"))
-      this.element.append(originals)
-    }
+  loadSources() {
+    const template = this.element.querySelector("template[data-preview-sources]") || this.storeOriginals()
+    const defaults = this.layoutDefaults()
+    this.songs = Array.from(template.content.children, (source) => this.readSong(source, defaults))
+    // Each marked sheet gets a clone of the same template.
+    this.mark = this.element.querySelector("template[data-preview-mark]")?.content.firstElementChild
+  }
 
-    return [...originals.content.children].map((source) => ({
-      source,
-      token: source.dataset.previewSongToken,
-      layoutUrl: source.dataset.previewLayoutUrl,
-      size: source.dataset.previewSize || this.defaults.size,
-      columns: String(source.dataset.previewColumns || this.defaults.columns),
+  layoutDefaults() {
+    const size = this.settings.get(SIZE_KEY, "m")
+    const columns = this.settings.get(COLUMNS_KEY, "auto")
+    return {
+      size: SIZES.includes(size) ? size : "m",
+      columns: ["1", "2"].includes(columns) ? columns : "auto"
+    }
+  }
+
+  // Turbo snapshots must retain the originals, not the paginated stanzas.
+  storeOriginals() {
+    const originals = document.createElement("template")
+    originals.dataset.previewSources = ""
+    originals.content.append(...this.pagesTarget.querySelectorAll("[data-preview-song]"))
+    this.element.append(originals)
+    return originals
+  }
+
+  readSong(source, defaults) {
+    const { previewSongToken, previewLayoutUrl, previewSize, previewColumns } = source.dataset
+    return {
+      source, token: previewSongToken, layoutUrl: previewLayoutUrl,
+      size: previewSize || defaults.size,
+      columns: previewColumns || defaults.columns,
+      ...this.songContent(source)
+    }
+  }
+
+  songContent(source) {
+    return {
       title: source.querySelector(".lyric-header h1")?.textContent.trim(),
       artist: source.querySelector(".lyric-header p")?.textContent.trim(),
       header: source.querySelector(".lyric-header")?.cloneNode(true),
       stanzas: [...source.querySelectorAll(".stanza")].map((node) => node.textContent)
-    }))
+    }
   }
 
   reorderSongs({ detail: { index, offset } }) {
@@ -113,26 +125,27 @@ export default class extends Controller {
     const value = event.currentTarget.dataset.previewValue
     const scope = control.dataset.previewLayoutScope
 
-    if (scope === "active") {
-      const activeSong = this.songFor(this.activeSongToken)
-      if (!activeSong) return
+    if (scope === "active") return this.formatActiveSong(kind, value)
 
-      activeSong[kind] = value
-      this.refreshAllControls()
-      this.renderPages(activeSong)
-      this.saveSongLayout(activeSong)
-    } else if (scope === "all") {
-      this.songs.forEach((entry) => { entry[kind] = value })
-      this.refreshAllControls()
-      this.renderPages()
-      this.saveAllLayouts(kind, value)
-    } else {
-      this.defaults[kind] = value
-      this.settings.set(kind === "size" ? SIZE_KEY : COLUMNS_KEY, value)
-      this.songs.forEach((entry) => { entry[kind] = value })
-      this.refreshAllControls()
-      this.renderPages()
-    }
+    if (scope !== "all") this.settings.set(kind === "size" ? SIZE_KEY : COLUMNS_KEY, value)
+    this.formatSongs(kind, value)
+    if (scope === "all") this.saveAllLayouts(kind, value)
+  }
+
+  formatSongs(kind, value) {
+    this.songs.forEach((entry) => { entry[kind] = value })
+    this.refreshAllControls()
+    this.renderPages()
+  }
+
+  formatActiveSong(kind, value) {
+    const song = this.songFor(this.activeSongToken)
+    if (!song) return
+
+    song[kind] = value
+    this.refreshAllControls()
+    this.renderPages(song)
+    this.saveSongLayout(song)
   }
 
   // Printing is not only the button. A visitor presses ⌘P, uses the browser's
@@ -147,18 +160,18 @@ export default class extends Controller {
     this.lastPrintReport = now
 
     const songbookSize = Number(this.element.dataset.songbookSize || 0)
-    const isSet = songbookSize > 0
+    this.trackPrintDialog(songbookSize)
+    // Count set prints separately while keeping the total continuous.
+    if (songbookSize > 0) trackEvent("Songbook Printed", songbookSizeProperties(songbookSize))
+  }
 
+  trackPrintDialog(songbookSize) {
+    const isSet = songbookSize > 0
     trackEvent("Print Dialog Opened", {
       entry_method: isSet ? "songbook" : "print_page",
       ...(isSet ? songbookSizeProperties(songbookSize) : {}),
       ...sessionPageCountProperties()
     })
-
-    // Printing a set is its own event as well as part of every print, so the
-    // total stays continuous while the set prints stay countable. The size and
-    // `entry_method` ride as properties on the dialog event for the same split.
-    if (isSet) trackEvent("Songbook Printed", songbookSizeProperties(songbookSize))
   }
 
   print() {
@@ -197,169 +210,36 @@ export default class extends Controller {
   }
 
   renderPages(editedSong = null) {
-    this.pagesTarget.replaceChildren()
-
-    const heading = this.element.dataset.contentsHeading
-    if (heading) {
-      renderSongbook(this.pagesTarget, heading, this.songs, (song) => this.renderSong(song))
-    } else {
-      this.songs.forEach((song) => this.renderSong(song))
-    }
-
-    const count = this.pagesTarget.querySelectorAll(".paper").length
-    this.pageSummaryTarget.textContent = count === 1 ?
-      this.pageSummaryTarget.dataset.onePageLabel :
-      this.pageSummaryTarget.dataset.manyPagesLabel.replace("%{count}", count)
+    this.renderSheets()
+    this.updatePageSummary()
     this.fitPagePreview()
-    // If a continuation sheet disappeared, keep the next tap on this song.
-    if (editedSong && editedSong.pages.at(-1).getBoundingClientRect().bottom < this.viewportReferenceLine()) {
-      editedSong.pages.at(-1).scrollIntoView({ block: "center" })
-    }
+    if (editedSong) this.keepSongInView(editedSong)
     this.updateActiveSong()
   }
 
-  // Every song starts on a fresh sheet. Best fit chooses one column count
-  // for the entire song, including its continuation pages.
-  renderSong(song) {
-    if (song.token) {
-      // Each song starts on a fresh sheet. Reordering or editing a neighbour
-      // changes the page numbers, but doesn't require measuring these lines again.
-      const { previewSize, previewColumns } = song.source.dataset
-      if (song.pages && previewSize === song.size && previewColumns === song.columns) {
-        this.pagesTarget.append(...song.pages)
-        return
-      }
-      song.source.dataset.previewSize = song.size
-      song.source.dataset.previewColumns = song.columns
+  renderSheets() {
+    const pages = this.pagesTarget
+    pages.replaceChildren()
+    const heading = this.element.dataset.contentsHeading
+    const render = (song) => new SongPages(song, pages, this.mark).render()
+    if (heading) renderSongbook(pages, heading, this.songs, render)
+    else this.songs.forEach(render)
+  }
+
+  updatePageSummary() {
+    const count = this.pagesTarget.querySelectorAll(".paper").length
+    const summary = this.pageSummaryTarget
+    summary.textContent = count === 1 ?
+      summary.dataset.onePageLabel :
+      summary.dataset.manyPagesLabel.replace("%{count}", count)
+  }
+
+  // If a continuation sheet disappeared, keep the next tap on this song.
+  keepSongInView(song) {
+    const lastPage = song.pages.at(-1)
+    if (lastPage.getBoundingClientRect().bottom < this.viewportReferenceLine()) {
+      lastPage.scrollIntoView({ block: "center" })
     }
-
-    song.pages = []
-    const probe = this.appendPage(song, song.header, 1)
-    const grid = probe.querySelector(".lyrics")
-    for (const text of song.stanzas) this.appendStanza(grid.firstElementChild, text)
-    const plan = planLyrics(grid, song.columns)
-    probe.remove()
-    song.pages = []
-
-    if (plan) this.renderPlan(song, plan, grid.querySelectorAll(".lyric-line"))
-    // Font rounding can differ between grid tracks. A single source line
-    // taller than a sheet also needs the character-level fallback.
-    if (!plan || song.pages.some((sheet) =>
-      [...sheet.querySelectorAll(".lyric-column")].some((column) => this.overflows(column)))) {
-      song.pages.forEach((sheet) => sheet.remove())
-      song.pages = []
-      this.flowSong(song, plan?.columns || (song.columns === "2" ? 2 : 1))
-    }
-    if (song.token) song.pages[0].id = `song-${song.token}`
-  }
-
-  renderPlan(song, plan, lines) {
-    for (let part = plan; part.count; part = part.next) {
-      const page = this.appendPage(song, part === plan ? song.header : null, part.columns)
-      const grid = page.querySelector(".lyrics")
-      formatGrid(grid, part)
-      fillColumn(grid.firstElementChild, lines, part.start, part.middle)
-      if (part.columns === 2) fillColumn(grid.lastElementChild, lines, part.middle, part.end)
-    }
-  }
-
-  flowSong(song, columns) {
-    let page = this.appendPage(song, song.header, columns)
-    let column = page.querySelector(".lyric-column")
-    const advance = () => {
-      column = this.nextColumn(page)
-      if (!column) {
-        page = this.appendPage(song, null, columns)
-        column = page.querySelector(".lyric-column")
-      }
-      return column
-    }
-
-    song.stanzas.forEach((text) => {
-      const stanza = this.appendStanza(column, text)
-      if (!this.overflows(column)) return
-
-      // Move a whole stanza when possible. An oversized first stanza must
-      // start under its title instead of leaving a sheet with just a heading.
-      if (column.childElementCount > 1) {
-        stanza.remove()
-        advance().append(stanza)
-      }
-      this.splitOversizedStanza(stanza, advance)
-    })
-  }
-
-  appendPage(song, header, columns) {
-    const paper = document.createElement("article")
-    paper.className = `paper size-${song.size}`
-    paper.dataset.previewPage = ""
-    if (song.token) paper.dataset.previewSongToken = song.token
-    if (header) paper.append(header.cloneNode(true))
-
-    const lyrics = document.createElement("div")
-    lyrics.className = `lyrics cols-${columns}`
-    for (let index = 0; index < columns; index++) {
-      const column = document.createElement("div")
-      column.className = "lyric-column"
-      lyrics.append(column)
-    }
-    paper.append(lyrics)
-    if (this.mark) paper.append(this.mark.cloneNode(true))
-    this.pagesTarget.append(paper)
-    song.pages.push(paper)
-    return paper
-  }
-
-  nextColumn(page) {
-    const columns = [...page.querySelectorAll(".lyric-column")]
-    return columns.find((column) => column.childElementCount === 0)
-  }
-
-  splitOversizedStanza(stanza, nextColumn) {
-    while (this.overflows(stanza.parentElement)) {
-      const continuation = splitAtLyricLine(stanza)
-      if (continuation) {
-        nextColumn().append(continuation)
-        stanza = continuation
-        continue
-      }
-
-      // An individual line taller than a column needs a character fit,
-      // preferably ending on a word boundary.
-      const remaining = stanza.textContent
-      if (remaining.length <= 1) return
-      let low = 1
-      let high = remaining.length
-
-      while (low < high) {
-        const midpoint = Math.ceil((low + high) / 2)
-        setStanzaText(stanza, remaining.slice(0, midpoint))
-        if (this.overflows(stanza.parentElement)) high = midpoint - 1
-        else low = midpoint
-      }
-
-      let splitAt = Math.max(1, low)
-      const naturalBreak = Math.max(
-        remaining.lastIndexOf("\n", splitAt),
-        remaining.lastIndexOf(" ", splitAt)
-      )
-      if (naturalBreak >= splitAt / 2) splitAt = naturalBreak + 1
-
-      setStanzaText(stanza, remaining.slice(0, splitAt).trimEnd())
-      stanza = this.appendStanza(nextColumn(), remaining.slice(splitAt).trimStart())
-    }
-  }
-
-  appendStanza(column, text) {
-    const stanza = document.createElement("section")
-    stanza.className = "stanza"
-    column.append(stanza)
-    setStanzaText(stanza, text)
-    return stanza
-  }
-
-  overflows(column) {
-    return column.scrollHeight > column.clientHeight + 1
   }
 
   onScroll() {
@@ -377,43 +257,50 @@ export default class extends Controller {
   updateActiveSong() {
     if (!this.hasSongFormatTitleTarget) return
 
-    const line = this.viewportReferenceLine()
-    // On a phone, keep the book-wide controls and the list clear until the
-    // visitor scrolls to the paper, even on a tall screen with a short list.
+    const song = this.songInView()
+    const token = song?.token ?? null
+    if (token === this.activeSongToken) return
+
+    this.activeSongToken = token
+    if (song) this.updateDock(song)
+    this.refreshBinder()
+  }
+
+  songInView() {
+    // On a phone, keep the book-wide controls clear until the paper comes into view.
     const reading = this.songs[0].pages[0].getBoundingClientRect().top <= window.innerHeight / 3
     this.dockTarget.classList.toggle("is-reading", reading)
-    if (!reading && window.matchMedia("(max-width: 700px)").matches) {
-      if (this.activeSongToken) {
-        this.activeSongToken = null
-        this.refreshBinder()
-      }
-      return
-    }
+    if (!reading && window.matchMedia("(max-width: 700px)").matches) return
 
+    return this.songAt(this.viewportReferenceLine())
+  }
+
+  songAt(line) {
     let song = this.songs[0]
     for (const entry of this.songs) {
-      if (entry.pages[0].getBoundingClientRect().top <= line) song = entry
-      else break
+      if (entry.pages[0].getBoundingClientRect().top > line) break
+      song = entry
     }
+    return song
+  }
 
-    if (song.token === this.activeSongToken) return
-    this.activeSongToken = song.token
-
+  updateDock(song) {
     const index = this.songs.indexOf(song)
     this.songPositionTarget.textContent = this.songPositionTarget.dataset.label.replace("%{position}", index + 1)
     if (this.hasPreviousSongTarget) {
       this.previousSongTarget.disabled = index === 0
       this.nextSongTarget.disabled = index === this.songs.length - 1
     }
-    this.songFormatTitleTarget.textContent = song.title
-    if (this.hasSongFormatGroupTarget) {
-      const template = this.songFormatGroupTarget.dataset.previewLabelTemplate
-      if (template) {
-        this.songFormatGroupTarget.setAttribute("aria-label", template.replace("%{title}", () => song.title))
-      }
-    }
+    this.updateDockTitle(song.title)
     this.refreshActiveControls()
-    this.refreshBinder()
+  }
+
+  updateDockTitle(title) {
+    this.songFormatTitleTarget.textContent = title
+    if (!this.hasSongFormatGroupTarget) return
+
+    const template = this.songFormatGroupTarget.dataset.previewLabelTemplate
+    if (template) this.songFormatGroupTarget.setAttribute("aria-label", template.replace("%{title}", () => title))
   }
 
   // The binder is an index, so the card for the song in view says so without
@@ -421,18 +308,18 @@ export default class extends Controller {
   // who cannot see the accent edge.
   refreshBinder() {
     this.element.querySelectorAll("[data-preview-binder-song]").forEach((card) => {
-      const isCurrent = card.dataset.previewBinderSong === this.activeSongToken
-      card.classList.toggle("is-current", isCurrent)
-
-      const link = card.querySelector(".songbook-track-link")
-      if (link) {
-        if (isCurrent) link.setAttribute("aria-current", "location")
-        else link.removeAttribute("aria-current")
-      }
-
-      const status = card.querySelector("[data-preview-binder-status]")
-      if (status) status.hidden = !isCurrent
+      this.markCurrentSong(card, card.dataset.previewBinderSong === this.activeSongToken)
     })
+  }
+
+  markCurrentSong(card, isCurrent) {
+    card.classList.toggle("is-current", isCurrent)
+    const link = card.querySelector(".songbook-track-link")
+    if (isCurrent) link?.setAttribute("aria-current", "location")
+    else link?.removeAttribute("aria-current")
+
+    const status = card.querySelector("[data-preview-binder-status]")
+    if (status) status.hidden = !isCurrent
   }
 
   // The song occupying the middle of the viewport is the one being read. A line
@@ -452,13 +339,15 @@ export default class extends Controller {
 
     this.element.querySelectorAll("[data-preview-binder-song]").forEach((card) => {
       const song = this.songFor(card.dataset.previewBinderSong)
-      if (!song) return
-
-      const { oneColumnLabel, twoColumnLabel, bestFitLabel } = this.element.dataset
-      const label = { 1: oneColumnLabel, 2: twoColumnLabel, auto: bestFitLabel }[song.columns]
-      const summary = card.querySelector("[data-preview-binder-format]")
-      summary.textContent = label.replace("%{size}", song.size.toUpperCase())
+      if (song) this.refreshFormatSummary(card, song)
     })
+  }
+
+  refreshFormatSummary(card, song) {
+    const { oneColumnLabel, twoColumnLabel, bestFitLabel } = this.element.dataset
+    const label = { 1: oneColumnLabel, 2: twoColumnLabel, auto: bestFitLabel }[song.columns]
+    const summary = card.querySelector("[data-preview-binder-format]")
+    summary.textContent = label.replace("%{size}", song.size.toUpperCase())
   }
 
   refreshBulkControls() {
@@ -494,15 +383,16 @@ export default class extends Controller {
     if (window.matchMedia("print").matches) return
 
     const page = this.pagesTarget.firstElementChild
-    if (!page || this.pageFrameTarget.clientWidth >= page.offsetWidth) {
-      this.pagesTarget.style.removeProperty("--preview-scale")
-      this.pageFrameTarget.style.removeProperty("height")
-      return
-    }
+    if (!page || this.pageFrameTarget.clientWidth >= page.offsetWidth) return this.resetScale()
 
     const scale = this.pageFrameTarget.clientWidth / page.offsetWidth
     this.pagesTarget.style.setProperty("--preview-scale", scale)
     this.pageFrameTarget.style.height = `${this.pagesTarget.scrollHeight * scale}px`
+  }
+
+  resetScale() {
+    this.pagesTarget.style.removeProperty("--preview-scale")
+    this.pageFrameTarget.style.removeProperty("height")
   }
 
   restorePagePreview() {

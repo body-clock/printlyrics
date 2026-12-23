@@ -2,9 +2,11 @@
 
 ## Models and domain objects
 
-- RuboCop limits each class to 100 lines of code, excluding blank lines and
-  comments. The limit also applies to tests. Group related cases by behavior
-  and share setup where needed.
+- RuboCop limits methods to 8 lines of code and classes to 100, excluding
+  blank lines and comments. It also checks ABC size, cyclomatic complexity,
+  and perceived complexity at their default limits. These rules apply to
+  tests and migrations too. Group related cases by behavior and share setup
+  where needed.
 - Prefer cohesive objects named for product concepts, with meaningful methods,
   over generic `*Service`, `*Manager`, or `*Handler` classes. Keep persistence
   and domain invariants in Active Record models; use plain Ruby objects for
@@ -116,6 +118,11 @@
 - Prefer server-rendered HTML and Turbo forms; use small Stimulus controllers
   for browser interaction. Keep imports in `config/importmap.rb` and follow
   the existing controller registration instead of adding a bundler.
+- Run `npm run lint` for JavaScript under `app/javascript/controllers/`,
+  including controller-specific helpers. ESLint allows 10 nonblank,
+  noncomment lines per function including the declaration and closing brace
+  (8 body lines in the usual style). It limits each function to 8 statements,
+  cyclomatic complexity 7, and 2 levels of nested control flow.
 - Edit Tailwind source in `app/assets/tailwind/application.css`, not generated
   files in `app/assets/builds/`. Keep reusable print behavior in styles and
   the existing preview controller.
@@ -152,6 +159,10 @@
   `test/tasks`, and `test/system`. Prefer a failing regression test for behavior
   fixes, then implementation and refactoring. Test outcomes and meaningful
   failure cases rather than private methods or one test per method.
+- Keep each Rails Minitest `test "…" do` body to 10 lines of code. RuboCop
+  skips blank lines, comments, the declaration, and the closing `end`.
+  Extract shared steps and related assertions into helpers that follow the
+  8-line method limit.
 - Test domain rules and workflows directly; use integration tests for HTTP
   status, persistence, Turbo markup, and indexing contracts. Use system tests
   for JavaScript, keyboard interaction, and the search-to-print journey.

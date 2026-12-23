@@ -106,17 +106,14 @@ class SongbookRetentionTest < SongbookTestCase
   test "renew retention extends the set and every song in it" do
     first = Lyric.create!(lyrics: "First line", expires_at: 1.day.from_now)
     second = Lyric.create!(lyrics: "Second line", expires_at: 2.days.from_now)
-    songbook = Songbook.start_with(first)
-    songbook.append!(second)
+    songbook = Songbook.start_with(first, second)
     songbook.update_column(:expires_at, 3.days.from_now)
 
     travel 1.hour do
       renewed = Songbook.renew_retention!(songbook.token)
 
       assert_equal songbook.id, renewed.id
-      assert_in_delta 180.days.from_now, renewed.expires_at, 1.second
-      assert_in_delta 180.days.from_now, first.reload.expires_at, 1.second
-      assert_in_delta 180.days.from_now, second.reload.expires_at, 1.second
+      [ renewed, first.reload, second.reload ].each { |page| assert_in_delta 180.days.from_now, page.expires_at, 1.second }
     end
   end
 

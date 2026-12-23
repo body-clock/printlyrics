@@ -62,37 +62,32 @@ class UmamiClient
   def record_feedback(feedback, ip: nil, user_agent: nil, hostname: nil)
     raise ServiceError, "Umami is not configured" unless configured?
 
-    response = @connection.post("#{@origin}#{SEND_PATH}") do |request|
-      request.headers["Content-Type"] = "application/json"
-      # Umami registers nothing without a user agent, and this one is how the
-      # event joins the visitor's own session rather than this container's.
-      request.headers["User-Agent"] = user_agent if user_agent.present?
-      request.body = JSON.generate(payload_for(feedback, ip: ip, hostname: hostname))
-    end
-
-    return if response.success?
-
-    raise ServiceError, "Umami answered #{response.status}"
+    response = send_event(payload_for(feedback, ip:, hostname:), user_agent)
+    raise ServiceError, "Umami answered #{response.status}" unless response.success?
   rescue Faraday::Error => error
     raise ServiceError, error.message
   end
 
   private
 
+  def send_event(payload, user_agent)
+    @connection.post("#{@origin}#{SEND_PATH}") do |request|
+      request.headers["Content-Type"] = "application/json"
+      # The user agent joins this event to the visitor's own session.
+      request.headers["User-Agent"] = user_agent if user_agent.present?
+      request.body = JSON.generate(payload)
+    end
+  end
+
   def payload_for(feedback, ip:, hostname:)
-    {
-      type: "event",
-      payload: {
-        website: @website_id,
-        hostname: hostname.presence,
-        url: SURFACE_PATHS.fetch(feedback.surface, "/feedback"),
-        name: EVENT_NAME,
-        data: data_for(feedback),
-        # Umami falls back to the request's own address, which is this
-        # container's, so the visitor's is named rather than left out.
-        ip: ip.presence
-      }.compact
-    }
+    # Omitting the visitor's IP would attribute events to this container.
+    payload = {
+      website: @website_id, hostname: hostname.presence, ip: ip.presence,
+      url: SURFACE_PATHS.fetch(feedback.surface, "/feedback"),
+      name: EVENT_NAME, data: data_for(feedback)
+    }.compact
+
+    { type: "event", payload: }
   end
 
   # The visitor's own words, which is the whole point of recording them: the

@@ -81,11 +81,7 @@ class VisitTest < ActiveSupport::TestCase
   end
 
   test "a list older than the visit reads as empty and is not answered" do
-    clock = Clock.new(Time.utc(2026, 10, 7, 12, 0, 0))
-    session = {}
-    visit = Visit.new(session, clock: clock)
-    visit.record_sheet("first")
-    visit.record_sheet("second")
+    clock, session, visit = visit_with_two_sheets
     visit.answer_offer!
 
     clock.now += (Visit::WINDOW_SECONDS + 1).seconds
@@ -98,11 +94,7 @@ class VisitTest < ActiveSupport::TestCase
   end
 
   test "a visit that lapsed starts over and can be offered again" do
-    clock = Clock.new(Time.utc(2026, 10, 7, 12, 0, 0))
-    session = {}
-    visit = Visit.new(session, clock: clock)
-    visit.record_sheet("first")
-    visit.record_sheet("second")
+    clock, session, visit = visit_with_two_sheets
     assert visit.show_offer!
     visit.answer_offer!
 
@@ -139,4 +131,13 @@ class VisitTest < ActiveSupport::TestCase
   private
 
   def build_visit(session: {}) = Visit.new(session, clock: -> { Time.utc(2026, 10, 7, 12, 0, 0) })
+
+  def visit_with_two_sheets
+    clock = Clock.new(Time.utc(2026, 10, 7, 12, 0, 0))
+    session = {}
+    visit = Visit.new(session, clock: clock)
+    visit.record_sheet("first")
+    visit.record_sheet("second")
+    [ clock, session, visit ]
+  end
 end

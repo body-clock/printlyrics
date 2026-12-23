@@ -24,32 +24,41 @@ class LrcLibClientTestCase < ActiveSupport::TestCase
     instrumental: false
   )
     {
-      id: id,
-      trackName: title,
-      artistName: artist,
-      albumName: album,
-      duration: duration,
+      id:, trackName: title, artistName: artist, albumName: album, duration:,
       plainLyrics: plain_lyrics,
       syncedLyrics: synced_lyrics,
-      instrumental: instrumental
+      instrumental:
     }
+  end
+
+  def search_connection(&response)
+    connection_with do |stub|
+      stub.get("/api/search", &response)
+    end
+  end
+
+  def retry_client(connection, waits, **options)
+    LrcLibClient.new(connection:, sleeper: ->(seconds) { waits << seconds }, **options)
+  end
+
+  def busy_source
+    search_connection { [ 503, json_headers, "{}" ] }
+  end
+
+  def successful_search(rows)
+    search_connection { [ 200, json_headers, JSON.generate(rows) ] }
+  end
+
+  def cached_client(path, &response)
+    connection = connection_with { |stub| stub.get(path, &response) }
+    LrcLibClient.new(connection:, cache: ActiveSupport::Cache::MemoryStore.new,
+      sleeper: ->(_seconds) { }, jitter: ->(seconds) { seconds })
   end
 end
 
 class LrcLibClientTest < LrcLibClientTestCase
   test "search returns every unique result that contains lyrics" do
-    rows = [
-      result(id: 0, title: ""),
-      result(id: 1, title: "The Kiss", album: "Judee Sill"),
-      result(id: 2, title: "The Kiss", album: "Judee Sill"),
-      result(id: 3, title: "The Kiss - Remastered", album: "Heart Food"),
-      result(id: 4, title: "The Donor"),
-      result(id: 5, title: "Jesus Was a Cross Maker"),
-      result(id: 6, title: "Crayon Angels"),
-      result(id: 7, title: "Lady-O"),
-      result(id: 8, title: "Instrumental", instrumental: true),
-      result(id: 9, title: "No Lyrics", plain_lyrics: nil, synced_lyrics: nil)
-    ]
+    rows = search_rows
     connection = connection_with do |stub|
       stub.get("/api/search") do |env|
         assert_equal "judee sill", env.params["q"]
@@ -73,12 +82,7 @@ class LrcLibClientTest < LrcLibClientTestCase
   end
 
   test "find returns printable metadata and strips timestamps when only synced lyrics exist" do
-    row = result(
-      id: 42,
-      title: "The Kiss",
-      plain_lyrics: nil,
-      synced_lyrics: "[00:01.00]Love, rising from the mists\n[00:03.20]Promise me this"
-    )
+    row = synced_result
     connection = connection_with do |stub|
       stub.get("/api/get/42") { [ 200, json_headers, JSON.generate(row) ] }
     end
@@ -100,25 +104,50 @@ class LrcLibClientTest < LrcLibClientTestCase
       LrcLibClient.new(connection: connection).find(404)
     end
   end
+
+  private
+
+  def other_songs
+    [
+      result(id: 4, title: "The Donor"),
+      result(id: 5, title: "Jesus Was a Cross Maker"),
+      result(id: 6, title: "Crayon Angels"),
+      result(id: 7, title: "Lady-O")
+    ]
+  end
+
+  def unprintable_songs
+    [ result(id: 8, title: "Instrumental", instrumental: true),
+      result(id: 9, title: "No Lyrics", plain_lyrics: nil, synced_lyrics: nil) ]
+  end
+
+  def search_rows
+    [
+      result(id: 0, title: ""),
+      result(id: 1, title: "The Kiss", album: "Judee Sill"),
+      result(id: 2, title: "The Kiss", album: "Judee Sill"),
+      result(id: 3, title: "The Kiss - Remastered", album: "Heart Food"),
+      *other_songs,
+      *unprintable_songs
+    ]
+  end
+
+  def synced_result
+    result(
+      id: 42,
+      title: "The Kiss",
+      plain_lyrics: nil,
+      synced_lyrics: "[00:01.00]Love, rising from the mists\n[00:03.20]Promise me this"
+    )
+  end
 end
 
 class LrcLibRetryTest < LrcLibClientTestCase
   test "retries once when the source is busy and answers on the second try" do
-    rows = [ result(id: 1, title: "The Kiss") ]
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        if calls == 1
-          [ 503, json_headers.merge("Retry-After" => "1"), "{}" ]
-        else
-          [ 200, json_headers, JSON.generate(rows) ]
-        end
-      end
-    end
+    connection = busy_then_success(1)
     waits = []
 
-    results = LrcLibClient.new(connection: connection, sleeper: ->(seconds) { waits << seconds }).search("the kiss")
+    results = retry_client(connection, waits).search("the kiss")
 
     assert_equal [ 1 ], results.map(&:id)
     assert_equal [ 1.0 ], waits
@@ -138,42 +167,65 @@ class LrcLibRetryTest < LrcLibClientTestCase
   end
 
   test "retries twice when the source is busy and answers on the third try" do
-    rows = [ result(id: 1, title: "The Kiss") ]
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        if calls < 3
-          [ 503, json_headers.merge("Retry-After" => "1"), "{}" ]
-        else
-          [ 200, json_headers, JSON.generate(rows) ]
-        end
-      end
-    end
+    connection = busy_then_success(2)
     waits = []
 
-    results = LrcLibClient.new(connection: connection, sleeper: ->(seconds) { waits << seconds }).search("the kiss")
+    results = retry_client(connection, waits).search("the kiss")
 
     assert_equal [ 1 ], results.map(&:id)
     assert_equal [ 1.0, 1.0 ], waits
   end
 
   test "reports the source's status and explanation when LRCLIB stays unavailable" do
+    connection = overloaded_source
+    waits = []
+
+    error = assert_raises(LrcLibClient::ServiceError) do
+      retry_client(connection, waits).search("the kiss")
+    end
+
+    assert_equal 2, waits.size
+    assert_overload_details(error)
+  end
+
+  test "a one-shot search does not retry a busy source" do
+    calls = 0
+    connection = search_connection do
+      calls += 1
+      [ 503, json_headers, "{}" ]
+    end
+    waits = []
+
+    error = assert_raises(LrcLibClient::ServiceError) { retry_client(connection, waits).search("the kiss", retries: false) }
+
+    assert_equal 1, calls
+    assert_empty waits
+    assert_equal 1, error.attempts
+  end
+
+  private
+
+  def busy_then_success(failures)
+    calls = 0
+    rows = [ result(id: 1, title: "The Kiss") ]
+    search_connection do
+      calls += 1
+      next [ 503, json_headers.merge("Retry-After" => "1"), "{}" ] if calls <= failures
+
+      [ 200, json_headers, JSON.generate(rows) ]
+    end
+  end
+
+  def overloaded_source
     body = JSON.generate(
       name: "ServerOverloaded",
       message: "The server is busy, please retry in a moment",
       statusCode: 503
     )
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 503, json_headers, body ] }
-    end
-    waits = []
+    search_connection { [ 503, json_headers, body ] }
+  end
 
-    error = assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(connection: connection, sleeper: ->(seconds) { waits << seconds }).search("the kiss")
-    end
-
-    assert_equal 2, waits.size
+  def assert_overload_details(error)
     assert_equal "/api/search", error.endpoint
     assert_equal 503, error.status
     assert_equal 3, error.attempts
@@ -181,26 +233,6 @@ class LrcLibRetryTest < LrcLibClientTestCase
     assert_match(/answered 503/, error.message)
     assert_match(/3 attempts/, error.message)
     refute_includes error.message, "the kiss"
-  end
-
-  test "a one-shot search does not retry a busy source" do
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        [ 503, json_headers, "{}" ]
-      end
-    end
-    waits = []
-
-    error = assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(connection: connection, sleeper: ->(seconds) { waits << seconds })
-        .search("the kiss", retries: false)
-    end
-
-    assert_equal 1, calls
-    assert_empty waits
-    assert_equal 1, error.attempts
   end
 end
 
@@ -242,20 +274,13 @@ class LrcLibFailureTest < LrcLibClientTestCase
   end
 
   test "stops retrying once the retry budget is spent" do
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 503, json_headers, "{}" ] }
-    end
+    connection = busy_source
     waits = []
     times = [ 0.0, 0.1, LrcLibClient::RETRY_BUDGET_SECONDS ]
     clock = -> { times.shift || LrcLibClient::RETRY_BUDGET_SECONDS }
 
     error = assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(
-        connection: connection,
-        sleeper: ->(seconds) { waits << seconds },
-        clock: clock,
-        jitter: ->(seconds) { seconds }
-      ).search("the kiss")
+      retry_client(connection, waits, clock:, jitter: ->(seconds) { seconds }).search("the kiss")
     end
 
     assert_equal [ LrcLibClient::DEFAULT_RETRY_WAIT ], waits
@@ -263,81 +288,44 @@ class LrcLibFailureTest < LrcLibClientTestCase
   end
 
   test "retries a connection failure and answers on the next try" do
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        raise Faraday::ConnectionFailed, "connection reset" if calls == 1
-
-        [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ]
-      end
-    end
+    connection = connection_failing_once
     waits = []
 
-    results = LrcLibClient.new(
-      connection: connection,
-      sleeper: ->(seconds) { waits << seconds },
-      jitter: ->(seconds) { seconds }
-    ).search("the kiss")
+    results = retry_client(connection, waits, jitter: ->(seconds) { seconds }).search("the kiss")
 
     assert_equal [ 1 ], results.map(&:id)
-    assert_equal 2, calls
+    assert_equal 2, @calls
     assert_equal [ LrcLibClient::DEFAULT_RETRY_WAIT ], waits
+  end
+
+  private
+
+  def connection_failing_once
+    @calls = 0
+    search_connection do
+      @calls += 1
+      raise Faraday::ConnectionFailed, "connection reset" if @calls == 1
+
+      [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ]
+    end
   end
 end
 
 class LrcLibBackoffTest < LrcLibClientTestCase
   test "backs off between retries so the source can recover" do
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 503, json_headers, "{}" ] }
-    end
-    waits = []
-
-    assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(
-        connection: connection,
-        sleeper: ->(seconds) { waits << seconds },
-        clock: -> { 0.0 },
-        jitter: ->(seconds) { seconds }
-      ).search("the kiss")
-    end
+    waits = retry_waits(jitter: ->(seconds) { seconds })
 
     assert_equal [ LrcLibClient::DEFAULT_RETRY_WAIT, LrcLibClient::DEFAULT_RETRY_WAIT * 2 ], waits
   end
 
   test "spreads retry waits with jitter below the backoff" do
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 503, json_headers, "{}" ] }
-    end
-    waits = []
-
-    assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(
-        connection: connection,
-        sleeper: ->(seconds) { waits << seconds },
-        clock: -> { 0.0 },
-        jitter: ->(seconds) { seconds / 2 }
-      ).search("the kiss")
-    end
+    waits = retry_waits(jitter: ->(seconds) { seconds / 2 })
 
     assert_equal [ LrcLibClient::DEFAULT_RETRY_WAIT / 2, LrcLibClient::DEFAULT_RETRY_WAIT ], waits
   end
 
   test "the default jitter stays below the backoff and above half of it" do
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 503, json_headers, "{}" ] }
-    end
-    waits = []
-
-    assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(
-        connection: connection,
-        sleeper: ->(seconds) { waits << seconds },
-        clock: -> { 0.0 }
-      ).search("the kiss")
-    end
-
-    first, second = waits
+    first, second = retry_waits
     assert_operator first, :>=, LrcLibClient::DEFAULT_RETRY_WAIT / 2
     assert_operator first, :<, LrcLibClient::DEFAULT_RETRY_WAIT
     assert_operator second, :>=, LrcLibClient::DEFAULT_RETRY_WAIT
@@ -345,29 +333,15 @@ class LrcLibBackoffTest < LrcLibClientTestCase
   end
 
   test "a caller's timeout is the budget for retries as well" do
-    calls = 0
     timeouts = []
-    connection = connection_with do |stub|
-      stub.get("/api/search") do |env|
-        calls += 1
-        timeouts << env.request.timeout
-        [ 503, json_headers, "{}" ]
-      end
-    end
     waits = []
     times = [ 0.0, 0.6 ]
     clock = -> { times.shift || 0.6 }
 
-    error = assert_raises(LrcLibClient::ServiceError) do
-      LrcLibClient.new(
-        connection: connection,
-        sleeper: ->(seconds) { waits << seconds },
-        clock: clock,
-        jitter: ->(seconds) { seconds }
-      ).search("the kiss", timeout: 1.0)
-    end
+    client = retry_client(recording_timeouts(timeouts), waits, clock:, jitter: ->(seconds) { seconds })
+    error = assert_raises(LrcLibClient::ServiceError) { client.search("the kiss", timeout: 1.0) }
 
-    assert_equal 1, calls
+    assert_equal 1, timeouts.size
     assert_equal [ 1.0 ], timeouts
     assert_empty waits
     assert_equal 1, error.attempts
@@ -384,17 +358,31 @@ class LrcLibBackoffTest < LrcLibClientTestCase
 
     assert_predicate error, :source_unavailable?
   end
+
+  private
+
+  def retry_waits(**options)
+    waits = []
+    client = retry_client(busy_source, waits, clock: -> { 0.0 }, **options)
+    assert_raises(LrcLibClient::ServiceError) { client.search("the kiss") }
+    waits
+  end
+
+  def recording_timeouts(timeouts)
+    search_connection do |env|
+      timeouts << env.request.timeout
+      [ 503, json_headers, "{}" ]
+    end
+  end
 end
 
 class LrcLibSearchTest < LrcLibClientTestCase
   test "search by fields asks the title and artist separately" do
     rows = [ result(id: 7, title: "Battle Belongs", artist: "Phil Wickham") ]
-    connection = connection_with do |stub|
-      stub.get("/api/search") do |env|
-        assert_equal "Battle Belongs", env.params["track_name"]
-        assert_equal "Phil Wickham", env.params["artist_name"]
-        [ 200, json_headers, JSON.generate(rows) ]
-      end
+    connection = search_connection do |env|
+      assert_equal "Battle Belongs", env.params["track_name"]
+      assert_equal "Phil Wickham", env.params["artist_name"]
+      [ 200, json_headers, JSON.generate(rows) ]
     end
 
     results = LrcLibClient.new(connection: connection)
@@ -410,9 +398,7 @@ class LrcLibSearchTest < LrcLibClientTestCase
       result(id: 3, title: "Song (Live at Wembley)", artist: "Somebody"),
       result(id: 4, title: "AC/DC - Thunderstruck", artist: "AC/DC")
     ]
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 200, json_headers, JSON.generate(rows) ] }
-    end
+    connection = successful_search(rows)
 
     results = LrcLibClient.new(connection: connection).search("battle belongs")
 
@@ -432,9 +418,7 @@ class LrcLibSearchTest < LrcLibClientTestCase
   end
 
   test "a search row carries the metadata a selection needs and no lyrics" do
-    connection = connection_with do |stub|
-      stub.get("/api/search") { [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ] }
-    end
+    connection = successful_search([ result(id: 1, title: "The Kiss") ])
     client = LrcLibClient.new(connection: connection, cache: ActiveSupport::Cache::MemoryStore.new)
 
     found = client.search("the kiss").first
@@ -451,13 +435,10 @@ end
 class LrcLibCacheTest < LrcLibClientTestCase
   test "a repeated search is answered from the cache without asking the source" do
     calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ]
-      end
+    client = cached_client("/api/search") do
+      calls += 1
+      [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ]
     end
-    client = LrcLibClient.new(connection: connection, cache: ActiveSupport::Cache::MemoryStore.new)
 
     first = client.search("the kiss")
     second = client.search("the kiss")
@@ -469,13 +450,10 @@ class LrcLibCacheTest < LrcLibClientTestCase
 
   test "a repeated selection is answered from the cache with its lyrics" do
     calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/get/42") do
-        calls += 1
-        [ 200, json_headers, JSON.generate(result(id: 42, title: "The Kiss")) ]
-      end
+    client = cached_client("/api/get/42") do
+      calls += 1
+      [ 200, json_headers, JSON.generate(result(id: 42, title: "The Kiss")) ]
     end
-    client = LrcLibClient.new(connection: connection, cache: ActiveSupport::Cache::MemoryStore.new)
 
     client.find(42)
     cached = client.find(42)
@@ -486,13 +464,10 @@ class LrcLibCacheTest < LrcLibClientTestCase
 
   test "an empty answer is cached so a miss does not ask again" do
     calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        [ 200, json_headers, "[]" ]
-      end
+    client = cached_client("/api/search") do
+      calls += 1
+      [ 200, json_headers, "[]" ]
     end
-    client = LrcLibClient.new(connection: connection, cache: ActiveSupport::Cache::MemoryStore.new)
 
     assert_empty client.search("a song nobody wrote")
     assert_empty client.search("a song nobody wrote")
@@ -502,13 +477,10 @@ class LrcLibCacheTest < LrcLibClientTestCase
 
   test "a failed request is not cached" do
     calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        [ 503, json_headers, "{}" ]
-      end
+    client = cached_client("/api/search") do
+      calls += 1
+      [ 503, json_headers, "{}" ]
     end
-    client = LrcLibClient.new(connection: connection, cache: ActiveSupport::Cache::MemoryStore.new)
 
     2.times do
       assert_raises(LrcLibClient::ServiceError) { client.search("the kiss", retries: false) }
@@ -520,24 +492,7 @@ end
 
 class LrcLibStaleCacheTest < LrcLibClientTestCase
   test "serves the last answered search when the source is down after the cache expires" do
-    cache = ActiveSupport::Cache::MemoryStore.new
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        if calls == 1
-          [ 200, json_headers, JSON.generate([ result(id: 1, title: "The Kiss") ]) ]
-        else
-          [ 503, json_headers, "{}" ]
-        end
-      end
-    end
-    client = LrcLibClient.new(
-      connection: connection,
-      cache: cache,
-      sleeper: ->(_seconds) { },
-      jitter: ->(seconds) { seconds }
-    )
+    client = outage_after_first_request("/api/search", [ result(id: 1, title: "The Kiss") ])
 
     first = client.search("the kiss")
     travel(LrcLibClient::CACHE_TTL + 1.minute) do
@@ -547,28 +502,11 @@ class LrcLibStaleCacheTest < LrcLibClientTestCase
       assert_equal "The Kiss", second.first.title
     end
 
-    assert_operator calls, :>=, 2
+    assert_operator @calls, :>=, 2
   end
 
   test "serves the last answered selection when the source is down after the cache expires" do
-    cache = ActiveSupport::Cache::MemoryStore.new
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/get/42") do
-        calls += 1
-        if calls == 1
-          [ 200, json_headers, JSON.generate(result(id: 42, title: "The Kiss")) ]
-        else
-          [ 503, json_headers, "{}" ]
-        end
-      end
-    end
-    client = LrcLibClient.new(
-      connection: connection,
-      cache: cache,
-      sleeper: ->(_seconds) { },
-      jitter: ->(seconds) { seconds }
-    )
+    client = outage_after_first_request("/api/get/42", result(id: 42, title: "The Kiss"))
 
     first = client.find(42)
     travel(LrcLibClient::CACHE_TTL + 1.minute) do
@@ -578,32 +516,25 @@ class LrcLibStaleCacheTest < LrcLibClientTestCase
       assert_equal "Love, rising from the mists", cached.lyrics
     end
 
-    assert_operator calls, :>=, 2
+    assert_operator @calls, :>=, 2
   end
 
   test "does not serve an empty answer as stale" do
-    cache = ActiveSupport::Cache::MemoryStore.new
-    calls = 0
-    connection = connection_with do |stub|
-      stub.get("/api/search") do
-        calls += 1
-        if calls == 1
-          [ 200, json_headers, "[]" ]
-        else
-          [ 503, json_headers, "{}" ]
-        end
-      end
-    end
-    client = LrcLibClient.new(
-      connection: connection,
-      cache: cache,
-      sleeper: ->(_seconds) { },
-      jitter: ->(seconds) { seconds }
-    )
+    client = outage_after_first_request("/api/search", [])
 
     assert_empty client.search("a song nobody wrote")
     travel(LrcLibClient::EMPTY_CACHE_TTL + 1.minute) do
       assert_raises(LrcLibClient::ServiceError) { client.search("a song nobody wrote") }
+    end
+  end
+
+  private
+
+  def outage_after_first_request(path, payload)
+    @calls = 0
+    cached_client(path) do
+      @calls += 1
+      @calls == 1 ? [ 200, json_headers, JSON.generate(payload) ] : [ 503, json_headers, "{}" ]
     end
   end
 end

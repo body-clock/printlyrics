@@ -65,8 +65,19 @@ jobs:
           restore-keys: |
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
-      - name: Lint code for consistent style
+      - name: Lint Ruby
         run: bin/rubocop -f github
+
+      - name: Set up Node for ESLint
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Lint Stimulus controllers
+        run: |
+          npm ci --ignore-scripts
+          npm run lint
 
   test:
     runs-on: ubuntu-latest

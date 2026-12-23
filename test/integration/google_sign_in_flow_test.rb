@@ -20,22 +20,16 @@ class GoogleSignInFlowTest < ActionDispatch::IntegrationTest
   test "Google is the first and loudest control on both account pages" do
     with_google_configured do
       get new_session_path
-      assert_response :success
-      assert_select ".account-panel > .google-sign-in .button-google.button-primary", count: 1
-      assert_select ".account-panel > .google-sign-in + .account-divider", count: 1
+      assert_google_first
       assert_select ".account-panel > .google-sign-in + .account-divider + form.account-form", count: 1
 
       get new_registration_path
-      assert_response :success
-      assert_select ".account-panel > .google-sign-in .button-google.button-primary", count: 1
-      assert_select ".account-panel > .google-sign-in + .account-divider", count: 1
+      assert_google_first
     end
   end
 
   test "the request phase asks Google for this host's callback" do
-    with_google_configured(client_id: "probe-client-id") do
-      post "/auth/google_oauth2"
-    end
+    with_google_configured(client_id: "probe-client-id") { post "/auth/google_oauth2" }
 
     assert_response :redirect
     location = URI.parse(response.location)
@@ -55,27 +49,26 @@ class GoogleSignInFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  private
+
+  def assert_google_first
+    assert_response :success
+    assert_select ".account-panel > .google-sign-in .button-google.button-primary", count: 1
+    assert_select ".account-panel > .google-sign-in + .account-divider", count: 1
+  end
 end
 
 class GoogleAccountFlowTest < ActionDispatch::IntegrationTest
   test "a verified Google account creates an account and starts a session" do
-    with_google_configured do
-      with_google_auth(email: "newcomer@example.test") do
-        get "/auth/google_oauth2/callback"
-      end
-    end
+    sign_in_newcomer
 
     assert_redirected_to root_url
     follow_redirect!
     assert_select "[role=status]", /Account created/
-    assert_select "[data-analytics-page-response='Account Created']", 1
-    created = css_select("[data-analytics-page-response='Account Created']").first
-    assert_equal "google", JSON.parse(created["data-analytics-props"])["account_method"]
+    assert_google_registration_event
 
-    user = User.sole
-    assert_equal "newcomer@example.test", user.email_address
-    assert_equal [ [ "google_oauth2", "google-uid-1" ] ],
-      user.identities.map { |identity| [ identity.provider, identity.uid ] }
+    assert_newcomer_identity
 
     get library_path
     assert_response :success
@@ -83,25 +76,12 @@ class GoogleAccountFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "a returning Google account signs in without a second account" do
-    with_google_configured do
-      with_google_auth(uid: "google-uid-known", email: "known@example.test") do
-        get "/auth/google_oauth2/callback"
-        assert_redirected_to root_url
-
-        # The first callback created the account. Start the second one without
-        # its session, the way a later browser arrival would.
-        reset!
-        get "/auth/google_oauth2/callback"
-      end
-    end
+    sign_in_twice
 
     assert_redirected_to root_url
     follow_redirect!
     assert_select "[role=status]", /Signed in/
-    assert_select "[data-analytics-page-response='Account Created']", count: 0
-    assert_select "[data-analytics-page-response='Account Signed In']", 1
-    signed_in = css_select("[data-analytics-page-response='Account Signed In']").first
-    assert_equal "google", JSON.parse(signed_in["data-analytics-props"])["account_method"]
+    assert_returning_sign_in_event
     assert_equal 1, User.count
     assert_equal 1, Identity.count
 
@@ -110,17 +90,10 @@ class GoogleAccountFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "a Google sign-in does not claim an existing password account" do
-    existing = User.create!(
-      email_address: "known@example.test",
-      password: "long-password",
-      password_confirmation: "long-password"
-    )
+    existing = User.create!(email_address: "known@example.test",
+      password: "long-password", password_confirmation: "long-password")
 
-    with_google_configured do
-      with_google_auth(uid: "google-uid-known", email: "known@example.test") do
-        get "/auth/google_oauth2/callback"
-      end
-    end
+    attempt_google_sign_in
 
     assert_redirected_to new_session_path
     follow_redirect!
@@ -131,15 +104,67 @@ class GoogleAccountFlowTest < ActionDispatch::IntegrationTest
     get library_path
     assert_redirected_to new_session_path
   end
+
+  private
+
+  def sign_in_newcomer
+    with_google_configured do
+      with_google_auth(email: "newcomer@example.test") do
+        get "/auth/google_oauth2/callback"
+      end
+    end
+  end
+
+  def assert_google_registration_event
+    assert_select "[data-analytics-page-response='Account Created']", 1
+    created = css_select("[data-analytics-page-response='Account Created']").first
+    assert_equal "google", JSON.parse(created["data-analytics-props"])["account_method"]
+  end
+
+  def assert_newcomer_identity
+    user = User.sole
+    assert_equal "newcomer@example.test", user.email_address
+    assert_equal [ [ "google_oauth2", "google-uid-1" ] ],
+      user.identities.map { |identity| [ identity.provider, identity.uid ] }
+  end
+
+  def return_after_reset
+    get "/auth/google_oauth2/callback"
+    assert_redirected_to root_url
+
+    # The first callback created the account. Start the second one without
+    # its session, the way a later browser arrival would.
+    reset!
+    get "/auth/google_oauth2/callback"
+  end
+
+  def sign_in_twice
+    with_google_configured do
+      with_google_auth(uid: "google-uid-known", email: "known@example.test") do
+        return_after_reset
+      end
+    end
+  end
+
+  def assert_returning_sign_in_event
+    assert_select "[data-analytics-page-response='Account Created']", count: 0
+    assert_select "[data-analytics-page-response='Account Signed In']", 1
+    signed_in = css_select("[data-analytics-page-response='Account Signed In']").first
+    assert_equal "google", JSON.parse(signed_in["data-analytics-props"])["account_method"]
+  end
+
+  def attempt_google_sign_in
+    with_google_configured do
+      with_google_auth(uid: "google-uid-known", email: "known@example.test") do
+        get "/auth/google_oauth2/callback"
+      end
+    end
+  end
 end
 
 class GoogleSignInFailureTest < ActionDispatch::IntegrationTest
   test "an unverified address is refused with a sentence rather than a session" do
-    with_google_configured do
-      with_google_auth(email_verified: false) do
-        get "/auth/google_oauth2/callback"
-      end
-    end
+    attempt_unverified_sign_in
 
     assert_redirected_to new_session_path
     follow_redirect!
@@ -181,5 +206,15 @@ class GoogleSignInFailureTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[role=alert]", /#{Regexp.escape(I18n.t("accounts.google.failed"))}/
     assert_no_match(/invalid_credentials/, response.body)
+  end
+
+  private
+
+  def attempt_unverified_sign_in
+    with_google_configured do
+      with_google_auth(email_verified: false) do
+        get "/auth/google_oauth2/callback"
+      end
+    end
   end
 end

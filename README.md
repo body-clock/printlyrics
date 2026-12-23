@@ -9,6 +9,8 @@ amount of Stimulus for preview controls.
 
 - Ruby 4.0.10
 - SQLite 3
+- Node.js 22.13+ on the 22.x line or Node.js 24+ with npm for ESLint and
+  `bin/ci`. Running Rails and building assets still use importmaps without Node.
 
 ## Setup
 
@@ -26,6 +28,14 @@ bin/rails test
 bin/rubocop
 bin/brakeman --no-pager
 bin/rails assets:precompile
+```
+
+To lint Stimulus controllers and their helpers, install the locked development
+dependencies and run ESLint. Repeat the install when the lockfile changes.
+
+```sh
+npm ci --ignore-scripts
+npm run lint
 ```
 
 ## Song Search

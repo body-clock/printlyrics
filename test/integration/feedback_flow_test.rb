@@ -66,6 +66,14 @@ class FeedbackFlowTestCase < ActionDispatch::IntegrationTest
 
     UmamiClient.new(connection: connection, website_id: "ea5c0e32-fcc8-4081-814e-085e7dfefa20")
   end
+
+  def record_submission
+    sent = []
+    with_umami_client(recording_umami_client(sent)) do
+      verify_with(true) { yield }
+    end
+    sent
+  end
 end
 
 class FeedbackFlowTest < FeedbackFlowTestCase
@@ -138,12 +146,7 @@ end
 
 class FeedbackSubmissionTest < FeedbackFlowTestCase
   test "a verified submission is stored and the visitor is thanked" do
-    client = verify_with(true) do
-      post feedback_path, params: {
-        feedback: { message: "Two columns, but I needed three.", surface: "feedback_page" },
-        "cf-turnstile-response" => "token-from-widget"
-      }
-    end
+    client = submit_verified_feedback
 
     assert_redirected_to root_path
     feedback = Feedback.recent.first
@@ -222,20 +225,22 @@ class FeedbackSubmissionTest < FeedbackFlowTestCase
 
     assert_equal "singer@example.com", Feedback.recent.first.contact_email
   end
+
+  private
+
+  def submit_verified_feedback
+    verify_with(true) do
+      post feedback_path, params: {
+        feedback: { message: "Two columns, but I needed three.", surface: "feedback_page" },
+        "cf-turnstile-response" => "token-from-widget"
+      }
+    end
+  end
 end
 
 class FeedbackReportingTest < FeedbackFlowTestCase
   test "a stored submission is reported to Umami with the visitor's own words" do
-    sent = []
-    with_umami_client(recording_umami_client(sent)) do
-      verify_with(true) do
-        post feedback_path,
-          params: {
-            feedback: { message: "Two columns, but I needed three.", query: "The Kiss", surface: "feedback_page" }
-          },
-          headers: { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0)" }
-      end
-    end
+    sent = submit_feedback_with_user_agent
 
     assert_equal 1, sent.size
     payload = sent.first[:body]["payload"]
@@ -243,11 +248,7 @@ class FeedbackReportingTest < FeedbackFlowTestCase
     assert_equal UmamiClient::EVENT_NAME, payload["name"]
     assert_equal "/feedback", payload["url"]
     assert_equal "www.example.com", payload["hostname"]
-    assert_equal({
-      "feedback_surface" => "feedback_page",
-      "song_query" => "The Kiss",
-      "feedback_note" => "Two columns, but I needed three."
-    }, payload["data"])
+    assert_feedback_properties(payload)
 
     # Umami hashes the address and the agent into the session id, so the
     # visitor's own pair is what files the event under the session their
@@ -257,13 +258,10 @@ class FeedbackReportingTest < FeedbackFlowTestCase
   end
 
   test "the search-miss prompt reports its surface's page, not the page it came from" do
-    sent = []
-    with_umami_client(recording_umami_client(sent)) do
-      verify_with(true) do
-        post feedback_path,
-          params: { feedback: { query: "A song nobody has", surface: "search_miss" } },
-          headers: { "Referer" => print_lyrics_on_one_page_url }
-      end
+    sent = record_submission do
+      post feedback_path,
+        params: { feedback: { query: "A song nobody has", surface: "search_miss" } },
+        headers: { "Referer" => print_lyrics_on_one_page_url }
     end
 
     assert_equal "/", sent.first[:body]["payload"]["url"]
@@ -272,18 +270,35 @@ class FeedbackReportingTest < FeedbackFlowTestCase
   end
 
   test "the reply address stays in the table and out of the report" do
-    sent = []
-    with_umami_client(recording_umami_client(sent)) do
-      verify_with(true) do
-        post feedback_path, params: {
-          feedback: { message: "hi", contact_email: "singer@example.com", surface: "feedback_page" }
-        }
-      end
+    sent = record_submission do
+      post feedback_path, params: {
+        feedback: { message: "hi", contact_email: "singer@example.com", surface: "feedback_page" }
+      }
     end
 
     assert_equal "singer@example.com", Feedback.recent.first.contact_email
     assert_not_includes sent.first[:body]["payload"]["data"].keys, "contact_email"
     assert_not_includes JSON.generate(sent.first[:body]), "singer@example.com"
+  end
+
+  private
+
+  def submit_feedback_with_user_agent
+    record_submission do
+      post feedback_path,
+        params: {
+          feedback: { message: "Two columns, but I needed three.", query: "The Kiss", surface: "feedback_page" }
+        },
+        headers: { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0)" }
+    end
+  end
+
+  def assert_feedback_properties(payload)
+    assert_equal({
+      "feedback_surface" => "feedback_page",
+      "song_query" => "The Kiss",
+      "feedback_note" => "Two columns, but I needed three."
+    }, payload["data"])
   end
 end
 
@@ -305,30 +320,16 @@ class SheetFeedbackTest < FeedbackFlowTestCase
   end
 
   test "the print prompt's submission reports the sheet's shape, not its token, and the answer it arrived with" do
-    sent = []
-    with_umami_client(recording_umami_client(sent)) do
-      generate_sheet
-      verify_with(true) do
-        post feedback_path, params: {
-          feedback: { reason: "print_problem", message: "The second verse is cut off.", surface: "sheet" }
-        }
-      end
+    generate_sheet
+    sent = record_submission do
+      post feedback_path, params: {
+        feedback: { reason: "print_problem", message: "The second verse is cut off.", surface: "sheet" }
+      }
     end
 
-    feedback = Feedback.recent.first
-    assert_equal "sheet", feedback.surface
-    assert_equal "print_problem", feedback.reason
-    # What the visit had already made is the context the row is read with.
-    assert_equal 1, feedback.visit_sheet_count
+    assert_stored_sheet_feedback
 
-    payload = sent.first[:body]["payload"]
-    assert_equal "/lyrics/:token", payload["url"]
-    assert_equal({
-      "feedback_surface" => "sheet",
-      "feedback_note" => "The second verse is cut off.",
-      "feedback_reason" => "print_problem"
-    }, payload["data"])
-    assert_not_includes JSON.generate(sent.first[:body]), Lyric.last.token
+    assert_redacted_sheet_event(sent)
   end
 
   test "a submission from a visit that made nothing records no sheets" do
@@ -345,6 +346,27 @@ class SheetFeedbackTest < FeedbackFlowTestCase
     end
 
     assert_nil Feedback.recent.first.reason
+  end
+
+  private
+
+  def assert_stored_sheet_feedback
+    feedback = Feedback.recent.first
+    assert_equal "sheet", feedback.surface
+    assert_equal "print_problem", feedback.reason
+    # What the visit had already made is the context the row is read with.
+    assert_equal 1, feedback.visit_sheet_count
+  end
+
+  def assert_redacted_sheet_event(sent)
+    payload = sent.first[:body]["payload"]
+    assert_equal "/lyrics/:token", payload["url"]
+    assert_equal({
+      "feedback_surface" => "sheet",
+      "feedback_note" => "The second verse is cut off.",
+      "feedback_reason" => "print_problem"
+    }, payload["data"])
+    assert_not_includes JSON.generate(sent.first[:body]), Lyric.last.token
   end
 end
 
@@ -406,12 +428,7 @@ end
 
 class SearchFeedbackTest < FeedbackFlowTestCase
   test "an empty search offers the miss prompt with the query already in it" do
-    client = Object.new
-    client.define_singleton_method(:search) { |_, **| [] }
-
-    with_lrc_lib_client(client) do
-      post search_lyrics_path, params: { query: "not a song" }
-    end
+    search_without_results
 
     assert_response :success
     assert_select ".search-miss"
@@ -440,16 +457,7 @@ class SearchFeedbackTest < FeedbackFlowTestCase
   end
 
   test "matches leave the miss prompt out" do
-    result = LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
-      duration: 214.0,
-      plain_lyrics: "[Verse]\nLove, rising from the mists",
-      synced_lyrics: nil,
-      instrumental: false
-    )
+    result = matching_song
     client = Object.new
     client.define_singleton_method(:search) { |_, **| [ result ] }
 
@@ -472,5 +480,25 @@ class SearchFeedbackTest < FeedbackFlowTestCase
 
     assert_response :service_unavailable
     assert_select ".search-miss", count: 0
+  end
+
+  private
+
+  def search_without_results
+    client = Object.new
+    client.define_singleton_method(:search) { |_, **| [] }
+
+    with_lrc_lib_client(client) do
+      post search_lyrics_path, params: { query: "not a song" }
+    end
+  end
+
+  def matching_song
+    LrcLibResult.new(
+      id: 42, title: "The Kiss", artist: "Judee Sill", album: "Heart Food", duration: 214.0,
+      plain_lyrics: "[Verse]\nLove, rising from the mists",
+      synced_lyrics: nil,
+      instrumental: false
+    )
   end
 end

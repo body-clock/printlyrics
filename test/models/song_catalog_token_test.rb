@@ -4,16 +4,11 @@ class SongCatalogTokenTest < ActiveSupport::TestCase
   test "round trips verified non-lyric metadata" do
     token = SongCatalogToken.issue(result)
 
-    assert_equal(
-      {
-        source_id: 42,
-        title: "The Kiss",
-        artist: "Judee Sill",
-        album: "Heart Food",
-        duration_seconds: 214
-      },
-      SongCatalogToken.verify(token)
-    )
+    metadata = {
+      source_id: 42, title: "The Kiss", artist: "Judee Sill",
+      album: "Heart Food", duration_seconds: 214
+    }
+    assert_equal metadata, SongCatalogToken.verify(token)
     refute_includes token, "Love, rising"
   end
 
@@ -36,10 +31,7 @@ class SongCatalogTokenTest < ActiveSupport::TestCase
 
   def result
     LrcLibResult.new(
-      id: 42,
-      title: "The Kiss",
-      artist: "Judee Sill",
-      album: "Heart Food",
+      id: 42, title: "The Kiss", artist: "Judee Sill", album: "Heart Food",
       duration: 214.4,
       plain_lyrics: "Love, rising",
       synced_lyrics: nil,

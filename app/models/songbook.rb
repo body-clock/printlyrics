@@ -74,20 +74,9 @@ class Songbook < ApplicationRecord
     with_lock do
       raise LimitReached if full?
 
-      # The sheet that starts a set carries the format it was viewed in. Later
-      # songs join the format the set is already using, so formatting one song
-      # and adding another does not send the visitor back to the defaults.
       previous = entries.reorder(position: :desc).first
-      layout ||= {
-        size: previous&.size || SongbookEntry::DEFAULT_SIZE,
-        columns: previous&.columns || SongbookEntry::DEFAULT_COLUMNS,
-        best_fit: previous ? previous.best_fit? : true
-      }
-      entries.create!(
-        lyric: lyric,
-        position: (entries.maximum(:position) || 0) + 1,
-        **layout
-      )
+      position = (previous&.position || 0) + 1
+      entries.create!(lyric:, position:, **(layout || inherited_layout(previous)))
       lyric.update_column(:expires_at, nil) if expires_at.nil?
     end
   end
@@ -102,12 +91,7 @@ class Songbook < ApplicationRecord
       second = entries.where(position: (first.position + 1)..).first
       next false unless second && second.lyric.token == second_token
 
-      # Positions are unique within a book and start at one.
-      position = first.position
-      first.update!(position: 0)
-      second_position = second.position
-      second.update!(position:)
-      first.update!(position: second_position)
+      swap_positions!(first, second)
     end
   end
 
@@ -126,5 +110,25 @@ class Songbook < ApplicationRecord
 
   def a_set?
     entries.count >= SET_SIZE
+  end
+
+  private
+
+  # Later songs inherit the last song's format unless the sheet supplied one.
+  def inherited_layout(previous)
+    {
+      size: previous&.size || SongbookEntry::DEFAULT_SIZE,
+      columns: previous&.columns || SongbookEntry::DEFAULT_COLUMNS,
+      best_fit: previous ? previous.best_fit? : true
+    }
+  end
+
+  # Positions are unique within a book and start at one.
+  def swap_positions!(first, second)
+    position = first.position
+    first.update!(position: 0)
+    second_position = second.position
+    second.update!(position:)
+    first.update!(position: second_position)
   end
 end

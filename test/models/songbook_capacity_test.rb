@@ -5,22 +5,13 @@ class SongbookCapacityTest < ActiveSupport::TestCase
     older = Songbook.start_with(*sheets(9))
     newer = with_songbook_checkout do
       assert_equal 10, Songbook.new_book_limit
-      assert_equal 25, older.reload.song_limit
-      sheets(16).each { |sheet| older.append!(sheet) }
-      assert older.full?
-      assert_raises(Songbook::LimitReached) { older.append!(sheets(1).first) }
+      assert_original_limit(older)
       Songbook.start_with(*sheets(10))
     end
 
     assert_equal 25, Songbook.new_book_limit
     assert_equal 10, newer.reload.song_limit
-    assert newer.full?
-    extra = Lyric.create!(lyrics: "Another song")
-    assert_raises(Songbook::LimitReached) { newer.append!(extra) }
-    newer.remove!(newer.entries.first.lyric)
-    assert_not newer.full?
-    newer.append!(extra)
-    assert newer.full?
+    assert_at_capacity(newer)
   end
 
   test "creating an oversized book in one step leaves no partial book" do
@@ -43,16 +34,12 @@ class SongbookCapacityTest < ActiveSupport::TestCase
     assert_equal 100, book.song_limit
     assert_not book.full?
     assert_nil book.expires_at
-    sheets(90).each { |sheet| book.append!(sheet) }
-    assert book.full?
-    assert_raises(Songbook::LimitReached) { book.append!(sheets(1).first) }
-    assert_equal 100, book.lyrics.where(expires_at: nil).count
+    fill_upgraded_book(book)
   end
 
   test "the visit offers only the newest sheets that fit in a new book" do
     session = {}
-    visit = Visit.new(session)
-    12.times { |index| visit.record_sheet("sheet-#{index}") }
+    visit = visit_with_twelve_sheets(session)
 
     with_songbook_checkout do
       assert_equal 10, visit.sheet_count
@@ -79,5 +66,35 @@ class SongbookCapacityTest < ActiveSupport::TestCase
 
   def sheets(count)
     count.times.map { |n| Lyric.create!(lyrics: "Line #{n}") }
+  end
+
+  def assert_original_limit(older)
+    assert_equal 25, older.reload.song_limit
+    sheets(16).each { |sheet| older.append!(sheet) }
+    assert older.full?
+    assert_raises(Songbook::LimitReached) { older.append!(sheets(1).first) }
+  end
+
+  def assert_at_capacity(newer)
+    assert newer.full?
+    extra = Lyric.create!(lyrics: "Another song")
+    assert_raises(Songbook::LimitReached) { newer.append!(extra) }
+    newer.remove!(newer.entries.first.lyric)
+    assert_not newer.full?
+    newer.append!(extra)
+    assert newer.full?
+  end
+
+  def fill_upgraded_book(book)
+    sheets(90).each { |sheet| book.append!(sheet) }
+    assert book.full?
+    assert_raises(Songbook::LimitReached) { book.append!(sheets(1).first) }
+    assert_equal 100, book.lyrics.where(expires_at: nil).count
+  end
+
+  def visit_with_twelve_sheets(session)
+    visit = Visit.new(session)
+    12.times { |index| visit.record_sheet("sheet-#{index}") }
+    visit
   end
 end

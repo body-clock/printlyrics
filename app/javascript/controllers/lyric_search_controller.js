@@ -45,9 +45,7 @@ export default class extends Controller {
 
     this.selectionStartedAt = performance.now()
     form.setAttribute("aria-busy", "true")
-    this.resultButtonTargets.forEach((resultButton) => {
-      resultButton.disabled = true
-    })
+    for (const result of this.resultButtonTargets) result.disabled = true
     button.classList.add("is-loading")
     this.toggleResultState(form, true)
   }
@@ -63,11 +61,11 @@ export default class extends Controller {
 
     const elapsed = performance.now() - this.selectionStartedAt
     const remaining = MINIMUM_SELECTION_FEEDBACK_MS - elapsed
-    if (remaining <= 0) {
-      this.selectionStartedAt = null
-      return
-    }
+    if (remaining > 0) this.deferRender(event, remaining)
+    else this.selectionStartedAt = null
+  }
 
+  deferRender(event, remaining) {
     event.preventDefault()
     setTimeout(() => {
       this.selectionStartedAt = null
@@ -82,13 +80,15 @@ export default class extends Controller {
     if (event.target !== this.frame) return
 
     const review = document.getElementById("lyric_review")
-    if (review) {
-      review.scrollIntoView({ block: "start" })
-      review.focus({ preventScroll: true })
-    } else if (this.hasPanelTarget && this.element.getBoundingClientRect().top < 0) {
-      this.element.scrollIntoView({ block: "start" })
-      this.panelTarget.focus({ preventScroll: true })
+    if (review) this.reveal(review)
+    else if (this.hasPanelTarget && this.element.getBoundingClientRect().top < 0) {
+      this.reveal(this.element, this.panelTarget)
     }
+  }
+
+  reveal(container, target = container) {
+    container.scrollIntoView({ block: "start" })
+    target.focus({ preventScroll: true })
   }
 
   close(event) {

@@ -122,18 +122,16 @@ class LrcLibClient
     stored = @cache.read(key)
     return deserialize_results(stored) if stored
 
-    results = yield
+    store_results(key, yield)
+  rescue ServiceError => error
+    deserialize_results(stale_attributes(key, error))
+  end
+
+  def store_results(key, results)
     attributes = results.map(&:cache_attributes)
     @cache.write(key, attributes, expires_in: results.empty? ? EMPTY_CACHE_TTL : CACHE_TTL)
     @cache.write(stale_key(key), attributes, expires_in: STALE_CACHE_TTL) if results.any?
     results
-  rescue ServiceError => error
-    raise unless error.source_unavailable?
-
-    stored = @cache.read(stale_key(key))
-    raise unless stored
-
-    deserialize_results(stored)
   end
 
   def cached_result(id)
@@ -141,18 +139,22 @@ class LrcLibClient
     stored = @cache.read(key)
     return LrcLibResult.new(**stored) if stored
 
-    result = yield
+    store_result(key, yield)
+  rescue ServiceError => error
+    LrcLibResult.new(**stale_attributes(key, error))
+  end
+
+  def store_result(key, result)
     attributes = result.cache_attributes(lyrics: true)
     @cache.write(key, attributes, expires_in: CACHE_TTL)
     @cache.write(stale_key(key), attributes, expires_in: STALE_CACHE_TTL)
     result
-  rescue ServiceError => error
-    raise unless error.source_unavailable?
+  end
 
-    stored = @cache.read(stale_key(key))
-    raise unless stored
+  def stale_attributes(key, error)
+    raise error unless error.source_unavailable?
 
-    LrcLibResult.new(**stored)
+    @cache.read(stale_key(key)) || raise(error)
   end
 
   def stale_key(key) = [ *key, "stale" ]

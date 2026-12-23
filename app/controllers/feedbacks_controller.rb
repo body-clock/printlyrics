@@ -22,28 +22,25 @@ class FeedbacksController < ApplicationController
     # read long after that session is gone.
     @feedback.visit_sheet_count = visit.sheet_count
 
-    # Validation runs before the challenge so a half-filled form does not spend
-    # the single-use token and make the visitor solve it a second time.
-    unless @feedback.valid?
-      return render :new, status: :unprocessable_content
-    end
+    return render :new, status: :unprocessable_content unless save_verified_feedback
 
-    unless verified_human?
-      flash.now[:alert] = t("feedbacks.errors.verification")
-      return render :new, status: :unprocessable_content
-    end
-
-    @feedback.verified = true
-
-    if @feedback.save
-      record_in_analytics(@feedback)
-      redirect_back_or_to root_path, allow_other_host: false, notice: t("feedbacks.created")
-    else
-      render :new, status: :unprocessable_content
-    end
+    record_in_analytics(@feedback)
+    redirect_back_or_to root_path, allow_other_host: false, notice: t("feedbacks.created")
   end
 
   private
+
+  def save_verified_feedback
+    # Validate first so a half-filled form does not spend the single-use token.
+    return false unless @feedback.valid?
+    unless verified_human?
+      flash.now[:alert] = t("feedbacks.errors.verification")
+      return false
+    end
+
+    @feedback.verified = true
+    @feedback.save
+  end
 
   # A declined token, a token minted for another surface or hostname, and a
   # challenge that could not be judged at all all refuse the submission: the
@@ -68,12 +65,7 @@ class FeedbacksController < ApplicationController
     client = umami_client
     return unless client.configured?
 
-    client.record_feedback(
-      feedback,
-      ip: request.remote_ip,
-      user_agent: request.user_agent,
-      hostname: request.host
-    )
+    client.record_feedback(feedback, ip: request.remote_ip, user_agent: request.user_agent, hostname: request.host)
   rescue UmamiClient::ServiceError => error
     Rails.logger.warn("Feedback #{feedback.id} was not recorded in analytics (#{error.message}).")
   end

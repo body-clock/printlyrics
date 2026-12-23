@@ -44,36 +44,15 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     visit songbook_path(songbook)
     wait_for_preview_render
 
-    within(".song-format-dock") do
-      find("[data-preview-layout='size'] [data-preview-value='xl']").click
-      find("[data-preview-layout='columns'] [data-preview-value='2']").click
-    end
+    choose_large_two_column_layout
 
-    first_paper = find(".paper[data-preview-song-token='#{first.token}']")
-    assert_equal "paper size-xl", first_paper[:class]
-    assert_equal 2, first_paper.all(".lyric-column").length
+    assert_distinct_layouts(first, second)
 
-    second_paper = find(".paper[data-preview-song-token='#{second.token}']")
-    assert_equal "paper size-m", second_paper[:class]
-    assert_equal 1, second_paper.all(".lyric-column").length
-
-    assert_selector ".songbook-track-format", text: "XL · 2 columns", count: 1
-    assert_selector ".songbook-track-format", text: "M · Best fit", count: 1
-    wait_for_entry_layout(first, size: "xl", columns: 2)
-    wait_for_entry_layout(second, size: "m", columns: "auto")
+    check_saved_layouts(first, second)
 
     # The set is the same on the next visit because the entry holds the choice,
     # not the tab that made it.
-    visit songbook_path(songbook)
-    wait_for_preview_render
-
-    assert_equal "paper size-xl", find(".paper[data-preview-song-token='#{first.token}']")[:class]
-    assert_equal "paper size-m", find(".paper[data-preview-song-token='#{second.token}']")[:class]
-
-    within(".song-format-dock") do
-      assert_selector "[data-preview-layout='size'] [data-preview-value='xl'][aria-pressed='true']"
-      assert_selector "[data-preview-layout='columns'] [data-preview-value='2'][aria-pressed='true']"
-    end
+    check_restored_layouts(songbook, first, second)
   end
 
   test "a sheet carries its format into the songbook it starts" do
@@ -91,12 +70,66 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     assert_equal [ "xl", "2" ], [ entry.size, entry.column_mode ]
   end
 
+  private
+
+  def choose_large_two_column_layout
+    within(".song-format-dock") do
+      find("[data-preview-layout='size'] [data-preview-value='xl']").click
+      find("[data-preview-layout='columns'] [data-preview-value='2']").click
+    end
+  end
+
+  def assert_distinct_layouts(first, second)
+    first_paper = find(".paper[data-preview-song-token='#{first.token}']")
+    assert_equal "paper size-xl", first_paper[:class]
+    assert_equal 2, first_paper.all(".lyric-column").length
+
+    second_paper = find(".paper[data-preview-song-token='#{second.token}']")
+    assert_equal "paper size-m", second_paper[:class]
+    assert_equal 1, second_paper.all(".lyric-column").length
+  end
+
+  def check_saved_layouts(first, second)
+    assert_selector ".songbook-track-format", text: "XL · 2 columns", count: 1
+    assert_selector ".songbook-track-format", text: "M · Best fit", count: 1
+    wait_for_entry_layout(first, size: "xl", columns: 2)
+    wait_for_entry_layout(second, size: "m", columns: "auto")
+  end
+
+  def check_restored_layouts(songbook, first, second)
+    visit songbook_path(songbook)
+    wait_for_preview_render
+
+    assert_equal "paper size-xl", find(".paper[data-preview-song-token='#{first.token}']")[:class]
+    assert_equal "paper size-m", find(".paper[data-preview-song-token='#{second.token}']")[:class]
+
+    within(".song-format-dock") do
+      assert_selector "[data-preview-layout='size'] [data-preview-value='xl'][aria-pressed='true']"
+      assert_selector "[data-preview-layout='columns'] [data-preview-value='2'][aria-pressed='true']"
+    end
+  end
+end
+
+class SongbookDockTest < SongbookLayoutTestCase
   test "the format dock follows the song being read" do
     first, second, songbook = songbook_with_two_songs
 
     visit songbook_path(songbook)
     wait_for_preview_render
 
+    navigate_to_second_song(second)
+
+    change_second_song_format
+
+    check_second_song_layout(first, second)
+
+    # The dock reads the entry's saved layout after the next load too.
+    check_restored_dock(songbook, second)
+  end
+
+  private
+
+  def navigate_to_second_song(second)
     assert_selector ".song-format-dock-title", text: "First Song"
     assert_selector ".songbook-track.is-current", text: "First Song"
     assert_selector ".song-format-dock-all[href='#songbook-format']"
@@ -104,12 +137,16 @@ class SongbookLayoutTest < SongbookLayoutTestCase
     scroll_to_song(second)
     assert_selector ".song-format-dock-title", text: "Second Song"
     assert_selector ".songbook-track.is-current", text: "Second Song"
+  end
 
+  def change_second_song_format
     within(".song-format-dock") do
       find("[data-preview-layout='size'] [data-preview-value='l']").click
       find("[data-preview-layout='columns'] [data-preview-value='2']").click
     end
+  end
 
+  def check_second_song_layout(first, second)
     second_paper = find(".paper[data-preview-song-token='#{second.token}']")
     assert_equal "paper size-l", second_paper[:class]
     assert_equal 2, second_paper.all(".lyric-column").length
@@ -117,8 +154,9 @@ class SongbookLayoutTest < SongbookLayoutTestCase
 
     wait_for_entry_layout(first, size: "m", columns: "auto")
     wait_for_entry_layout(second, size: "l", columns: 2)
+  end
 
-    # The dock reads the entry's saved layout after the next load too.
+  def check_restored_dock(songbook, second)
     visit songbook_path(songbook)
     wait_for_preview_render
     scroll_to_song(second)
@@ -150,12 +188,7 @@ class SongbookBulkLayoutTest < SongbookLayoutTestCase
     first, second, songbook = songbook_with_two_songs
     songbook.entries.find_by!(lyric: first).update!(columns: 2, best_fit: false)
 
-    visit songbook_path(songbook)
-    wait_for_preview_render
-
-    within("#songbook-format") do
-      find("[data-preview-layout='size'] [data-preview-value='s']").click
-    end
+    apply_small_size(songbook)
 
     wait_for_entry_layout(first, size: "s", columns: 2)
     wait_for_entry_layout(second, size: "s", columns: "auto")
@@ -173,17 +206,40 @@ class SongbookBulkLayoutTest < SongbookLayoutTestCase
     visit songbook_path(songbook)
     wait_for_preview_render
 
+    format_whole_book
+
+    check_bulk_update(first, second)
+
+    check_reloaded_controls(songbook)
+  end
+
+  private
+
+  def apply_small_size(songbook)
+    visit songbook_path(songbook)
+    wait_for_preview_render
+
+    within("#songbook-format") do
+      find("[data-preview-layout='size'] [data-preview-value='s']").click
+    end
+  end
+
+  def format_whole_book
     within("#songbook-format") do
       find("[data-preview-layout='size'] [data-preview-value='s']").click
       find("[data-preview-layout='columns'] [data-preview-value='2']").click
     end
+  end
 
+  def check_bulk_update(first, second)
     assert_selector ".paper.size-s .lyrics.cols-2", count: 2
 
     assert_selector ".songbook-track-format", text: "S · 2 columns", count: 2
     wait_for_entry_layout(first, size: "s", columns: 2)
     wait_for_entry_layout(second, size: "s", columns: 2)
+  end
 
+  def check_reloaded_controls(songbook)
     visit songbook_path(songbook)
     wait_for_preview_render
 
@@ -199,19 +255,50 @@ class SongbookSidebarTest < SongbookLayoutTestCase
   test "desktop formatting stays beside the active sheet across scrolling and resizing" do
     first, second, book = songbook_with_two_songs
     second.update!(title: "Second Song " + "W" * 170)
+    open_desktop_book(book)
+
+    enlarge_second_song(first, second)
+
+    navigate_after_resize(second)
+    check_settings_in_view
+    assert_print_width
+  end
+
+  private
+
+  SIDEBAR_BESIDE_PAPER = <<~JS.freeze
+    (() => {
+      const sidebar = document.querySelector(".song-format-dock")
+      const box = sidebar.getBoundingClientRect()
+      const sheet = document.querySelector(".paper").getBoundingClientRect()
+      const bar = document.querySelector(".control-bar").getBoundingClientRect()
+      return sheet.left >= 0 && sheet.right < box.left && box.right <= window.innerWidth &&
+        box.top >= bar.bottom && box.bottom <= window.innerHeight && sidebar.scrollWidth <= sidebar.clientWidth
+    })()
+  JS
+
+  def assert_sidebar_beside_paper
+    assert page.evaluate_script(SIDEBAR_BESIDE_PAPER), "Sidebar must fit to the right of the sheet and below the toolbar"
+  end
+
+  def open_desktop_book(book)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
       width: 1280, height: 844, deviceScaleFactor: 1, mobile: false)
     visit songbook_path(book)
     wait_for_preview_render
     assert_sidebar_beside_paper
+  end
 
+  def enlarge_second_song(first, second)
     scroll_to_song(second)
     assert_selector ".song-format-dock-title", text: "Second Song"
     assert_sidebar_beside_paper
     within(".song-format-dock") { click_button "XL" }
     assert_selector "#song-#{second.token}.size-xl"
     assert_selector "#song-#{first.token}.size-m"
+  end
 
+  def navigate_after_resize(second)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
       width: 701, height: 420, deviceScaleFactor: 1, mobile: false)
     assert_selector ".paper-pages[style*='--preview-scale']"
@@ -220,6 +307,9 @@ class SongbookSidebarTest < SongbookLayoutTestCase
     assert_sidebar_beside_paper
     find("button[aria-label='Previous song']").click
     assert_selector ".song-format-dock-title", text: "First Song"
+  end
+
+  def check_settings_in_view
     click_link "All songs"
     assert_selector "#songbook-format" do |settings|
       settings.evaluate_script(<<~JS)
@@ -227,24 +317,12 @@ class SongbookSidebarTest < SongbookLayoutTestCase
           this.getBoundingClientRect().bottom <= window.innerHeight
       JS
     end
+  end
+
+  def assert_print_width
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")
     assert_no_selector ".song-format-dock, .songbook-binder"
     assert_equal 816, page.evaluate_script("document.querySelector('.paper').getBoundingClientRect().width")
-  end
-
-  private
-
-  def assert_sidebar_beside_paper
-    assert page.evaluate_script(<<~JS), "Sidebar must fit to the right of the sheet and below the toolbar"
-      (() => {
-        const sidebar = document.querySelector(".song-format-dock")
-        const box = sidebar.getBoundingClientRect()
-        const sheet = document.querySelector(".paper").getBoundingClientRect()
-        const bar = document.querySelector(".control-bar").getBoundingClientRect()
-        return sheet.left >= 0 && sheet.right < box.left && box.right <= window.innerWidth &&
-          box.top >= bar.bottom && box.bottom <= window.innerHeight && sidebar.scrollWidth <= sidebar.clientWidth
-      })()
-    JS
   end
 end
 
@@ -255,12 +333,22 @@ class SongbookFormatErrorTest < SongbookLayoutTestCase
     wait_for_preview_render
     book.update!(expires_at: 1.minute.ago)
 
+    check_bulk_error
+
+    check_single_song_error(first)
+  end
+
+  private
+
+  def check_bulk_error
     within("#songbook-format") do
       click_button "L", exact: true
       assert_selector "[role=status]", text: "Layout not saved"
     end
     assert_no_selector ".song-format-dock [role=status]", text: "Layout not saved"
+  end
 
+  def check_single_song_error(first)
     scroll_to_song(first)
     within(".song-format-dock") do
       click_button "XL"

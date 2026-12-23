@@ -29,48 +29,24 @@ end
 
 class UmamiClientTest < UmamiClientTestCase
   test "reports a submission to the configured website as an event on its surface's page" do
-    sent = nil
-    headers = nil
-    client = client_with do |stubs|
-      stubs.post(SEND_URL) do |env|
-        headers = env.request_headers
-        sent = JSON.parse(env.body)
-        [ 200, json_headers, "{}" ]
-      end
-    end
-
     feedback = Feedback.new(surface: "search_miss", query: "Marroon 5")
-    client.record_feedback(feedback, ip: "203.0.113.7", user_agent: "Mozilla/5.0 (Windows NT 10.0)", hostname: "printlyrics.app")
+    recording_client.record_feedback(feedback, ip: "203.0.113.7", user_agent: "Mozilla/5.0 (Windows NT 10.0)", hostname: "printlyrics.app")
+    sent = JSON.parse(@body)
 
-    assert_equal "event", sent["type"]
-    assert_equal SITE_ID, sent.dig("payload", "website")
-    assert_equal UmamiClient::EVENT_NAME, sent.dig("payload", "name")
-    assert_equal "/", sent.dig("payload", "url")
-    assert_equal "printlyrics.app", sent.dig("payload", "hostname")
+    assert_event_metadata(sent)
 
     # Umami hashes the address and the user agent into the session id, so the
     # visitor's own pair is what files the event under the session their
     # pageviews already opened rather than under this container's.
     assert_equal "203.0.113.7", sent.dig("payload", "ip")
-    assert_equal "Mozilla/5.0 (Windows NT 10.0)", headers["User-Agent"]
-    assert_equal "application/json", headers["Content-Type"]
+    assert_equal "Mozilla/5.0 (Windows NT 10.0)", @headers["User-Agent"]
+    assert_equal "application/json", @headers["Content-Type"]
   end
 
   test "carries the visitor's own words as the event's properties" do
-    sent = nil
-    client = client_with do |stubs|
-      stubs.post(SEND_URL) do |env|
-        sent = JSON.parse(env.body)
-        [ 200, json_headers, "{}" ]
-      end
-    end
-
-    feedback = Feedback.new(
-      surface: "feedback_page",
-      query: "The Kiss",
-      message: "Two columns, but I needed three."
-    )
-    client.record_feedback(feedback)
+    feedback = Feedback.new(surface: "feedback_page", query: "The Kiss", message: "Two columns, but I needed three.")
+    recording_client.record_feedback(feedback)
+    sent = JSON.parse(@body)
 
     assert_equal({
       "feedback_surface" => "feedback_page",
@@ -81,15 +57,8 @@ class UmamiClientTest < UmamiClientTestCase
   end
 
   test "leaves the half a submission does not have out of the properties" do
-    sent = nil
-    client = client_with do |stubs|
-      stubs.post(SEND_URL) do |env|
-        sent = JSON.parse(env.body)
-        [ 200, json_headers, "{}" ]
-      end
-    end
-
-    client.record_feedback(Feedback.new(surface: "search_miss", query: "A song nobody has"))
+    recording_client.record_feedback(Feedback.new(surface: "search_miss", query: "A song nobody has"))
+    sent = JSON.parse(@body)
 
     assert_equal({
       "feedback_surface" => "search_miss",
@@ -98,26 +67,38 @@ class UmamiClientTest < UmamiClientTestCase
   end
 
   test "never carries the reply address the visitor opted into" do
-    body = nil
-    client = client_with do |stubs|
-      stubs.post(SEND_URL) do |env|
-        body = env.body
-        [ 200, json_headers, "{}" ]
-      end
-    end
-
-    client.record_feedback(
+    recording_client.record_feedback(
       Feedback.new(surface: "feedback_page", message: "hi", contact_email: "singer@example.com")
     )
 
-    assert_not_includes JSON.parse(body).dig("payload", "data").keys, "contact_email"
-    assert_not_includes body, "singer@example.com"
+    assert_not_includes JSON.parse(@body).dig("payload", "data").keys, "contact_email"
+    assert_not_includes @body, "singer@example.com"
   end
 
   test "every surface the model renders has a page to report" do
     missing = Feedback::SURFACES - UmamiClient::SURFACE_PATHS.keys
 
     assert_empty missing, "a new surface would be reported as the feedback page without a path here"
+  end
+
+  private
+
+  def recording_client
+    client_with do |stubs|
+      stubs.post(SEND_URL) do |env|
+        @headers = env.request_headers
+        @body = env.body
+        [ 200, json_headers, "{}" ]
+      end
+    end
+  end
+
+  def assert_event_metadata(sent)
+    assert_equal "event", sent["type"]
+    assert_equal SITE_ID, sent.dig("payload", "website")
+    assert_equal UmamiClient::EVENT_NAME, sent.dig("payload", "name")
+    assert_equal "/", sent.dig("payload", "url")
+    assert_equal "printlyrics.app", sent.dig("payload", "hostname")
   end
 end
 

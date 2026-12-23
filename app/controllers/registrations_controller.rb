@@ -12,10 +12,7 @@ class RegistrationsController < ApplicationController
     @user = User.new(user_params)
 
     if @user.save
-      start_new_session_for(@user)
-      remember_page_response("Account Created", account_method: "password")
-      redirect_to after_authentication_url,
-        notice: flash[:notice].presence || t("accounts.created")
+      complete_sign_in(@user, method: "password", created: true)
     else
       render :new, status: :unprocessable_content
     end

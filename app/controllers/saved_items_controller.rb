@@ -12,21 +12,9 @@ class SavedItemsController < ApplicationController
     item = requested_item
     return redirect_to(root_path, alert: t("accounts.library.missing")) unless item
 
-    unless authenticated?
-      PendingSave.stash(session, item_type: item.class.name, token: item.token)
-      session[:return_to_after_authenticating] = polymorphic_path(item)
-      return redirect_to new_session_path
-    end
+    return request_sign_in(item) unless authenticated?
 
-    if current_user.saved?(item)
-      redirect_to polymorphic_path(item), notice: t("accounts.library.already_saved")
-    else
-      SavedItem.add(user: current_user, item: item)
-      remember_page_response("Library Item Saved",
-        saved_item_type: item.class.name.underscore,
-        save_source: "library")
-      redirect_to polymorphic_path(item), notice: t("accounts.library.saved")
-    end
+    save_to_library(item)
   rescue SavedItem::LimitReached
     redirect_to library_path, alert: t("accounts.library.full", limit: SavedItem::LIMIT)
   end
@@ -39,10 +27,23 @@ class SavedItemsController < ApplicationController
 
   private
 
-  def requested_item
-    item_class = SavedItem.item_class(params[:item_type].to_s)
-    return unless item_class
+  def request_sign_in(item)
+    PendingSave.stash(session, item_type: item.class.name, token: item.token)
+    session[:return_to_after_authenticating] = polymorphic_path(item)
+    redirect_to new_session_path
+  end
 
-    item_class.active.find_by(token: params[:token].to_s)
+  def save_to_library(item)
+    if current_user.saved?(item)
+      redirect_to polymorphic_path(item), notice: t("accounts.library.already_saved")
+    else
+      SavedItem.add(user: current_user, item: item)
+      announce_library_save(item, source: "library")
+      redirect_to polymorphic_path(item), notice: t("accounts.library.saved")
+    end
+  end
+
+  def requested_item
+    SavedItem.find_active(params[:item_type].to_s, params[:token].to_s)
   end
 end

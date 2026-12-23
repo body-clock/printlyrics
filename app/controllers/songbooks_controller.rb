@@ -16,16 +16,7 @@ class SongbooksController < ApplicationController
     # a one-song draft instead, and only becomes a set later.
     remember_created_songbook(songbook, origin: "offer")
 
-    # Starting a songbook from a sheet goes straight to the entry form
-    # for the next song. Anything else — including
-    # the offer that gathers sheets a visitor already made — wants the set it
-    # just created. Only this one value is honoured, so the parameter cannot
-    # send anyone anywhere else.
-    if params[:then] == "add_song" && !songbook.full?
-      redirect_to root_path(songbook: songbook.token)
-    else
-      redirect_to songbook
-    end
+    redirect_to destination_for(songbook)
   end
 
   def show
@@ -80,24 +71,31 @@ class SongbooksController < ApplicationController
 
   private
 
+  # Only this value can send a visitor back to add another song.
+  def destination_for(songbook)
+    return root_path(songbook: songbook.token) if params[:then] == "add_song" && !songbook.full?
+
+    songbook
+  end
+
   # A bulk change sends one dimension so the other can stay mixed.
   def requested_layout(require_all: true)
-    return if require_all && !(params.key?(:size) && params.key?(:columns))
+    size = requested_size(require_all)
+    columns = requested_columns(require_all)
+    size.merge(columns).presence if size && columns
+  end
 
-    attributes = {}
-    if params.key?(:size)
-      size = params[:size].to_s
-      return unless SongbookEntry::SIZES.include?(size)
-      attributes[:size] = size
-    end
+  def requested_size(required)
+    return {} unless required || params.key?(:size)
 
-    if params.key?(:columns)
-      mode = SongbookEntry::COLUMN_MODES[params[:columns].to_s]
-      return unless mode
-      attributes.merge!(mode)
-    end
+    size = params[:size].to_s
+    { size: size } if SongbookEntry::SIZES.include?(size)
+  end
 
-    attributes.presence
+  def requested_columns(required)
+    return {} unless required || params.key?(:columns)
+
+    SongbookEntry::COLUMN_MODES[params[:columns].to_s]
   end
 
   def render_layout_error

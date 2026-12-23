@@ -8,13 +8,7 @@ class AboutTest < ActionDispatch::IntegrationTest
       assert_select "main a.button-text", text: "Support PrintLyrics", count: 0
 
       get about_path
-      assert_response :success
-      assert_select "main h1", "About PrintLyrics"
-      assert_select "main a[href='https://bodyclock.fm/']", "Body Clock"
-      assert_select "main a[href=?]", feedback_path(reason: "idea"), text: "Send me a note"
-      assert_select "main a[href='https://bodyclock.fm/contact']", "find my email on Body Clock"
-      assert_select "meta[name='robots'][content='noindex, nofollow']"
-      assert_select "main a.button", count: 0
+      assert_about_without_donation
     end
   end
 
@@ -40,5 +34,15 @@ class AboutTest < ActionDispatch::IntegrationTest
     yield
   ensure
     Rails.configuration.x.donation_url = previous
+  end
+
+  def assert_about_without_donation
+    assert_response :success
+    assert_select "main h1", "About PrintLyrics"
+    assert_select "main a[href='https://bodyclock.fm/']", "Body Clock"
+    assert_select "main a[href=?]", feedback_path(reason: "idea"), text: "Send me a note"
+    assert_select "main a[href='https://bodyclock.fm/contact']", "find my email on Body Clock"
+    assert_select "meta[name='robots'][content='noindex, nofollow']"
+    assert_select "main a.button", count: 0
   end
 end

@@ -162,15 +162,21 @@ class UpgradedSongbookRetentionTest < SavedItemTestCase
     upgraded = Songbook.start_with(lyric)
     upgraded.upgrade!
     other = Songbook.start_with(lyric)
-    saved_book = SavedItem.add(user: user, item: other)
-    saved_sheet = SavedItem.add(user: user, item: lyric)
-
-    saved_book.release!
-    saved_sheet.release!
+    release_saved_book_and_sheet(user, other, lyric)
     assert_nil lyric.reload.expires_at
     assert_not_nil other.reload.expires_at
 
     upgraded.remove!(lyric)
     assert_in_delta Retained::RETENTION_PERIOD.from_now, lyric.reload.expires_at, 1.minute
+  end
+
+  private
+
+  def release_saved_book_and_sheet(user, other, lyric)
+    saved_book = SavedItem.add(user: user, item: other)
+    saved_sheet = SavedItem.add(user: user, item: lyric)
+
+    saved_book.release!
+    saved_sheet.release!
   end
 end

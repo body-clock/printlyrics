@@ -8,14 +8,7 @@ class SongbookCapacityFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference "SongbookPurchase.count" do
       post songbook_checkout_path(book)
       assert_redirected_to songbook_path(book)
-      with_songbook_checkout do
-        Rails.configuration.x.stripe_webhook_secret = nil
-        assert_equal 25, Songbook.new_book_limit
-        post songbook_checkout_path(book)
-        assert_redirected_to songbook_path(book)
-        post stripe_webhook_path
-        assert_response :service_unavailable
-      end
+      assert_incomplete_checkout(book)
     end
   end
 
@@ -27,12 +20,7 @@ class SongbookCapacityFlowTest < ActionDispatch::IntegrationTest
       assert_no_difference "SongbookPurchase.count" do
         post songbook_checkout_path(book)
         assert_redirected_to songbook_path(book)
-        book.append!(sheets(1).first)
-        book.update!(expires_at: 1.minute.ago)
-        post songbook_checkout_path(book)
-        assert_redirected_to root_path
-        post songbook_checkout_path("invalid")
-        assert_redirected_to root_path
+        assert_missing_book_redirects(book)
       end
     end
   end
@@ -58,13 +46,7 @@ class SongbookCapacityFlowTest < ActionDispatch::IntegrationTest
       assert_equal 10, book.entries.count
       get root_path(songbook: book.token)
       assert_redirected_to songbook_path(book)
-      post lyrics_path, params: { songbook: book.token, lyric: { lyrics: "An extra song" } }
-      assert_redirected_to lyric_path(Lyric.last)
-      follow_redirect!
-      assert_select "[role=alert]", /already holds 10 songs/
-      assert_select "a[href='#{songbook_path(book)}']", /Back to your songbook/
-      assert_select ".stanza", "An extra song"
-      assert_equal 10, book.entries.count
+      submit_extra_sheet(book)
     end
   end
 
@@ -85,5 +67,35 @@ class SongbookCapacityFlowTest < ActionDispatch::IntegrationTest
 
   def sheets(count)
     Array.new(count) { |index| Lyric.create!(lyrics: "Song #{index}") }
+  end
+
+  def assert_incomplete_checkout(book)
+    with_songbook_checkout do
+      Rails.configuration.x.stripe_webhook_secret = nil
+      assert_equal 25, Songbook.new_book_limit
+      post songbook_checkout_path(book)
+      assert_redirected_to songbook_path(book)
+      post stripe_webhook_path
+      assert_response :service_unavailable
+    end
+  end
+
+  def assert_missing_book_redirects(book)
+    book.append!(sheets(1).first)
+    book.update!(expires_at: 1.minute.ago)
+    post songbook_checkout_path(book)
+    assert_redirected_to root_path
+    post songbook_checkout_path("invalid")
+    assert_redirected_to root_path
+  end
+
+  def submit_extra_sheet(book)
+    post lyrics_path, params: { songbook: book.token, lyric: { lyrics: "An extra song" } }
+    assert_redirected_to lyric_path(Lyric.last)
+    follow_redirect!
+    assert_select "[role=alert]", /already holds 10 songs/
+    assert_select "a[href='#{songbook_path(book)}']", /Back to your songbook/
+    assert_select ".stanza", "An extra song"
+    assert_equal 10, book.entries.count
   end
 end

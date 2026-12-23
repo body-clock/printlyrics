@@ -11,29 +11,14 @@ class LyricsController < ApplicationController
     end
 
     @combine_sheets = !@songbook && visit.offer_shown? && visit.offer_pending?
-    expose_markdown_twin(html_path: root_path, markdown_path: "/index.md")
-    respond_to do |format|
-      format.html
-      format.md { render layout: false }
-    end
+    render_entry_form
   end
 
   def create
     @songbook = songbook_context
 
-    creation = LyricPageCreation.new(
-      attributes: lyric_params,
-      catalog_token: params[:catalog_token]
-    )
-
-    unless creation.save
-      @lyric = creation.lyric
-      # A valid lyric whose verified metadata was rejected can only fail again
-      # with the same token, so the form falls back to manual entry.
-      @catalog_token = @lyric.errors.empty? ? nil : params[:catalog_token]
-      flash.now[:alert] = t("lyrics.errors.metadata") if @lyric.errors.empty?
-      return render :new, status: :unprocessable_content
-    end
+    creation = LyricPageCreation.new(attributes: lyric_params, catalog_token: params[:catalog_token])
+    return render_invalid_lyric(creation.lyric) unless creation.save
 
     @lyric = creation.lyric
     session[:generated_lyric_token] = @lyric.token
@@ -43,21 +28,46 @@ class LyricsController < ApplicationController
   def show
     @full_songbook_token = session.delete(:full_songbook_token)
     @lyric = Lyric.renew_retention!(params[:token])
+    record_generated_sheet
+    prepare_songbook_offer
+    @account_prompt = account_prompt_for?(sheet_made_by_visit?) && !visit.offer_pending?
+  end
+
+  private
+
+  def render_entry_form
+    expose_markdown_twin(html_path: root_path, markdown_path: "/index.md")
+    respond_to do |format|
+      format.html
+      format.md { render layout: false }
+    end
+  end
+
+  def render_invalid_lyric(lyric)
+    @lyric = lyric
+    # A valid lyric whose verified metadata was rejected can only fail again
+    # with the same token, so the form falls back to manual entry.
+    @catalog_token = lyric.errors.empty? ? nil : params[:catalog_token]
+    flash.now[:alert] = t("lyrics.errors.metadata") if lyric.errors.empty?
+    render :new, status: :unprocessable_content
+  end
+
+  def record_generated_sheet
     if session[:generated_lyric_token] == @lyric.token
       @generated_page_key = @lyric.token
       session.delete(:generated_lyric_token)
     end
     remember_visit_sheet(@generated_page_key)
-
-    @combine_sheets = @generated_page_key.present? && visit.offer_pending?
-    @show_songbook_offer = @combine_sheets && visit.show_offer!
-
-    @account_prompt = account_prompt_for?(
-      @generated_page_key.present? || visit.sheets.include?(@lyric.token)
-    ) && !visit.offer_pending?
   end
 
-  private
+  def prepare_songbook_offer
+    @combine_sheets = @generated_page_key.present? && visit.offer_pending?
+    @show_songbook_offer = @combine_sheets && visit.show_offer!
+  end
+
+  def sheet_made_by_visit?
+    @generated_page_key.present? || visit.sheets.include?(@lyric.token)
+  end
 
   # Adding a song keeps the set in the URL, so the entry form, the search
   # results, and the select buttons all carry it without any session state. An
@@ -71,6 +81,14 @@ class LyricsController < ApplicationController
   def destination_for(lyric)
     return lyric unless @songbook
 
+    append_to_songbook(lyric)
+  rescue Songbook::LimitReached
+    flash[:alert] = t("songbooks.errors.full", limit: @songbook.song_limit)
+    session[:full_songbook_token] = @songbook.token
+    lyric
+  end
+
+  def append_to_songbook(lyric)
     # The song that turns a one-song songbook into a set is the moment the set
     # exists, and the only moment the creation event reports.
     was_a_set = @songbook.a_set?
@@ -78,10 +96,6 @@ class LyricsController < ApplicationController
     remember_created_songbook(@songbook, origin: "add_song") unless was_a_set
 
     @songbook
-  rescue Songbook::LimitReached
-    flash[:alert] = t("songbooks.errors.full", limit: @songbook.song_limit)
-    session[:full_songbook_token] = @songbook.token
-    lyric
   end
 
   def lyric_params
