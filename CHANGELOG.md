@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.32.0](https://github.com/body-clock/printlyrics/compare/v1.31.0...v1.32.0) (2026-12-30)
+
+
+### Features
+
+* **brand:** refresh notebook identity and lyric entry ([#222](https://github.com/body-clock/printlyrics/issues/222)) ([d5a1aa6](https://github.com/body-clock/printlyrics/commit/d5a1aa6d5d00a46d1ed40a096b743e92c51a62f4))
+* **search:** suggest verified songs for misspelled queries ([#219](https://github.com/body-clock/printlyrics/issues/219)) ([f319a46](https://github.com/body-clock/printlyrics/commit/f319a465bfbefff50b91a61073d18540a81afa53))
+
+
+### Bug Fixes
+
+* **layout:** tighten spacing across forms and guides ([#218](https://github.com/body-clock/printlyrics/issues/218)) ([eefc4e6](https://github.com/body-clock/printlyrics/commit/eefc4e6b877bef9356eaab5e94d40c1a3efc4fb3))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump debug from 1.12.0 to 1.13.3 ([#213](https://github.com/body-clock/printlyrics/issues/213)) ([5bcba46](https://github.com/body-clock/printlyrics/commit/5bcba46fa4aa8ac4b2341edd45cecc0aa2296193))
+* **deps:** bump actions/setup-node from 6 to 7 ([#210](https://github.com/body-clock/printlyrics/issues/210)) ([ff7ee41](https://github.com/body-clock/printlyrics/commit/ff7ee41711939daeef534e4a8a7484fcad780181))
+* **deps:** bump faraday from 2.16.0 to 2.17.0 ([#212](https://github.com/body-clock/printlyrics/issues/212)) ([bb2ead6](https://github.com/body-clock/printlyrics/commit/bb2ead6745747091020d2641b9645c35d95aa026))
+* **deps:** bump puma from 8.2.0 to 8.2.1 ([#215](https://github.com/body-clock/printlyrics/issues/215)) ([c8c34bf](https://github.com/body-clock/printlyrics/commit/c8c34bf98b92aa766cf9310141560c28e4b05a77))
+* **deps:** bump sqlite3 from 2.10.2 to 2.12.0 ([#214](https://github.com/body-clock/printlyrics/issues/214)) ([9d8963b](https://github.com/body-clock/printlyrics/commit/9d8963b54a590a546f938d03fdc0b5115d3b3fb9))
+* **deps:** bump tailwindcss-rails to 4.7.1 and bootsnap to 1.27.1 ([#220](https://github.com/body-clock/printlyrics/issues/220)) ([d5726f2](https://github.com/body-clock/printlyrics/commit/d5726f2267e7ae3ca1c52d05e1551c926c4ea577))
+* **deps:** bump thruster from 0.1.29 to 0.1.30 ([#211](https://github.com/body-clock/printlyrics/issues/211)) ([cfb47c6](https://github.com/body-clock/printlyrics/commit/cfb47c6620e3b06a10517661c502d2962890e03f))
+
 ## [1.31.0](https://github.com/body-clock/printlyrics/compare/v1.30.0...v1.31.0) (2026-12-23)
 
 
