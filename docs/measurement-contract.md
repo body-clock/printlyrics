@@ -23,9 +23,9 @@ Count one miss per submission, including repeats. A fallback that finds a match,
 invalid input, an outage or a failed selection produces no miss. If writing the
 record fails, log the error class and keep manual entry available.
 
-A miss can offer up to three close matches: records whose title the visitor
-typed in full while something else in the query didn't fit. The search still
-counts as a miss. **See other matches** repeats a search the visitor has already
+A miss can offer up to three close matches: verified songs the spelling
+suggests, then records whose title the visitor typed in full while something
+else in the query didn't fit. The search still counts as a miss. **See other matches** repeats a search the visitor has already
 seen, so it reports `Song Matches Reopened` and records neither a search nor a miss.
 
 **Try another search** focuses the existing field without reporting an event.

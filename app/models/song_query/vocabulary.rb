@@ -5,6 +5,27 @@ class SongQuery::Vocabulary
   Words = SongQuery::Words
   SONG_LIMIT = 20_000
 
+  COLUMNS = %i[title artist source_id album duration_seconds print_page_count].freeze
+
+  # Compared by identity, so songs can be intersected without hashing their terms.
+  class Entry
+    attr_reader :terms
+
+    def initialize(song, terms)
+      @song = song
+      @terms = terms
+    end
+
+    def title = @song[0]
+    def print_count = @song[5].to_i
+
+    def result
+      title, artist, id, album, duration = @song
+      LrcLibResult.new(id:, title:, artist:, album: album.to_s, duration: duration.to_f,
+        plain_lyrics: nil, synced_lyrics: nil, instrumental: false)
+    end
+  end
+
   # This process shares one read-only index. Serializing and copying it
   # for every miss would cost more than looking up the words.
   CACHE = ActiveSupport::Cache::MemoryStore.new(coder: nil)
@@ -12,13 +33,13 @@ class SongQuery::Vocabulary
   def self.current
     CACHE.fetch("verified_songs", expires_in: 10.minutes, race_condition_ttl: 10.seconds) do
       songs = Song.where.not(last_verified_at: nil).order(last_verified_at: :desc, id: :desc).limit(SONG_LIMIT)
-      new(songs.pluck(:title, :artist).uniq)
+      new(songs.pluck(*COLUMNS).uniq { |title, artist| [ title, artist ] })
     end
   end
 
   def initialize(songs)
     @index = {}
-    songs.each { |title, artist| index_song(title, artist) }
+    songs.each { |song| index_song(song) }
     @index.each_value(&:freeze)
     @index.freeze
   end
@@ -36,18 +57,31 @@ class SongQuery::Vocabulary
     {}
   end
 
+  def entries(word) = @index.fetch(word, [])
+
+  # Indexed words that begin or end like this one. A typo rarely reaches both
+  # ends, and comparing the whole index would be too slow for a waiting visitor.
+  def lookalikes(word) = beginning_with(word) | endings.fetch(word.last(2), [])
+  def beginning_with(word) = beginnings.fetch(word.first(2), [])
+
   private
 
-  def index_song(title, artist)
-    terms = spellings(title).merge(spellings(artist)).freeze
-    terms.each_key { |word| (@index[word] ||= []) << terms }
+  def beginnings = @beginnings ||= spellable.group_by { |word| word.first(2) }
+  def endings = @endings ||= spellable.group_by { |word| word.last(2) }
+
+  # "10" and "11" are different numbers, not spellings of each other.
+  def spellable = @index.keys.reject { |word| word.size < 3 || word.match?(/\d/) }
+
+  def index_song(song)
+    entry = Entry.new(song, spellings(song[0]).merge(spellings(song[1])).freeze)
+    entry.terms.each_key { |word| (@index[word] ||= []) << entry }
   end
 
   def best_correction(words, candidates, seen)
-    candidates.lazy.filter_map do |terms|
-      next unless seen.add?(terms)
+    candidates.lazy.filter_map do |entry|
+      next unless seen.add?(entry)
 
-      changes = replacements(words, terms)
+      changes = replacements(words, entry.terms)
       return changes if changes&.empty?
 
       changes

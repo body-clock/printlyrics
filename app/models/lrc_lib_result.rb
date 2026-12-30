@@ -76,6 +76,9 @@ class LrcLibResult
     [ artist, title, album ].map { |value| value.to_s.downcase.squish }
   end
 
+  # The same song by the same performer, whichever album it came from.
+  def recording_key = [ title, artist ].map { |value| value.downcase.squish }
+
   # What the cache keeps for this row. A search row carries only the metadata
   # the results list shows and the selection token needs: its lyric text is
   # fetched by id when the visitor picks it, so a cached query costs kilobytes

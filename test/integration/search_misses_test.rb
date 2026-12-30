@@ -30,6 +30,18 @@ class SearchMissesTest < ActionDispatch::IntegrationTest
     assert_private_context(miss, sheet, book)
   end
 
+  test "a misspelled miss offers the verified song to load and is still recorded" do
+    Song.create!(source_id: 77, title: "Harbor Lanterns", artist: "Mira Vale", last_verified_at: Time.current)
+
+    assert_difference "SearchMiss.count", 1 do
+      with_lrc_lib_client(cached_empty_source) { post search_lyrics_path, params: { query: "Harbr Lantrens" } }
+    end
+
+    assert_select "form[action='#{select_lyrics_path}'] input[name=result_id][value='77']", count: 1
+    assert_select "[data-analytics-response='Song Search Missed']", count: 1
+    assert_not_includes SearchMiss.last.to_json, "Mira Vale"
+  end
+
   private
 
   def cached_empty_source

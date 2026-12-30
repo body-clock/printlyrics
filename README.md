@@ -65,7 +65,12 @@ significant words. Numbers and common words cannot supply the typo. Latin
 accent variants still require every significant word to match and distinct
 evidence from both title and artist. These checks preserve the source spelling.
 With no verified songs, the other searches still work. LRCLIB supplies every
-result, and the same ten-query limit and time budget apply.
+match, and the same ten-query limit and time budget apply.
+
+Cleanup trims words such as "lyrics" from the ends of a query, along with a
+bracketed running time. "Song", "songs", "music" and "video" stay when nothing
+else would identify the song, so "Your Song" and "Song 2" are searched as typed
+and must match the whole title in order.
 
 A busy source is retried with jittered backoff inside the visitor's search
 budget: a 429, 500, 502, 503, or 504 answer and a transport failure get up to
@@ -75,11 +80,17 @@ rather than asking every alternative the source would also refuse. A malformed
 payload or any other status the client does not expect is not retried and is
 reported as a handled error.
 
-A miss can list up to three close matches when the visitor typed a whole title
-but something else in the query didn't fit, such as a misspelled artist. Unless
-the artist is named too, the title needs two words and half of the query. They
-come from requests the search already made, and the search is still recorded
-as a miss.
+A miss can list up to three close matches, and is still recorded as a miss.
+Neither kind sends LRCLIB another request until the visitor picks one:
+
+- **Spelling suggestions** come first. `SongQuery::Suggestions` compares the
+  query with the verified songs in the spelling index, and every word has to fit
+  one song's title and artist. A word of five letters or more can be one edit
+  away. A shorter word, a second edit or an unfinished last word is allowed once,
+  beside another word that matches exactly. Ties go to the song printed most.
+- **Source records** follow when the visitor typed a whole title but something
+  else in the query didn't fit, such as a misspelled artist. Unless the artist
+  is named too, the title needs two words and half of the query.
 
 After a miss, **Try another search** returns focus to the editable query.
 **Search title only** appears for a “title by artist” split with at least
@@ -124,7 +135,7 @@ candidate counts by reason in `rejections`, with no candidate metadata.
 | Reason | Why the matcher declined the candidate |
 | --- | --- |
 | `insufficient_terms` | A single term carried no matching signal. |
-| `ordered_title` | A query made of common words or single digits needed an exact ordered title. |
+| `ordered_title` | A query made of common words, single digits or words such as "song" needed an exact ordered title. |
 | `required_term` | A required number or corrected compound was missing. |
 | `no_overlap` | No significant term matched the title or artist. |
 | `short_typo` | Other terms matched and the only unmatched word was one edit from a short word under the spelling rules. |

@@ -195,7 +195,7 @@ class SongSearchBudgetTest < SongSearchTestCase
     search = SongSearch.new(query: "three little witches")
     assert search.perform(client: client_recording(calls) { |_| [] }, clock: -> { 0.0 })
 
-    assert_equal 9, calls.size
+    assert_equal 10, calls.size
   end
 
   private
@@ -448,6 +448,37 @@ class SongSearchCloseMatchTest < SongSearchTestCase
     search = SongSearch.new(query: "Is this it?")
     search.perform(client: client_recording([]) { [ row(title: "This Is It") ] })
     assert_empty search.close_matches
+  end
+end
+
+class SongSearchSuggestionTest < SongSearchTestCase
+  setup { Song.create!(source_id: 7, title: "Harbor Lanterns", artist: "Mira Vale", album: "Tides", duration_seconds: 200, last_verified_at: Time.current) }
+
+  test "a misspelled title the source cannot match offers the verified song by its source id" do
+    search = SongSearch.new(query: "Harbr Lantrens")
+    search.perform(client: client_recording([]) { [] })
+
+    assert search.empty?
+    suggestion = search.close_matches.sole
+    assert_equal [ 7, "Harbor Lanterns", "Mira Vale", "Tides", 200.0 ],
+      [ suggestion.id, suggestion.title, suggestion.artist, suggestion.album, suggestion.duration ]
+  end
+
+  test "suggestions lead the source's close matches without repeating a recording" do
+    Song.create!(source_id: 8, title: "Winter Road", artist: "Quixley", last_verified_at: Time.current)
+    rows = [ row(id: 1, title: "Winter Road", artist: "Harbor Lane"), row(id: 2, title: "winter road", artist: "Quixley") ]
+    search = SongSearch.new(query: "winter road quxlee")
+    search.perform(client: client_recording([]) { rows })
+
+    assert search.empty?
+    assert_equal [ 8, 1 ], search.close_matches.map(&:id)
+  end
+
+  test "an answered search has no suggestions" do
+    search = SongSearch.new(query: "Harbor Lanterns")
+    search.perform(client: client_recording([]) { [ row(title: "Harbor Lanterns") ] })
+
+    assert_no_queries { assert_empty search.close_matches }
   end
 end
 

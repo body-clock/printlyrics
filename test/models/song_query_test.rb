@@ -229,6 +229,46 @@ class SongQueryTitleTest < SongQueryTestCase
   end
 end
 
+class SongQueryCommonTitleTest < SongQueryTestCase
+  test "a title word stays when trimming it would leave nothing to identify the song" do
+    { "YOUR SONG" => "your song", "Your Song lyrics" => "your song", "Song for You" => "song for you",
+      "Song 2" => "song 2", "lyrics" => "", "7 lyrics" => "7" }.each do |typed, cleaned|
+      assert_equal cleaned, SongQuery.new(typed).cleaned
+    end
+  end
+
+  test "a title made of common words needs its whole ordered title" do
+    query = SongQuery.new("Your Song")
+
+    assert query.accepts?([ row(title: "Your Song", artist: "Elton John") ])
+    assert SongQuery.new("Song for You").accepts?([ row(title: "A Song for You") ])
+    assert_not query.accepts?([ row(title: "Love Song") ])
+    assert_not query.accepts?([ row(title: "This Is Your Song") ])
+  end
+
+  test "a bracketed running time is ignored and a time in a title is not" do
+    assert_equal "imagine john lennon", SongQuery.new("Imagine – John Lennon (3:03)").cleaned
+    assert_equal "11 11", SongQuery.new("11:11").cleaned
+  end
+end
+
+class SongQuerySpacingTest < SongQueryTestCase
+  test "a split title word counts beside the performer" do
+    query = SongQuery.new("home sick dayseeker")
+
+    assert_includes query.attempts.map { |attempt| attempt.params[:q] }, "homesick dayseeker"
+    assert query.accepts?([ row(title: "Homesick", artist: "Dayseeker") ])
+    assert_not query.accepts?([ row(title: "Homesick", artist: "Another Band") ])
+    assert_not query.accepts?([ row(title: "Homesickness", artist: "Dayseeker") ])
+  end
+
+  test "a capital inside a word marks a missing space without splitting names" do
+    assert_equal "how loved you are", SongQuery.new("How LovedYou Are").attempts.second.params[:q]
+    assert SongQuery.new("How LovedYou Are").accepts?([ row(title: "How Loved You Are") ])
+    assert_nil SongQuery.new("Paul McCartney").spaced_words
+  end
+end
+
 class SongQueryAccentTest < SongQueryTestCase
   test "matches Latin accents in either direction across title and artist" do
     assert SongQuery.new("Rio Leon").accepts?([ row(title: "Río", artist: "León") ])

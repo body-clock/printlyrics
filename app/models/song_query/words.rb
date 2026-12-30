@@ -6,6 +6,10 @@ class SongQuery::Words
     official video audio hd hq remaster remastered
   ].freeze
 
+  # Unlike "lyrics" or "hd", these are also words in real titles. They stay when
+  # trimming would leave nothing to identify the song: "Your Song", "Song 2".
+  TITLE_WORDS = %w[ song songs music video ].freeze
+
   # Function words carry no matching signal and are the tokens a record is most
   # likely to lack.
   STOP_WORDS = %w[
@@ -14,6 +18,8 @@ class SongQuery::Words
   ].freeze
 
   BRACKETED_NOISE = /[\[(][^\])]*(?:official|lyric|audio|video|hd|hq|remaster|live|performance)[^\])]*[\])]/i
+  # A track listing's running time. Only bracketed, because "11:11" is a title.
+  RUNNING_TIME = /[\[(]\s*\d{1,2}(?::\d{2}){1,2}\s*[\])]/
   URL = %r{https?://\S+}i
 
   # Two tokens count as the same word when they are equal or one edit apart
@@ -40,7 +46,7 @@ class SongQuery::Words
   def self.normalized_text(text)
     text.to_s.unicode_normalize(:nfkc)
       .gsub(URL, " ")
-      .gsub(BRACKETED_NOISE, " ")
+      .gsub(Regexp.union(BRACKETED_NOISE, RUNNING_TIME), " ")
       .gsub(/\b(\d)\s*[-–—]\s*(\d)\b/, '\1 to \2')
       .gsub(/[’‘`´]/, "'")
       .gsub(/[“”]/, " ")
@@ -121,14 +127,24 @@ class SongQuery::Words
   def self.transposition?(left, right, i)
     left[i, 2] == right[i, 2].reverse && left[(i + 2)..] == right[(i + 2)..]
   end
-  private_class_method :one_edit?, :first_mismatch, :transposition?
+
+  def self.wrapping?(token, rest)
+    noise?(token) &&
+      (!TITLE_WORDS.include?(fold(token)) || rest.any? { |word| significant?(word) && !single_digit?(word) })
+  end
+  private_class_method :one_edit?, :first_mismatch, :transposition?, :wrapping?
 
   def self.clean(text)
     list = tokenize(text)
-    list.shift while list.any? && NOISE_WORDS.include?(fold(list.first))
-    list.pop while list.any? && NOISE_WORDS.include?(fold(list.last))
+    return [] if list.all? { |token| noise?(token) }
+
+    list.shift while wrapping?(list.first, list.drop(1))
+    list.pop while wrapping?(list.last, list[0...-1])
     list
   end
+
+  def self.noise?(token) = NOISE_WORDS.include?(fold(token))
+  def self.single_digit?(token) = token.match?(/\A\d\z/)
 
   def self.significant?(token)
     !STOP_WORDS.include?(fold(token)) && (token.length >= 2 || token.match?(/\d/))
