@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/body-clock/printlyrics/compare/v1.32.0...v1.33.0) (2026-12-30)
+
+
+### Features
+
+* **preview:** rethink print toolbar and layout preferences ([#223](https://github.com/body-clock/printlyrics/issues/223)) ([91424ac](https://github.com/body-clock/printlyrics/commit/91424ac1b09778f9f08d54b438a788f45d58be1d))
+
 ## [1.32.0](https://github.com/body-clock/printlyrics/compare/v1.31.0...v1.32.0) (2026-12-30)
 
 
