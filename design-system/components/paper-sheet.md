@@ -1,5 +1,5 @@
 ---
-sourcesHash: 6e59cb49893e4b73b8a3c94140707f78a3c89746f3ecb185d994029bb4755cfd
+sourcesHash: 6875fc5a4fa5436a37141e4c8a7a3a9b67093627fd6d82740e80e9db958308c4
 id: paper-sheet
 description: >-
   Render a letter-size lyric sheet in one of four sizes, or a contents page
@@ -96,7 +96,7 @@ tests:
   after the gutter. Compare the regular and narrow gutters when lines wrap.
   Use compact stanza spacing only to save a page. Reserve 2 CSS pixels of
   vertical clearance for rounding and check the resulting fit.
-- Best fit compares one and two columns for the whole song. Use one column
+- Auto compares one and two columns for the whole song. Use one column
   when page counts tie. Respect a manual column choice on every page.
 - Interactivity lives outside the sheet: size, columns, pagination, and print
   are preview-shell controls.

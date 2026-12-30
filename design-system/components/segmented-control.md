@@ -1,5 +1,5 @@
 ---
-sourcesHash: 08698a2fa6cda552c3d99b991b1022860f271db55ae9630a3f6ed19c3d221972
+sourcesHash: c0d80252dea9a00c032cacc08b06bd9e113f82f4f9a703439dc597053f269eca
 id: segmented-control
 description: >-
   Let the visitor choose one value from a small fixed set of display options
@@ -26,7 +26,7 @@ tests:
 
 - Two to four mutually exclusive display options must stay visible because the
   visitor compares them while looking at the result: lyric size (`S M L XL`) and
-  column preference (`1`, `2`, `Best fit`).
+  column preference (`One`, `Two`, `Auto`).
 - The options have short, unambiguous labels and apply immediately.
 - The change is presentational and does not leave the page or submit a form.
 - In a songbook, the dock's control changes the song in view and the binder's
@@ -60,11 +60,13 @@ The partial renders two fieldsets:
           data-preview-layout="size"
           data-preview-layout-scope="<%= scope %>">
   <legend><%= t(".size") %></legend>
-  <button type="button"
-          class="is-active"
-          aria-pressed="true"
-          data-action="preview#setSize"
-          data-preview-value="m">M</button>
+  <div class="segment-options">
+    <button type="button"
+            class="is-active"
+            aria-pressed="true"
+            data-action="preview#setSize"
+            data-preview-value="m">M</button>
+  </div>
 </fieldset>
 ```
 
@@ -89,9 +91,9 @@ The partial renders two fieldsets:
 
 - Exactly one option is active at a time. Activating an option is immediate and
   does not submit.
-- Best fit (`auto`) is the default when there is no saved column choice.
-  It stays pressed when a size change
-  results in a different column count. Selecting 1 or 2 turns it off.
+- Auto (`auto`) is the default on every new sheet. It stays pressed when
+  a size change results in a different column count. Selecting One or Two
+  overrides Auto for that sheet. Selecting Auto clears the override.
 - A bulk control is active only while every song agrees. A mixed set leaves every
   option unselected so it cannot claim a format the set does not have.
 - A bulk control changes its own dimension only. Applying a size to every song
@@ -101,16 +103,17 @@ The partial renders two fieldsets:
   scrolls between songs. Its change applies only to that song.
 - Contents pages keep their own typography. On an upgraded book, changing
   either control recalculates the page references as the songs reflow.
-- The selected option uses `--elevation-sunken` and `--ui-accent` text.
-  A sheet uses a `--border-default` selected edge. In both songbook scopes,
-  each option has an edge and the selected option has an accent edge and
-  underline. Unselected options are transparent and use `--content-secondary`.
-- Hover is a `--elevation-sunken` fill without the accent.
-- On a single sheet numeric and size options shrink from `--control-icon`
-  to `1.9rem` on phones. The Best fit label uses its natural width. Songbook scopes put the legend above the options and fill the
-  available width at `--control-touch` height. The desktop sidebar stacks the
-  size and columns groups. The binder and phone bar place them side by side
-  when they fit, then wrap to keep the 44px targets accessible.
+- The selected option has an accent outline, `--elevation-sunken` fill and
+  `--ui-accent` text. Hover adds the fill alone. Unselected options use
+  `--content-secondary`.
+- On a sheet, `.segment-options` encloses each row of buttons in one rounded
+  border. Both legends sit beside their options when `.control-groups` has
+  room and above them in a narrower space. Give all buttons in a row equal
+  width and `--control-icon` height.
+- Both songbook scopes put the legend above the options and give each button
+  an edge and `--control-touch` height. The selected option also has an
+  underline. The desktop sidebar stacks the groups. The binder and phone bar
+  place them side by side when they fit and wrap to preserve 44px targets.
 - Keyboard activation is the native button behaviour: Tab reaches each option,
   Enter/Space activates it.
 

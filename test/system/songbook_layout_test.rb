@@ -91,7 +91,7 @@ class SongbookLayoutTest < SongbookLayoutTestCase
 
   def check_saved_layouts(first, second)
     assert_selector ".songbook-track-format", text: "XL · 2 columns", count: 1
-    assert_selector ".songbook-track-format", text: "M · Best fit", count: 1
+    assert_selector ".songbook-track-format", text: "M · Auto", count: 1
     wait_for_entry_layout(first, size: "xl", columns: 2)
     wait_for_entry_layout(second, size: "m", columns: "auto")
   end

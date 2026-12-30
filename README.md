@@ -162,13 +162,14 @@ Select a title to preview a song. Change its size or columns in the right
 sidebar on desktop or the bottom bar on a phone. **All songs** returns to
 the whole-book settings.
 
-**Best fit** is the default under **Columns**. It uses two columns only
-when that saves a page at the selected text size. Select **1** or **2**
-to override it. The browser remembers your choice for future sheets.
+**Auto** is the default under **Columns**. It uses two columns only
+when that saves a page at the selected text size. Select **One** or **Two**
+to override it for this sheet. Your browser remembers the text size across
+sheets, but each new sheet starts on **Auto**.
 
 New songbooks start with the sheet’s settings. Each added song inherits
 the previous song’s settings. Songbooks save each song’s choice, so even
-when the whole book uses Best fit, each song can use a different column count.
+when the whole book uses Auto, each song can use a different column count.
 
 ### Songbook upgrades
 
