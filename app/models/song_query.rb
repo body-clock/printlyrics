@@ -5,11 +5,16 @@ class SongQuery
   ATTEMPT_LIMIT = 10
   FIELD_SEPARATOR = /\A(.+?)\s+(by|[-–—|])\s+(.+)\z/i
 
-  attr_reader :tokens, :significant_tokens, :field_parts, :field_separator, :retry_title
+  # A missing space often leaves its capital: "LovedYou". Three letters before it
+  # keep names such as "McCartney" and "DaBaby" whole.
+  JOINED_WORDS = /(\p{Ll}{3})(?=\p{Lu})/
+
+  attr_reader :tokens, :significant_tokens, :spaced_words, :field_parts, :field_separator, :retry_title
 
   def initialize(raw)
     @tokens = Words.clean(raw)
     @significant_tokens = tokens.select { |token| Words.significant?(token) }
+    @spaced_words = Words.clean(raw.gsub(JOINED_WORDS, '\1 ')) if raw.to_s.match?(JOINED_WORDS)
     parse_fields(raw.to_s)
   end
 
@@ -56,7 +61,12 @@ class SongQuery
   # Albums don't help tell these apart, so each recording appears once.
   def close_matches(results)
     matches = results.map { |row| CloseMatch.new(self, row) }.select(&:close?)
-    ranked_results(matches).uniq { |row| [ row.title, row.artist ].map { |value| value.downcase.squish } }
+    ranked_results(matches).uniq(&:recording_key)
+  end
+
+  # Songs already verified here that a misspelled query could mean.
+  def suggestions
+    Suggestions.new(self, Vocabulary.current).results
   end
 
   private

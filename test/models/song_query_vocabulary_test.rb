@@ -63,7 +63,21 @@ class SongQueryVocabularyTest < ActiveSupport::TestCase
     assert_not_includes requests("Silvre River"), "silver river"
   end
 
+  test "a spacing correction accepts part of the performer's name but not another performer" do
+    Song.create!(source_id: 1, title: "deja vu", artist: "Olivia Rodrigo", last_verified_at: Time.current)
+    query = SongQuery.new("dejavu olivia")
+
+    assert_equal "deja vu olivia", requests("dejavu olivia").second
+    assert query.accepts?([ result("deja vu", "Olivia Rodrigo") ])
+    assert_not query.accepts?([ result("deja vu", "Another Singer") ])
+    assert_not query.accepts?([ result("deja", "Olivia Rodrigo") ])
+  end
+
   private
+
+  def result(title, artist)
+    LrcLibResult.from_api("id" => 1, "trackName" => title, "artistName" => artist)
+  end
 
   def requests(query)
     SongQuery.new(query).attempts.filter_map { |attempt| attempt.params[:q] }

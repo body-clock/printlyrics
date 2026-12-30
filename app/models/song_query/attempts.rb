@@ -30,10 +30,10 @@ class SongQuery::Attempts
   end
 
   def alternate_spellings
-    yield keywords(@query.corrected_words.join(" ")) if @query.corrections.any?
-    numbered = numbered_tokens
-    yield keywords(numbered.join(" ")) if numbered != @query.tokens
-    yield keywords(@words.join(" ")) if @words.any?
+    spellings = [ @query.spaced_words, numbered_tokens, @words ]
+    spellings.unshift(@query.corrected_words) if @query.corrections.any?
+    # A repeat of an earlier request is skipped.
+    spellings.each { |words| yield keywords(words.join(" ")) if words.present? }
   end
 
   def numbered_tokens
@@ -47,13 +47,23 @@ class SongQuery::Attempts
     yield fields(*@query.field_parts.reverse) unless @query.field_separator == "by"
   end
 
-  def partial_requests
-    yield keywords(@words.join) if (2..3).cover?(@words.size)
+  def partial_requests(&block)
+    joined_words(&block)
     # For a long title and artist, keep as much context as possible before
     # asking for individual words. Try the last two and first two omissions.
     if @words.size > 4
       [ -1, -2, 0, 1 ].each { |i| yield without(i) }
     end
+  end
+
+  # Two words may be one in the title: "Margarita Ville", "Home Sick Dayseeker".
+  def joined_words
+    first, second, third = @words
+    yield keywords("#{first}#{second}") if @words.size == 2
+    return unless @words.size == 3
+
+    yield keywords("#{first}#{second} #{third}")
+    yield keywords("#{first} #{second}#{third}")
   end
 
   def individual_terms(&block)

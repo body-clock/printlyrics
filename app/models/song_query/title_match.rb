@@ -44,7 +44,20 @@ class SongQuery::TitleMatch
     return true if words == @title_words
     return false if @query.tokens.one?
 
-    words == @title_words + @artist_words || words == @artist_words + @title_words
+    return true if words == @title_words + @artist_words || words == @artist_words + @title_words
+
+    title_and_partial_artist?(words)
+  end
+
+  # "Dejavu Olivia" names the whole title and only part of "Olivia Rodrigo".
+  def title_and_partial_artist?(words)
+    size = @title_words.size
+    rest = if words.first(size) == @title_words then words.drop(size)
+    elsif words.last(size) == @title_words then words[0...-size]
+    end
+    return false if rest.blank?
+
+    rest.any? { |word| Words.significant?(word) } && (rest - @artist_words).empty?
   end
 
   # An accent can change a short word's meaning. Each field must contribute

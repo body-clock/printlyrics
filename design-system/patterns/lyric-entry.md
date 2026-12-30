@@ -52,8 +52,9 @@ Optional regions:
 - **Results panel** — a header with status/error and close, a list of matching
   songs, and a miss panel. Each match is a submit that loads the lyrics into the
   form.
-- **Close matches** — up to three songs above the miss panel, under a status
-  that asks whether one of them is right. Never present them as results.
+- **Close matches** — up to three songs above the miss panel, spelling
+  suggestions first, under a status that asks whether one of them is right.
+  Never present them as results.
 - **Loaded notice** — confirms loaded lyrics above the manual form and offers
   **See other matches**. The page moves and gives it focus when lyrics load.
 - **Miss panel** — offers another search, then an external lookup and an

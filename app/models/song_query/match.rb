@@ -19,10 +19,8 @@ class SongQuery::Match
 
   def rejection_reason
     return :insufficient_terms if @words.empty? && @query.tokens.size < 2
-    # "Is This It" and "9 to 5" need an ordered title match.
-    if @words.all? { |word| word.match?(/\A\d\z/) }
-      return @title == @query.tokens ? nil : :ordered_title
-    end
+    # "Is This It", "9 to 5" and "Your Song" need an ordered title match.
+    return (:ordered_title unless ordered_title?) if @words.all? { |word| common?(word) }
 
     coverage_rejection
   end
@@ -32,6 +30,13 @@ class SongQuery::Match
   end
 
   private
+
+  def common?(word) = Words.single_digit?(word) || Words.noise?(word)
+
+  # The source may file "Song for You" as "A Song for You".
+  def ordered_title?
+    @title == @query.tokens || (@words.any? && @title.drop(1) == @query.tokens && %w[a an the].include?(@title.first))
+  end
 
   def coverage_rejection
     threshold = @words.size >= 4 ? @words.size - 1 : @words.size
@@ -64,8 +69,13 @@ class SongQuery::Match
   def missing_words
     @words.reject do |token|
       word = Words.fold(token)
-      @terms.any? { |candidate| Words.same_word?(word, candidate) }
+      split_title_words.include?(word) || @terms.any? { |candidate| Words.same_word?(word, candidate) }
     end
+  end
+
+  # Both halves of "home sick" in a record titled "Homesick".
+  def split_title_words
+    @split_title_words ||= @typed.each_cons(2).select { |pair| @title_words.include?(pair.join) }.flatten
   end
 
   def partial_coverage(missing)

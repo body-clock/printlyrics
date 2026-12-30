@@ -30,7 +30,7 @@ class SongSearch
   validates :query, presence: true
   validates :query, length: { maximum: 200 }
 
-  attr_reader :results, :close_matches, :attempts, :deadline_reached, :elapsed_ms, :retry_title
+  attr_reader :results, :attempts, :deadline_reached, :elapsed_ms, :retry_title
 
   # Raises LrcLibClient::ServiceError when the source is unavailable. Callers
   # translate that into user copy and an HTTP status. Tests inject a clock to
@@ -40,8 +40,8 @@ class SongSearch
 
     @song_query = SongQuery.new(query)
     @retry_title = @song_query.retry_title
-    @attempts = []
-    @close_matches = []
+    @attempts, @rejected = [], []
+    @close_matches = nil
     @deadline_reached = false
     @results = find_results(client, clock || DEFAULT_CLOCK, limit)
     true
@@ -49,6 +49,16 @@ class SongSearch
 
   def empty?
     results&.empty?
+  end
+
+  # Guesses for the visitor to judge after a miss: songs verified here that the
+  # spelling suggests, then records the source returned. Found when asked for,
+  # because a pasted setlist never shows them.
+  def close_matches
+    return [] unless empty?
+
+    @close_matches ||= (@song_query.suggestions + @song_query.close_matches(@rejected))
+      .uniq(&:recording_key).first(CLOSE_MATCH_LIMIT)
   end
 
   private
@@ -61,16 +71,16 @@ class SongSearch
   # unrelated record, and a wrong sheet is worse than no sheet. A tier whose
   # rows all fail scoring is skipped rather than answered with. If every tier
   # fails, the rows that carry a title the visitor typed in full are kept aside
-  # in `close_matches` for the visitor to judge.
+  # for `close_matches`, where the visitor can judge them.
   def find_results(client, clock, limit)
     started_at = clock.call
-    rejected = []
     each_response(client, clock, started_at) do |rows|
       accepted = rank(rows)
       return accepted.first(limit) if accepted.any?
-      rejected.concat(rows)
+      @rejected.concat(rows)
     end
-    finish_miss(rejected, clock, started_at)
+    @elapsed_ms = ((clock.call - started_at) * 1000).round
+    []
   end
 
   def each_response(client, clock, started_at)
@@ -99,12 +109,6 @@ class SongSearch
 
   def rank(rows)
     @song_query.rank(rows, accepted_only: true) { |counts| @attempts.last[:rejections] = counts }
-  end
-
-  def finish_miss(rejected, clock, started_at)
-    @close_matches = @song_query.close_matches(rejected).first(CLOSE_MATCH_LIMIT)
-    @elapsed_ms = ((clock.call - started_at) * 1000).round
-    []
   end
 
   def request(client, attempt, remaining:)
