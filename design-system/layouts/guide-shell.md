@@ -55,7 +55,8 @@ tests:
 - `.guide header` owns the eyebrow, `h1`, intro, and the bottom rule.
 - `.guide-answer` is the highlighted short answer with an accent left edge.
 - `.guide-steps` is an ordered list; each item uses a counter in
-  `--text-meta` and a bottom rule.
+  `--text-meta` on the heading's baseline, and a bottom rule. The last item
+  has no rule because the FAQ draws its own.
 - `.faq` uses native `<details>`/`<summary>`; `.guide-faq` only adds spacing.
 - `.guide-callout` closes the article with a heading, body, and one primary
   action.
