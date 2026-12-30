@@ -9,12 +9,12 @@
      data-action="turbo:submit-start->setlist#answered turbo:before-stream-render@document->setlist#keepFocus"
      data-setlist-done-value="<%= t(".done") %>"
      data-setlist-paused-value="<%= t(".paused") %>">
-  <%= render "shared/flash" %>
-
   <div class="account-heading">
     <h1><%= t(".heading") %></h1>
     <p><%= t(".intro") %></p>
   </div>
+
+  <%= render "shared/flash" %>
 
   <%# Every line replaces the summary, so only the end of the run is announced. %>
   <p class="sr-only" role="status" data-setlist-target="status"></p>
