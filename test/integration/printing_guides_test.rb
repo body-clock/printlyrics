@@ -37,7 +37,7 @@ class PrintingGuidesTest < ActionDispatch::IntegrationTest
     assert_select "title", "Printable Song Lyrics - Find, Edit & Print | PrintLyrics"
     assert_select "meta[name='description'][content*='Find lyrics by song or artist']", 1
     assert_select "meta[name='description'][content*='save as PDF']", 1
-    assert_select "h1", "Find, format, and print song lyrics"
+    assert_select "h1", "Make a lyric sheet"
   end
 
   def assert_printing_options

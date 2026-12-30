@@ -1,0 +1,95 @@
+/* Standalone sRGB equivalents of the notebook tokens for the static pages,
+   including browsers that cannot load the application. */
+:root {
+  color-scheme: light dark;
+  --elevation-canvas: #fcf8ef;
+  --content-primary: #2a2b21;
+  --content-secondary: #595b4d;
+  --ui-accent: #40531c;
+  --ui-accent-hover: #2e3e10;
+  --content-on-accent: #fffbf4;
+  --radius-control: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --elevation-canvas: #181a13;
+    --content-primary: #efede2;
+    --content-secondary: #aeb2a1;
+    --ui-accent: #b4ca81;
+    --ui-accent-hover: #d0e59e;
+    --content-on-accent: #11120d;
+  }
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  background: var(--elevation-canvas);
+  color: var(--content-primary);
+  font: 1rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+}
+
+main {
+  margin: auto;
+  padding: 2.5rem 1.25rem;
+}
+
+img {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 2rem;
+}
+
+.status {
+  color: var(--ui-accent);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: .75rem 0 1rem;
+  font: 500 2rem/1.12 Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+em {
+  color: var(--ui-accent);
+}
+
+p {
+  max-width: 26rem;
+  margin: 0 auto;
+  color: var(--content-secondary);
+  text-wrap: pretty;
+}
+
+a {
+  display: inline-block;
+  margin-top: 1.75rem;
+  padding: .8rem 1.5rem;
+  border-radius: var(--radius-control);
+  background: var(--ui-accent);
+  color: var(--content-on-accent);
+  font-size: .85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a:hover {
+  background: var(--ui-accent-hover);
+}
+
+a:focus {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 3px;
+}

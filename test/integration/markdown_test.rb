@@ -26,7 +26,7 @@ class MarkdownTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "text/markdown", response.media_type
-    assert_match "# Find, format, and print song lyrics", response.body
+    assert_match "# Make a lyric sheet", response.body
     assert_match "## Questions about printing song lyrics", response.body
     assert_match "[one-page printing guide](", response.body
   end

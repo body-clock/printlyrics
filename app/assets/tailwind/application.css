@@ -18,36 +18,35 @@
   color-scheme: light dark;
 
   /* Elevation — surfaces, ordered from the page outward. */
-  --elevation-canvas: oklch(0.965 0.008 86);
-  --elevation-surface: oklch(0.992 0.004 86);
-  --elevation-sunken: oklch(0.945 0.01 86);
-  --elevation-preview: oklch(0.91 0.008 85);
+  --elevation-canvas: oklch(0.98 0.013 87);
+  --elevation-surface: oklch(0.994 0.008 87);
+  --elevation-sunken: oklch(0.928 0.037 119);
+  --elevation-preview: oklch(0.906 0.015 101);
   --elevation-shadow-card: 0 20px 50px oklch(0.2 0.01 70 / 0.14);
-  --elevation-shadow-panel: 0 16px 36px oklch(0.2 0.01 70 / 0.2);
   --elevation-shadow-notice: 0 10px 30px oklch(0.2 0.01 70 / 0.12);
 
   /* Content — text and glyphs on elevation surfaces. */
-  --content-primary: oklch(0.25 0.012 70);
-  --content-secondary: oklch(0.48 0.014 70);
-  --content-placeholder: color-mix(in oklch, var(--content-secondary), transparent 20%);
-  --content-on-accent: oklch(0.98 0.008 75);
+  --content-primary: oklch(0.284 0.018 114);
+  --content-secondary: oklch(0.465 0.022 112);
+  --content-placeholder: color-mix(in oklch, var(--content-secondary), transparent 8%);
+  --content-on-accent: oklch(0.99 0.01 80);
 
   /* UI — interactive and status colors. accent is the single brand hue. */
-  --ui-accent: oklch(0.48 0.13 32);
-  --ui-accent-hover: oklch(0.42 0.13 32);
-  --ui-focus: oklch(0.6 0.15 230);
-  --ui-primary: var(--content-primary);
-  --ui-on-primary: var(--elevation-surface);
+  --ui-accent: oklch(0.414 0.083 126);
+  --ui-accent-hover: oklch(0.338 0.071 126);
+  --ui-focus: oklch(0.53 0.107 126);
+  --ui-primary: var(--ui-accent);
+  --ui-on-primary: var(--content-on-accent);
   --ui-success: oklch(0.48 0.11 155);
   --ui-success-surface: oklch(0.95 0.035 155);
   --ui-danger: oklch(0.5 0.16 28);
   --ui-danger-surface: oklch(0.95 0.04 28);
 
   /* Border — rules and edges. control meets WCAG 2.2 non-text contrast. */
-  --border-default: oklch(0.84 0.012 78);
-  --border-control: oklch(0.62 0.012 78);
-  --border-control-hover: oklch(0.5 0.012 78);
-  --border-strong: color-mix(in oklch, var(--content-secondary), var(--border-default) 55%);
+  --border-default: oklch(0.816 0.03 120);
+  --border-control: oklch(0.603 0.032 122);
+  --border-control-hover: oklch(0.48 0.04 122);
+  --border-grid: color-mix(in oklch, var(--border-default) 42%, transparent);
   --border-accent: color-mix(in oklch, var(--ui-accent), var(--border-default) 60%);
   --border-success: color-mix(in oklch, var(--ui-success), transparent 55%);
   --border-danger: color-mix(in oklch, var(--ui-danger), transparent 55%);
@@ -69,7 +68,9 @@
   --leading-body: 1.5;
   --leading-label: 1.35;
   --leading-compact: 1;
-  --tracking-brand: 0.01em;
+  --tracking-brand: -0.045em;
+  --tracking-display: -0.035em;
+  --tracking-print-mark: 0.01em;
   --tracking-eyebrow: 0.09em;
   --tracking-divider: 0.08em;
 
@@ -87,10 +88,10 @@
   --space-12: 3rem;
   --space-14: 3.5rem;
 
-  /* Radius — control edges, surfaces, dots and rounds. */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  /* The search frame adds its inset and border to the button's curve. */
+  --radius-control: 10px;
+  --radius-surface: calc(var(--radius-control) + var(--space-1) + 1px);
+  --radius-meter: 2px;
   --radius-full: 50%;
 
   /* Control and layout dimensions. */
@@ -101,7 +102,7 @@
   --control-touch: 2.75rem;
   --control-icon: 2.15rem;
   --icon-md: 1.25rem;
-  --layout-landing: 43rem;
+  --layout-landing: 40rem;
   --layout-reading: 46rem;
   --layout-library: 60rem;
   --layout-wide: 62rem;
@@ -192,7 +193,7 @@ textarea:focus-visible {
   left: var(--space-3);
   transform: translateY(-200%);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
   background: var(--elevation-surface);
   color: var(--content-primary);
@@ -232,12 +233,22 @@ textarea:focus-visible {
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--content-primary);
   font-family: var(--font-serif);
-  font-size: var(--text-title);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-brand);
+  line-height: var(--leading-compact);
   text-decoration: none;
+}
+
+.site-brand svg {
+  width: 1.35em;
+  height: 1.35em;
+  color: var(--ui-accent);
 }
 
 .site-brand:hover {
@@ -271,8 +282,16 @@ textarea:focus-visible {
 }
 
 .site-account {
+  min-width: 0;
+  flex: 1;
+  flex-wrap: nowrap;
   justify-content: flex-end;
   margin-left: auto;
+}
+
+.site-account a,
+.site-account-link {
+  white-space: nowrap;
 }
 
 .site-account-email {
@@ -286,8 +305,8 @@ textarea:focus-visible {
 
 .site-account a.site-account-register {
   height: var(--site-header-control);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
   padding: 0 var(--space-3);
   background: var(--elevation-surface);
   color: var(--content-primary);
@@ -315,7 +334,7 @@ textarea:focus-visible {
 .landing-shell {
   width: min(100% - 2rem, var(--layout-landing));
   margin: 0 auto;
-  padding: var(--space-12) 0 0;
+  padding: var(--space-8) 0 0;
 }
 
 .landing-frame {
@@ -332,7 +351,9 @@ textarea:focus-visible {
 
 .intro h1,
 .account-heading h1,
+.library-heading h1,
 .guide h1 {
+  letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 
@@ -353,15 +374,45 @@ textarea:focus-visible {
   font-size: var(--text-body);
 }
 
+.notebook-intro {
+  text-align: center;
+}
+
+.notebook-intro > p:last-child {
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+.notebook-intro > svg {
+  width: 7rem;
+  margin: 0 auto var(--space-2);
+  color: var(--ui-accent);
+}
+
+.notebook-intro em {
+  position: relative;
+  color: var(--ui-accent);
+  white-space: nowrap;
+}
+
+.notebook-intro em::after {
+  position: absolute;
+  inset: auto -3% -0.14em;
+  height: 0.3em;
+  background: currentColor;
+  clip-path: polygon(0 72%, 24% 32%, 58% 18%, 100% 55%, 60% 42%, 27% 56%, 0 94%);
+  content: "";
+}
+
 .tool-benefits {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-1-5) var(--space-5);
   margin: 0 0 var(--space-8);
   padding: 0;
   color: var(--content-secondary);
   font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
   list-style: none;
 }
 
@@ -393,10 +444,14 @@ textarea:focus-visible {
   margin-bottom: var(--space-2);
 }
 
-.section-heading h2 {
+.section-heading h2,
+.divider {
   margin: 0;
-  font-size: var(--text-label);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-serif);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
 }
 
 .section-heading p,
@@ -409,25 +464,63 @@ textarea:focus-visible {
 .songbook-context {
   margin: 0 0 var(--space-5);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-surface);
   padding: var(--space-2) var(--space-3);
   background: var(--elevation-sunken);
   color: var(--content-secondary);
   font-size: var(--text-label);
 }
 
+/* A single outline keeps even the longer busy label clear of the query. */
 .search-form {
   display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-surface);
+  padding: var(--space-1);
 }
 
-.search-composer {
-  position: relative;
+.search-form:hover {
+  border-color: var(--border-control-hover);
 }
 
-.search-submit {
-  min-width: 7.2rem;
+.search-form:has(input:focus) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.search-form .field {
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-3);
+  color: var(--content-secondary);
+}
+
+.search-form svg {
+  width: var(--icon-md);
+  flex: none;
+}
+
+.search-form .field input,
+.search-form .field input:focus {
+  height: var(--control-sm);
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  outline: none;
+}
+
+.search-form .button-secondary {
+  min-height: var(--control-sm);
+  border-color: transparent;
+  background: var(--elevation-sunken);
+  color: var(--ui-accent);
+}
+
+.search-form .button-secondary:hover {
+  border-color: var(--ui-accent);
 }
 
 .search-busy-label {
@@ -445,18 +538,49 @@ textarea:focus-visible {
   animation: search-spin var(--motion-spin) linear infinite;
 }
 
-.search-results-panel {
+/* The form sets the available height even while results take its place.
+   Without Stimulus both sections stay in the document flow. */
+.entry-workspace {
+  position: relative;
+}
+
+.manual-entry {
+  display: flow-root;
+}
+
+.manual-entry[inert] {
+  visibility: hidden;
+}
+
+/* Only fade the incoming content. Keep the query and the first page load still. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .search-results-panel:has(+ .manual-entry[inert]),
+  .search-results-panel[hidden] + .manual-entry,
+  .manual-entry:has(.loaded-lyrics) {
+    animation: entry-fade var(--motion-fast) ease-out;
+  }
+}
+
+@keyframes entry-fade {
+  from {
+    opacity: 0.25;
+  }
+}
+
+.entry-workspace:has(.manual-entry[inert]) .search-results-panel {
   position: absolute;
-  z-index: 30;
-  top: calc(100% + var(--space-2));
-  right: calc(7.2rem + var(--space-3));
-  left: 0;
-  max-height: min(20.5rem, 55vh);
+  inset: var(--space-3) 0 auto;
+  max-height: calc(100% - var(--space-3));
+  margin-top: 0;
+}
+
+.search-results-panel {
+  margin-top: var(--space-3);
   overflow-y: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  scroll-padding-top: calc(var(--control-icon) + var(--space-6));
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-surface);
   background: var(--elevation-surface);
-  box-shadow: var(--elevation-shadow-panel);
 }
 
 .search-results-header {
@@ -464,17 +588,21 @@ textarea:focus-visible {
   z-index: 1;
   top: 0;
   display: flex;
+  background: var(--elevation-surface);
   min-height: var(--control-touch);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--border-default);
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-3);
-  background: var(--elevation-surface);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.search-results-header .button-text {
+  flex: none;
+  color: var(--ui-accent);
 }
 
 .search-results-header p {
-  margin: 0;
+  margin: 0 auto 0 0;
   color: var(--content-secondary);
   font-size: var(--text-meta);
 }
@@ -490,7 +618,7 @@ textarea:focus-visible {
   flex: 0 0 auto;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--content-secondary);
   cursor: pointer;
@@ -504,6 +632,7 @@ textarea:focus-visible {
 }
 
 .search-results {
+  border-top: 1px solid var(--border-default);
   /* Reserve space for the focus ring inside the scrolling panel. */
   padding: var(--space-1-5);
   background: var(--elevation-surface);
@@ -526,6 +655,7 @@ textarea:focus-visible {
   align-items: center;
   gap: var(--space-5);
   border: 0;
+  border-radius: var(--radius-control);
   padding: var(--space-3) var(--space-1-5);
   background: transparent;
   color: var(--content-primary);
@@ -641,17 +771,10 @@ textarea:focus-visible {
 .divider {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-6) 0;
-  padding: 0;
-  color: var(--content-secondary);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-divider);
-  text-transform: uppercase;
+  gap: var(--space-4);
+  margin: var(--space-6) 0 var(--space-4);
 }
 
-.divider::before,
 .divider::after {
   height: 1px;
   flex: 1;
@@ -687,6 +810,31 @@ textarea:focus-visible {
   text-align: center;
 }
 
+.entry-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.entry-actions .entry-link-note {
+  max-width: 22rem;
+  margin: 0;
+  text-align: left;
+  text-wrap: balance;
+}
+
+.entry-actions .button {
+  flex: none;
+  padding-inline: var(--space-6);
+}
+
+.entry-actions svg {
+  display: inline;
+  width: 1.2em;
+  vertical-align: text-bottom;
+}
+
 .entry-panel .combine-sheets {
   margin-top: var(--space-2);
   text-align: center;
@@ -717,7 +865,7 @@ textarea:focus-visible {
 .field textarea {
   width: 100%;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: var(--elevation-surface);
   color: var(--content-primary);
   transition: border-color var(--motion-fast) ease-out, background var(--motion-fast) ease-out;
@@ -758,6 +906,31 @@ textarea:focus-visible {
   line-height: var(--leading-body);
 }
 
+.metadata-grid input {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 0;
+  height: var(--control-md);
+  background: transparent;
+}
+
+.lyrics-form textarea {
+  min-height: 10.5rem;
+  background-color: var(--elevation-canvas);
+  background-image: radial-gradient(circle, var(--border-grid) 0.65px, transparent 0.95px);
+  background-size: var(--space-4) var(--space-4);
+}
+
+/* Leave a clear writing surface from focus through the last word. */
+.lyrics-form textarea:focus,
+.lyrics-form textarea:not(:placeholder-shown) {
+  background-image: none;
+}
+
+.lyrics-form textarea::placeholder {
+  font-style: italic;
+}
+
 .field input:hover,
 .field select:hover,
 .field textarea:hover {
@@ -784,7 +957,7 @@ textarea:focus-visible {
   justify-content: center;
   gap: var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   padding: 0 var(--space-4);
   cursor: pointer;
   font-size: var(--text-label);
@@ -811,7 +984,7 @@ textarea:focus-visible {
 }
 
 .button-primary:hover {
-  background: var(--ui-accent);
+  background: var(--ui-accent-hover);
   color: var(--content-on-accent);
 }
 
@@ -877,7 +1050,7 @@ textarea:focus-visible {
   gap: var(--space-4);
   margin-top: var(--space-6);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-4);
   background: var(--elevation-surface);
 }
@@ -936,7 +1109,7 @@ textarea:focus-visible {
   display: grid;
   min-width: 0;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-3) var(--space-3) var(--space-1);
   background: var(--elevation-surface);
   font-size: var(--text-label);
@@ -1191,6 +1364,7 @@ textarea:focus-visible {
 }
 
 .guide-answer a,
+.setlist-link a,
 .songbook-context a,
 .feedback-prompt a,
 .library-prompt a,
@@ -1338,7 +1512,7 @@ textarea:focus-visible {
 .guide-callout {
   margin-top: var(--space-10);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-6);
   background: var(--elevation-surface);
 }
@@ -1398,7 +1572,7 @@ textarea:focus-visible {
   max-width: var(--measure-panel);
   margin-top: var(--space-8);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-6);
   background: var(--elevation-surface);
 }
@@ -1486,7 +1660,7 @@ textarea:focus-visible {
   display: grid;
   gap: var(--space-1);
   border: 1px solid var(--border-danger);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-surface);
   padding: var(--space-3);
   background: var(--ui-danger-surface);
   color: var(--ui-danger);
@@ -1519,7 +1693,7 @@ textarea:focus-visible {
   width: 0.55rem;
   height: 0.55rem;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-meter);
   background: var(--elevation-sunken);
 }
 
@@ -1545,7 +1719,7 @@ textarea:focus-visible {
   flex-direction: column;
   gap: var(--space-4);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-5);
   background: var(--elevation-surface);
 }
@@ -1628,7 +1802,7 @@ textarea:focus-visible {
   max-width: var(--measure-prose);
   margin-top: var(--space-8);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-8);
   background: var(--elevation-surface);
 }
@@ -1657,7 +1831,7 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
   margin: var(--space-3) auto 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-3) var(--space-4);
   background: var(--elevation-surface);
   color: var(--content-secondary);
@@ -1719,7 +1893,7 @@ p.library-prompt {
   /* The status rule is the notice's loudest edge: it reads as a callout from
      across the page without a background the lyrics have to compete with. */
   border-left-width: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-surface);
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
@@ -1859,7 +2033,7 @@ html:has(body.preview-body) {
   align-items: center;
   justify-content: center;
   padding-inline: var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   color: var(--ui-accent);
   cursor: pointer;
   font-size: var(--text-label);
@@ -1880,7 +2054,7 @@ html:has(body.preview-body) {
   width: var(--control-touch);
   height: var(--control-touch);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: var(--elevation-surface);
   font-size: var(--icon-md);
   line-height: var(--leading-compact);
@@ -1957,7 +2131,7 @@ html:has(body.preview-body) {
   height: var(--control-icon);
   place-items: center;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--content-secondary);
   cursor: pointer;
@@ -1990,7 +2164,7 @@ html:has(body.preview-body) {
 }
 
 .button-print:hover {
-  background: var(--ui-accent);
+  background: var(--ui-accent-hover);
   color: var(--content-on-accent);
 }
 
@@ -2060,7 +2234,7 @@ html:has(body.preview-body) {
   gap: var(--space-3);
   margin-bottom: var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-3);
   background: var(--elevation-surface);
   scroll-margin-top: 6rem;
@@ -2171,7 +2345,7 @@ html:has(body.preview-body) {
   display: flex;
   align-items: center;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   background: var(--elevation-surface);
   font-size: var(--text-label);
   scroll-margin-block: 8rem;
@@ -2316,7 +2490,7 @@ html:has(body.preview-body) {
     flex-direction: column;
     gap: var(--space-4);
     padding: var(--space-4);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-surface);
   }
 
   .song-format-dock-heading {
@@ -2426,7 +2600,7 @@ html:has(body.preview-body) {
   gap: var(--space-3);
   margin: 0 auto var(--space-3);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-surface);
   padding: var(--space-3);
   background: var(--elevation-surface);
 }
@@ -2646,12 +2820,26 @@ html:has(body.preview-body) {
 .sheet-mark-label {
   color: var(--print-muted);
   font-size: 7pt;
-  letter-spacing: var(--tracking-brand);
+  letter-spacing: var(--tracking-print-mark);
 }
 
 @media screen and (max-width: 700px) {
   .landing-shell {
-    padding-top: var(--space-8);
+    padding-top: var(--space-4);
+  }
+
+  .notebook-intro > svg {
+    width: 5.5rem;
+  }
+
+  .site-brand {
+    gap: var(--space-1);
+    font-size: var(--text-title);
+  }
+
+  .site-brand svg {
+    width: 1.15em;
+    height: 1.15em;
   }
 
   .tool-benefits {
@@ -2663,8 +2851,13 @@ html:has(body.preview-body) {
     gap: var(--space-1);
   }
 
-  .search-submit {
-    min-width: 0;
+  .search-form .field {
+    padding-left: var(--space-1);
+    gap: var(--space-1);
+  }
+
+  .search-form .button-secondary {
+    padding-inline: var(--space-3);
   }
 
   .explainer-steps {
@@ -2681,12 +2874,17 @@ html:has(body.preview-body) {
     padding-left: 0;
   }
 
-  .metadata-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .entry-actions {
+    flex-direction: column-reverse;
+    gap: var(--space-2);
   }
 
-  .search-form {
-    gap: var(--space-2);
+  .entry-actions .button {
+    width: 100%;
+  }
+
+  .entry-actions .entry-link-note {
+    text-align: center;
   }
 
   .search-miss-actions .button {
@@ -2714,10 +2912,6 @@ html:has(body.preview-body) {
   /* Keep the submit on the same screen as the lyrics it acts on. */
   .lyrics-form textarea {
     max-height: 32svh;
-  }
-
-  .search-results-panel {
-    right: 0;
   }
 
   .button-secondary {
@@ -2818,6 +3012,7 @@ html:has(body.preview-body) {
   }
 
   .site-header-inner {
+    width: calc(100% - var(--space-6));
     gap: var(--space-2);
     padding: var(--space-3) 0;
     min-height: calc(var(--site-header-control) + 1.5rem);
@@ -2835,11 +3030,11 @@ html:has(body.preview-body) {
   }
 
   .site-account {
-    gap: var(--space-2);
+    gap: var(--space-1-5);
   }
 
   .site-account a.site-account-register {
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-1-5);
   }
 
   .account-shell {
@@ -2943,23 +3138,23 @@ html:has(body.preview-body) {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --elevation-canvas: oklch(0.2 0.009 165);
-    --elevation-surface: oklch(0.245 0.01 165);
-    --elevation-sunken: oklch(0.29 0.012 165);
-    --elevation-preview: oklch(0.16 0.008 165);
-    --content-primary: oklch(0.92 0.01 100);
-    --content-secondary: oklch(0.7 0.012 120);
-    --content-on-accent: oklch(0.18 0.012 165);
-    --ui-accent: oklch(0.7 0.13 35);
-    --ui-accent-hover: oklch(0.75 0.13 35);
-    --ui-focus: oklch(0.72 0.14 230);
+    --elevation-canvas: oklch(0.213 0.014 121);
+    --elevation-surface: oklch(0.251 0.014 121);
+    --elevation-sunken: oklch(0.307 0.032 121);
+    --elevation-preview: oklch(0.16 0.008 121);
+    --content-primary: oklch(0.944 0.014 94);
+    --content-secondary: oklch(0.755 0.023 117);
+    --content-on-accent: oklch(0.18 0.012 121);
+    --ui-accent: oklch(0.805 0.099 122);
+    --ui-accent-hover: oklch(0.89 0.095 122);
+    --ui-focus: oklch(0.777 0.13 122);
     --ui-success: oklch(0.79 0.1 155);
     --ui-success-surface: oklch(0.27 0.04 155);
     --ui-danger: oklch(0.8 0.12 28);
     --ui-danger-surface: oklch(0.27 0.05 28);
-    --border-default: oklch(0.38 0.012 165);
-    --border-control: oklch(0.55 0.012 165);
-    --border-control-hover: oklch(0.66 0.012 165);
+    --border-default: oklch(0.407 0.025 120);
+    --border-control: oklch(0.605 0.032 122);
+    --border-control-hover: oklch(0.73 0.04 122);
   }
 }
 
@@ -2968,7 +3163,8 @@ html:has(body.preview-body) {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    /* Restored fields must be visible in the same frame they receive focus. */
+    transition: none !important;
   }
 
   .search-spinner {

@@ -60,7 +60,7 @@ tests:
 - `.account-heading` is bounded by `--measure-prose`; the `h1` uses
   `--text-display`; the intro uses `--content-secondary`.
 - `.account-panel` is bounded by `--measure-panel`, has a
-  `--border-default` edge, `--radius-md`, `--elevation-surface`, and `--space-6`
+  `--border-default` edge, `--radius-surface`, `--elevation-surface`, and `--space-6`
   padding.
 - `.account-form` is a single-column grid; its submit is
   `.button-secondary` except the Google action, which is the panel's one filled

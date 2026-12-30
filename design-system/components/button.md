@@ -1,5 +1,5 @@
 ---
-sourcesHash: f5cbe7b515b202619e27affdbbbf0fd2017fdfa9a394dea12223b25f7fdaa1b0
+sourcesHash: 471bacebcbf5ac3427b753e693063c8c80378189bc43503b2dc7a1538f302ad3
 id: button
 description: >-
   Invoke one immediate action or styled navigation step through the shared
@@ -47,8 +47,8 @@ tests:
   header or footer links instead.
 - A choice between mutually exclusive display options, such as lyric size or
   column count. Use [Segmented control](segmented-control.md).
-- A value entered into a form, including a submit styled as part of the field.
-  Use [Field](field.md) and its form's native submit.
+- A value entered into a form. Use [Field](field.md) for the editable value
+  and a native submit button for the action.
 - An icon-only control. Those remain component-owned; give the control an
   accessible name and do not reduce it to a glyph-only Button.
 
@@ -65,15 +65,18 @@ tests:
 
 - `.button` is the base for `<button>` and `<a>`. It owns the inline-flex
   layout, `--control-lg` minimum height, horizontal padding, the label size
-  (`--text-label`), weight, radius, and focus/hover transitions.
+  (`--text-label`), weight, `--radius-control`, and focus/hover transitions.
 - `.button-primary` fills with `--ui-primary` and uses `--ui-on-primary`. On
-  hover it fills with `--ui-accent`. Use it once per surface.
+  hover it fills with `--ui-accent-hover`. Use it once per surface.
 - `.button-secondary` uses a `--elevation-surface` fill and a
-  `--border-default` edge. It is the normal partner to a primary action.
+  `--border-default` edge. Inside `.search-form` it shares the field outline,
+  uses `--elevation-sunken` and moss text, and takes `--control-sm` height.
+  Its own focus ring stays visible independently of the query.
 - `.button-print` fills with `--ui-primary` at `--control-md` height. The print
   control bar owns its placement.
 - `.button-wide` stretches to the available width and centres its label.
-  The manual-entry submit uses it.
+  The setlist form uses it. The lyric submit uses the responsive width
+  provided by [Lyric entry](../patterns/lyric-entry.md).
 - `.button-text` is the quiet action: no border or fill, `--text-meta`,
   underline, `--content-secondary`, and a 24px minimum pointer target.
   `.button-text-danger` changes the hover colour to `--ui-danger`.

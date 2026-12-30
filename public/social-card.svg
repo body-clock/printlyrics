@@ -1,13 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#f4f0e8"/>
-  <rect x="72" y="72" width="1056" height="486" rx="8" fill="#fbfaf6" stroke="#d3cdc1" stroke-width="2"/>
-  <g transform="translate(112 112) scale(1.75)">
-    <rect width="64" height="64" rx="10" fill="#292722"/>
-    <rect x="14" y="7" width="36" height="50" rx="3" fill="#fbfaf6"/>
-    <path fill="#292722" d="M22 17h11c7 0 11 3.7 11 9.5S40 36 33 36h-4v11h-7V17Zm7 5.5v8h4c2.8 0 4.3-1.3 4.3-4s-1.5-4-4.3-4h-4Z"/>
-    <rect x="22" y="49" width="18" height="3" rx="1.5" fill="#a14b37"/>
+  <rect width="1200" height="630" fill="#fcf8ef"/>
+  <g color="#40531c" transform="translate(92 73) scale(1.1)">
+    <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
   </g>
-  <text x="112" y="300" fill="#292722" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="600">PrintLyrics</text>
-  <text x="112" y="390" fill="#292722" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="42" font-weight="600">Print lyrics for any song.</text>
-  <text x="112" y="452" fill="#686158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="27">Clean, customizable lyric sheets ready for printing.</text>
+  <g fill="#2a2b21" font-family="Georgia, 'Times New Roman', serif">
+    <text x="175" y="125" font-size="54" font-weight="bold" letter-spacing="-2.4">PrintLyrics</text>
+    <text x="92" y="317" font-size="95" letter-spacing="-4">Print lyrics for</text>
+    <text x="92" y="421" font-size="95" letter-spacing="-4" font-style="italic" fill="#40531c">any song.</text>
+  </g>
+  <path transform="translate(0 15)" d="M92 447Q240 418 458 442Q279 433 92 452ZM133 454Q239 438 380 444Q255 441 133 454Z" fill="#40531c"/>
+  <g color="#40531c" transform="translate(782 265) scale(3)">
+    <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
+    <g fill="currentColor">
+      <path transform="translate(76 20) rotate(-12)" d="M0 0v-15c3 5 9 4 8 11-1-3-4-4-6-4v10c0 5-9 7-9 2 0-3 4-5 7-4Z"/>
+      <path transform="translate(98 7) rotate(13)" d="M0 0v-17c3 5 10 5 9 12-2-3-5-4-7-5V2c0 6-10 8-10 3 0-4 4-6 8-5Z"/>
+    </g>
+  </g>
+  <text x="96" y="538" fill="#595b4d" font-family="system-ui, sans-serif" font-size="32">Clean, customizable lyric sheets ready for printing.</text>
 </svg>

@@ -452,7 +452,7 @@ class SearchFeedbackTest < FeedbackFlowTestCase
     end
 
     assert_response :success
-    assert_select ".search-miss a[href='#lyric_lyrics']"
+    assert_select "#song-search-results a[href='#lyric_lyrics']", text: "Paste lyrics"
     assert_select "input[name='lyric[title]'][value='not a song']"
   end
 

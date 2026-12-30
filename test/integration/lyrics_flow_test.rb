@@ -70,7 +70,7 @@ class LyricsFlowTest < LyricsFlowTestCase
   private
 
   def assert_site_metadata
-    assert_select "h1", "Find, format, and print song lyrics"
+    assert_select "h1", "Make a lyric sheet"
     assert_select "title", "Printable Song Lyrics - Find, Edit & Print | PrintLyrics"
     assert_select "meta[name='application-name'][content='PrintLyrics']", 1
     assert_select "meta[name='description'][content*='Find lyrics by song or artist']"

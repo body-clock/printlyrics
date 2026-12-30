@@ -67,7 +67,7 @@ class AccountsFlowTest < AccountsFlowTestCase
     get root_path
 
     assert_response :success
-    assert_select "h1", "Find, format, and print song lyrics"
+    assert_select "h1", "Make a lyric sheet"
     assert_select ".site-header a[href='#{new_session_path}']"
     assert_select ".site-header a[href='#{new_registration_path}']"
   end

@@ -1,5 +1,5 @@
 ---
-sourcesHash: f5e943c6e9d21cc6800644fe35fda6dee444e1672a668d924fb997bc7cf8c15c
+sourcesHash: 25f05e8c281e6088001b3052e04d00531fc567294d1caddcd0892c2169561c1f
 id: account-access
 description: >-
   Sign in, create an account, or reset a password while keeping the sheet the

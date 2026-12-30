@@ -49,8 +49,9 @@
     <% search_feedback = @search_status.present? || @search_error.present? %>
 
     <section class="entry-panel" aria-labelledby="page-heading">
-      <div class="intro">
-        <h1 id="page-heading"><%= t(@songbook ? ".songbook.heading" : ".heading") %></h1>
+      <div class="<%= class_names("intro", "notebook-intro": !@songbook) %>">
+        <%= render "shared/songbird", singing: true unless @songbook %>
+        <h1 id="page-heading"><%= t(@songbook ? ".songbook.heading" : ".heading_html") %></h1>
         <p><%= t(@songbook ? ".songbook.intro" : ".intro") %></p>
       </div>
 
@@ -70,17 +71,13 @@
         </ul>
       <% end %>
 
-      <div class="search-section">
-        <div class="section-heading">
-          <h2><%= t(".search.heading") %></h2>
-          <p><%= t(".search.provider") %></p>
-        </div>
+      <div data-controller="lyric-search" data-action="keydown.esc@window->lyric-search#close">
+        <div class="search-section">
+          <div class="section-heading">
+            <h2><%= t(".search.heading") %></h2>
+            <p><%= t(".search.provider") %></p>
+          </div>
 
-        <div class="search-composer"
-          data-controller="lyric-search"
-          data-action="click@window->lyric-search#dismissFromOutside
-                       focusin@window->lyric-search#dismissFromOutside
-                       keydown.esc@window->lyric-search#close">
           <%= form_with url: search_lyrics_path,
             method: :post,
             data: {
@@ -93,6 +90,10 @@
             <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
             <div class="field grow">
               <%= form.label :query, t(".search.query"), class: "sr-only" %>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="10" cy="10" r="7"/>
+                <path d="M15 15l6 6"/>
+              </svg>
               <%= form.search_field :query,
                 value: @query,
                 placeholder: t(".search.query"),
@@ -101,7 +102,7 @@
                 aria: (search_feedback ? { controls: "song-search-results" } : {}),
                 data: { lyric_search_target: "query", action: "input->lyric-search#hideResults" } %>
             </div>
-            <%= form.button class: "button button-secondary search-submit" do %>
+            <%= form.button class: "button button-secondary" do %>
               <span data-lyric-search-target="idleLabel"><%= t(".search.submit") %></span>
               <span class="search-busy-label" data-lyric-search-target="busyLabel" hidden>
                 <span class="search-spinner" aria-hidden="true"></span>
@@ -109,7 +110,9 @@
               </span>
             <% end %>
           <% end %>
+        </div>
 
+        <div class="entry-workspace">
           <% if search_feedback %>
             <section id="song-search-results"
               class="search-results-panel"
@@ -122,6 +125,8 @@
                 <% else %>
                   <p role="status" aria-live="polite"><%= @search_status %></p>
                 <% end %>
+                <%= link_to t(".search.paste"), "#lyric_lyrics", class: "button-text",
+                      data: { action: "lyric-search#continueManually" } %>
                 <button type="button"
                   class="search-results-close"
                   aria-label="<%= t(".search.close") %>"
@@ -184,20 +189,12 @@
                     <%= link_to t(".search.miss.edit"), "#query",
                           class: "button button-secondary",
                           data: { action: "lyric-search#close" } %>
-                  </div>
-
-                  <%# Keep the external lookup untracked because its URL carries the query. %>
-                  <div class="search-miss-actions">
+                    <%# Keep the external lookup untracked because its URL carries the query. %>
                     <%= link_to t(".search.miss.find"),
                           lyrics_lookup_url(@query),
                           class: "button button-secondary",
                           target: "_blank",
                           rel: "noopener" %>
-
-                    <%= link_to t(".search.miss.continue"),
-                          "#lyric_lyrics",
-                          class: "button button-secondary",
-                          data: { action: "lyric-search#continueManually" } %>
                   </div>
 
                   <p><%= t(".search.miss.feedback") %></p>
@@ -225,68 +222,82 @@
               <% end %>
             </section>
           <% end %>
+
+          <div class="manual-entry" data-lyric-search-target="manual">
+            <% if Setlist.enabled? && !@songbook %>
+              <p class="setlist-link">
+                <%= t(".setlist_html", link: link_to(t(".setlist_link"), new_setlist_path, data: { turbo_frame: "_top", analytics_click: "Setlist Link Clicked" })) %>
+              </p>
+            <% end %>
+
+            <div class="divider">
+              <span><%= t(@lyric.lyrics.present? ? ".review_divider" : ".manual_divider") %></span>
+            </div>
+
+            <%# The frame swaps in place, so the lyric-search controller moves the
+                visitor here. Without it a phone still shows the search it started. %>
+            <% if @loaded_status.present? %>
+              <div class="loaded-lyrics">
+                <p id="lyric_review" role="status" tabindex="-1"><%= @loaded_status %></p>
+                <% if @query.present? %>
+                  <%= button_to t(".search.reopen"), search_lyrics_path,
+                        params: { query: @query, songbook: @songbook&.token, reopened: true }.compact,
+                        class: "button-text",
+                        data: { turbo_submits_with: t(".search.busy") },
+                        form: { data: { turbo_frame: "lyric_entry", analytics_submit: "Song Matches Reopened" } } %>
+                <% end %>
+              </div>
+            <% end %>
+
+            <%= form_with model: @lyric, url: lyrics_path, data: { turbo: false, analytics_submit: "Manual Entry Submitted" }, class: "lyrics-form" do |form| %>
+              <%= hidden_field_tag :catalog_token, @catalog_token if @catalog_token.present? %>
+              <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
+
+              <%= render "shared/form_errors", errors: @lyric.errors, messages: { lyrics: t("lyrics.errors.blank") } %>
+
+              <div class="metadata-grid">
+                <div class="field">
+                  <%= form.label :title, t(".form.title") %>
+                  <%= form.text_field :title, placeholder: t(".form.optional"), autocomplete: "off",
+                        aria: field_aria(@lyric.errors, :title) %>
+                </div>
+                <div class="field">
+                  <%= form.label :artist, t(".form.artist") %>
+                  <%= form.text_field :artist, placeholder: t(".form.optional"), autocomplete: "off",
+                        aria: field_aria(@lyric.errors, :artist) %>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <%= form.label :lyrics, t(".form.lyrics") %>
+                  <span><%= t(".form.required") %></span>
+                </div>
+                <%= form.text_area :lyrics,
+                  rows: @lyric.lyrics.present? ? 15 : 6,
+                  placeholder: t(".form.lyrics_placeholder"),
+                  aria: field_aria(@lyric.errors, :lyrics),
+                  required: true %>
+              </div>
+
+              <div class="entry-actions">
+                <p class="entry-link-note" id="entry-link-note">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M9 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M15 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/>
+                  </svg>
+                  <%= t(@songbook ? ".songbook.link_note" : ".form.link_note") %>
+                </p>
+                <%= form.button class: "button button-primary", aria: { describedby: "entry-link-note" } do %>
+                  <%= t(@songbook ? ".songbook.submit" : ".form.submit") %>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 12h17m-7-7 7 7-7 7"/>
+                  </svg>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
         </div>
       </div>
-
-      <% if Setlist.enabled? && !@songbook %>
-        <p class="setlist-link">
-          <%= t(".setlist_html", link: link_to(t(".setlist_link"), new_setlist_path, data: { turbo_frame: "_top", analytics_click: "Setlist Link Clicked" })) %>
-        </p>
-      <% end %>
-
-      <div class="divider">
-        <span><%= t(@lyric.lyrics.present? ? ".review_divider" : ".manual_divider") %></span>
-      </div>
-
-      <%# The frame swaps in place, so the lyric-search controller moves the
-          visitor here. Without it a phone still shows the search it started. %>
-      <% if @loaded_status.present? %>
-        <div class="loaded-lyrics">
-          <p id="lyric_review" role="status" tabindex="-1"><%= @loaded_status %></p>
-          <% if @query.present? %>
-            <%= button_to t(".search.reopen"), search_lyrics_path,
-                  params: { query: @query, songbook: @songbook&.token, reopened: true }.compact,
-                  class: "button-text",
-                  data: { turbo_submits_with: t(".search.busy") },
-                  form: { data: { turbo_frame: "lyric_entry", analytics_submit: "Song Matches Reopened" } } %>
-          <% end %>
-        </div>
-      <% end %>
-
-      <%= form_with model: @lyric, url: lyrics_path, data: { turbo: false, analytics_submit: "Manual Entry Submitted" }, class: "lyrics-form" do |form| %>
-        <%= hidden_field_tag :catalog_token, @catalog_token if @catalog_token.present? %>
-        <%= hidden_field_tag :songbook, @songbook.token if @songbook %>
-
-        <%= render "shared/form_errors", errors: @lyric.errors, messages: { lyrics: t("lyrics.errors.blank") } %>
-
-        <div class="metadata-grid">
-          <div class="field">
-            <%= form.label :title, t(".form.title") %>
-            <%= form.text_field :title, placeholder: t(".form.optional"), autocomplete: "off",
-                  aria: field_aria(@lyric.errors, :title) %>
-          </div>
-          <div class="field">
-            <%= form.label :artist, t(".form.artist") %>
-            <%= form.text_field :artist, placeholder: t(".form.optional"), autocomplete: "off",
-                  aria: field_aria(@lyric.errors, :artist) %>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-label-row">
-            <%= form.label :lyrics, t(".form.lyrics") %>
-            <span><%= t(".form.required") %></span>
-          </div>
-          <%= form.text_area :lyrics,
-            rows: @lyric.lyrics.present? ? 15 : 8,
-            placeholder: t(".form.lyrics_placeholder"),
-            aria: field_aria(@lyric.errors, :lyrics),
-            required: true %>
-        </div>
-
-        <%= form.button t(@songbook ? ".songbook.submit" : ".form.submit"), class: "button button-primary button-wide" %>
-        <p class="entry-link-note"><%= t(@songbook ? ".songbook.link_note" : ".form.link_note") %></p>
-      <% end %>
 
       <% if @combine_sheets %>
         <%= render "combine_sheets", label: t(".combine_sheets", count: visit.sheet_count), button_class: "button-text" %>

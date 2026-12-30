@@ -20,13 +20,65 @@ When two sources disagree, treat the disagreement as a defect and record it in
 
 ## Intent and shared rules
 
-PrintLyrics turns lyrics into a page someone can read on paper. The sheet is the
-north star: the screen exists to produce it, not to compete with it. The visual
-character is quiet, literate, and dependable — a serif headline, a warm neutral
-canvas, one rust accent, and generous room for the words. It should feel
-considered without becoming precious, decorative, or self-conscious.
+The screen should feel like a clean notebook ready for work. The printed sheet
+is the finished page. Use warm paper, dark ink and a single moss accent to
+guide the eye from finding a song to reviewing the words and printing.
 
-Required rules:
+### The notebook language
+
+- **Paper.** Start with a continuous cream canvas and an open reading column.
+  Use a bordered surface for a distinct task or group of choices. Search
+  results and manual entry take turns in the same space below the query.
+  Keep the surrounding page still. Keep guides and entry free of enclosing
+  cards. In dark mode use charcoal paper and pale moss.
+- **Ink.** Set titles in Georgia with close spacing. Use the system sans for
+  instructions and controls. Keep the writing and the preview in serif type.
+  Use italics and one hand-drawn underline for the object of the homepage
+  heading. Elsewhere a plain heading is enough.
+- **Moss.** Use dark moss for the mark, links and the main action. The pale
+  tint groups related choices and the search action. Keep status messages
+  explicit, with their own success and error roles.
+- **Writing.** A bottom rule pairs the two short metadata fields. The blank
+  lyrics area shows a faint dot grid until focus. It stays clear while it
+  contains text. Other fields keep full edges.
+- **Edges.** Give every control the same soft corners. A surface that holds
+  controls takes a wider curve. Paper and writing rules stay square.
+- **Illustration.** The singing bird introduces a new sheet. Omit it while
+  adding to a book, on account and guide pages, and throughout preview and
+  print. Use a single line colour, open space and rounded strokes. Keep
+  all illustration out of accessible names.
+- **Voice.** Name the task in sentence case. “Find a song” and “Preview
+  lyric sheet” describe what comes next. Explain link visibility at the
+  action. Keep benefits brief and never put a sign-in step before printing.
+
+### Identity
+
+The [mark](docs/mockups/songbird.svg) is a right-facing songbird with a single
+cut for the wing. Pair it with
+the bold Georgia wordmark in the [site header](design-system/components/site-header.md).
+Keep the silhouette solid and the wing cut open. Above the new-sheet heading
+and on the sharing card, add two small notes rising from its beak. Use the
+same silhouette at both sizes, without eyes, outlines or feather details.
+The wordmark supplies the accessible name. Use the mark alone on a solid moss
+square for browser and installed-app icons. The [favicon](public/favicon.svg)
+uses a larger drawing than the [maskable icon](public/icon.svg) so it remains
+legible at 16px. The [social card](public/social-card.svg) carries the same
+wordmark and bird. Update the corresponding PNGs and ICO when the art changes.
+
+The [notebook studies](docs/mockups/notebook.html) and
+[logo studies](docs/mockups/logos.html) are design references. The live
+components and token catalogue below define production behaviour.
+
+### Static errors
+
+The 400, 404, 406, 422 and 500 pages in `public/` work without Rails,
+JavaScript or a compiled asset bundle. The [bird on a staff](public/error-songbird.svg)
+introduces a status code, one plain-language heading, a recovery step and a
+link home. Keep the illustration decorative. The [static stylesheet](public/error.css)
+mirrors the canvas, text, accent and control radius in both themes. Like the
+icons, these files use sRGB equivalents so older browsers can display them.
+
+### Shared rules
 
 - **The lyrics and the print result come first.** Product chrome, prompts, and
   navigational flourishes never push the sheet or the form out of the way.
@@ -39,7 +91,7 @@ Required rules:
 - **One system, not page-specific styles.** An element that appears on more than
   one page uses a contract in `design-system/` or the token catalogue. Do not
   copy a block of CSS into a page because it is faster.
-- **Calm by default.** No glass effects, gradients used as decoration, oversized
+- **Calm by default.** No glass effects, decorative colour washes, oversized
   marketing copy, novelty controls, or colour used only for ornament.
 
 Recommendations:
@@ -55,7 +107,7 @@ Recommendations:
 There is no separate Figma or Storybook source. The reference implementation is
 the shipped interface, and these four surfaces define the visual bar:
 
-- `/` — entry: serif display, warm canvas, one rust accent, search and manual
+- `/` — entry: serif display, warm canvas, one moss accent, search and manual
   entry as equals.
 - `/print-lyrics-on-one-page` and `/print-a-songbook` — public guides: a readable
   column, numbered steps, native disclosures, one closing action.
@@ -93,10 +145,10 @@ need does not fit a group, it is a gap, not a new token by improvisation.
 
 | Group | Tokens | Job | Constraint |
 | --- | --- | --- | --- |
-| Elevation | `--elevation-canvas`, `--elevation-surface`, `--elevation-sunken`, `--elevation-preview`, `--elevation-shadow-card`, `--elevation-shadow-panel`, `--elevation-shadow-notice` | The page, raised panels, recessed fills, the preview stage, and the three shadow depths. | Never use an elevation token as text or as an interactive accent. |
+| Elevation | `--elevation-canvas`, `--elevation-surface`, `--elevation-sunken`, `--elevation-preview`, `--elevation-shadow-card`, `--elevation-shadow-notice` | The page, raised panels, recessed fills, the preview stage, and the two shadow depths. | Never use an elevation token as text or as an interactive accent. |
 | Content | `--content-primary`, `--content-secondary`, `--content-placeholder`, `--content-on-accent` | Text and glyphs: primary copy, secondary/meta copy, input placeholders, and text on an accent fill. | Text on a surface must meet 4.5:1. `--content-secondary` is the lightest text allowed for body-sized copy. |
 | UI | `--ui-accent`, `--ui-accent-hover`, `--ui-focus`, `--ui-primary`, `--ui-on-primary`, `--ui-success`, `--ui-success-surface`, `--ui-danger`, `--ui-danger-surface` | Interactive identity, focus rings, the primary action fill, and success/danger status pairs. | `--ui-accent` is the only brand accent. Never use accent for a passing state; success has its own green. |
-| Border | `--border-default`, `--border-control`, `--border-control-hover`, `--border-strong`, `--border-accent`, `--border-success`, `--border-danger` | Rules between content, control edges, emphasised panel edges, and tinted status edges. | `--border-default` is decorative and must not be the only boundary of a form control. Use `--border-control` there. |
+| Border | `--border-default`, `--border-control`, `--border-control-hover`, `--border-grid`, `--border-accent`, `--border-success`, `--border-danger` | Rules between content, control edges, decorative writing dots, and tinted status edges. | `--border-default` is decorative and must not be the only boundary of a form control. Use `--border-control` there. |
 
 Colours are written in OKLCH. This is the rule that lets an agent extend the
 palette without guessing: hold the hue and lightness, step the chroma, and the
@@ -109,16 +161,17 @@ text, 3:1 for non-text indicators):
 
 | Pair | Light | Dark | Minimum |
 | --- | --- | --- | --- |
-| `content-primary` on `elevation-canvas` | 14.47 | 14.27 | 4.5 |
-| `content-primary` on `elevation-surface` | 15.66 | 12.78 | 4.5 |
-| `content-secondary` on `elevation-canvas` | 5.92 | 6.78 | 4.5 |
-| `content-secondary` on `elevation-surface` | 6.40 | 6.07 | 4.5 |
-| `ui-accent` on `elevation-canvas` | 6.29 | 6.42 | 4.5 |
-| `content-on-accent` on `ui-accent` | 6.57 | 6.67 | 4.5 |
+| `content-primary` on `elevation-canvas` | 13.55 | 14.92 | 4.5 |
+| `content-primary` on `elevation-surface` | 14.10 | 13.51 | 4.5 |
+| `content-secondary` on `elevation-canvas` | 6.55 | 8.08 | 4.5 |
+| `content-secondary` on `elevation-surface` | 6.82 | 7.32 | 4.5 |
+| `ui-accent` on `elevation-canvas` | 7.99 | 9.78 | 4.5 |
+| `ui-accent` on `elevation-sunken` | 6.90 | 7.35 | 4.5 |
+| `content-on-accent` on `ui-accent` | 8.22 | 10.46 | 4.5 |
 | `ui-success` on `ui-success-surface` | 5.42 | 7.99 | 4.5 |
 | `ui-danger` on `ui-danger-surface` | 5.44 | 7.76 | 4.5 |
-| `ui-focus` against `elevation-canvas` | 3.33 | 7.49 | 3 |
-| `border-control` against `elevation-canvas` | 3.29 | 3.75 | 3 |
+| `ui-focus` against `elevation-canvas` | 4.83 | 8.94 | 3 |
+| `border-control` against `elevation-canvas` | 3.65 | 4.58 | 3 |
 
 Rules:
 
@@ -130,7 +183,9 @@ Rules:
   translucent ring can fall below 3:1.
 - Dark mode is automatic. Do not add a `.dark` class or a second colour set.
 - The layout's `theme-color` meta mirrors `--elevation-canvas`. Update both
-  values together.
+  values together. The web app manifest uses the light canvas as its
+  background and moss as its theme. Static brand exports and browser metadata
+  use sRGB equivalents of the tokens. Application CSS stays in OKLCH.
 - Print uses `--print-paper`, `--print-ink`, `--print-muted`, and
   `--print-rule`. Screen elevation and status colours never reach paper.
 
@@ -148,8 +203,8 @@ decision, it is a system defect.
 | Token | Size | Job | Do not |
 | --- | --- | --- | --- |
 | `--text-display` | `clamp(2rem, 5vw, 2.75rem)` | The `h1` of a page: entry, guide, account, library. | Use for section headings or marketing copy inside a page. |
-| `--text-heading` | `1.5rem` | A section `h2` that opens a distinct block: explainer, FAQ, empty state. | Use for card titles or dense form sections. |
-| `--text-title` | `1.25rem` | A card, step, or answer title; the brand wordmark. | Use for an action label. |
+| `--text-heading` | `1.5rem` | Section headings, entry divider and desktop wordmark. | Use for card titles or dense form sections. |
+| `--text-title` | `1.25rem` | Card, step or answer titles and mobile wordmark. | Use for an action label. |
 | `--text-body` | `1rem` | Running prose, introductions, textareas. | Use for controls or metadata. |
 | `--text-label` | `0.85rem` | Interactive labels, field labels, buttons, card actions, prompt titles. | Use for paragraphs longer than one sentence. |
 | `--text-meta` | `0.75rem` | Eyebrows, dividers, timestamps, counts, footer, helper text, tertiary actions. | Use for body copy or a primary action. |
@@ -162,9 +217,10 @@ Leading: `--leading-display: 1.08` for display serif, `--leading-heading: 1.2`
 for card titles, `--leading-body: 1.5` for prose, `--leading-label: 1.35` for
 multi-line labels, `--leading-compact: 1` for single-line buttons and icons.
 
-Tracking: `--tracking-brand: 0.01em`, `--tracking-eyebrow: 0.09em`,
-`--tracking-divider: 0.08em`. Uppercase meta text carries one of the two
-uppercase trackings.
+Use `--tracking-brand` (−0.045em) for the wordmark and `--tracking-display`
+(−0.035em) for screen headings. Uppercase metadata uses `--tracking-eyebrow`
+(0.09em) or `--tracking-divider` (0.08em). The physical sheet label keeps
+`--tracking-print-mark` (0.01em) independently of screen typography.
 
 Rules:
 
@@ -206,13 +262,15 @@ Rules:
 
 | Token | Value | Job |
 | --- | --- | --- |
-| `--radius-xs` | 2px | Meter dots and hairline marks. |
-| `--radius-sm` | 4px | Controls: buttons, inputs, small panels, icon buttons. |
-| `--radius-md` | 6px | Surfaces: cards, panels, callouts, prompts, track lists. |
-| `--radius-full` | 50% | Spinners and circular marks. |
+| `--radius-control` | 10px | Fields, buttons, links with borders, segments and selectable rows. |
+| `--radius-surface` | 15px at default text size | Cards, result panels, alerts, toolbars and the combined search frame. |
+| `--radius-meter` | 2px | Capacity meter marks only. |
+| `--radius-full` | 50% | Spinners and circular status marks. |
 
-There are no 3px or 8px radii. A radius either belongs to a control, a surface, a
-dot, or a circle.
+Choose by role, independent of control height or emphasis. The search frame
+adds its inset (`--space-1`) and 1px border to the button radius so both
+curves share a centre. Use square edges where a surface meets the viewport,
+on the printed sheet and on unboxed rules like the title and artist lines.
 
 ### Elevation
 
@@ -223,15 +281,14 @@ dot, or a circle.
 | `--elevation-sunken` | A recessed fill: hover, selected segment, miss panel. |
 | `--elevation-preview` | The neutral stage behind the paper. |
 | `--elevation-shadow-card` | The printed sheet resting on the stage. |
-| `--elevation-shadow-panel` | The floating search-results panel. |
 | `--elevation-shadow-notice` | The fixed song formatting dock. |
 
-Shadows communicate layering; they are not decoration. Only the three named
-shadows exist. Do not invent a fourth.
+Reserve shadows for the sheet and fixed dock. Separate search results
+from the canvas with a rule and spacing.
 
 ### Icons
 
-- No icon library. Icons are inline SVG (the sheet mark) or single text glyphs
+- No icon library. Icons are inline SVG (bird, search, link, arrow and sheet mark) or single text glyphs
   (`←`, `+`, `↗`, `×`, `✓`, `!`, `G`).
 - A decorative glyph or SVG carries `aria-hidden="true"`. A control whose only
   content is an icon carries an accessible name (`aria-label` or visible text).
@@ -243,11 +300,12 @@ shadows exist. Do not invent a fourth.
 
 ### Motion
 
-- One transition duration: `--motion-fast` (160ms) with `ease-out`, and only for
-  colour, border, or background.
+- Use `--motion-fast` (160ms) with `ease-out` for colour, border and background.
+- When switching between search results and the lyrics form, fade the incoming
+  content from 25% opacity over the same interval. Keep the query still.
 - The search spinner uses `--motion-spin` (700ms, linear).
-- Respect `prefers-reduced-motion: reduce`; it is handled globally.
-- Do not animate layout, position, or the paper. No entrance animations.
+- With reduced motion, switch instantly and stop the spinner.
+- Keep initial page loads, layout, position and paper motionless.
 
 ### Print
 
@@ -277,7 +335,7 @@ Rules:
 
 | Token | Width | Surface |
 | --- | --- | --- |
-| `--layout-landing` | `43rem` | Entry and manual form |
+| `--layout-landing` | `40rem` | Entry and manual form |
 | `--layout-reading` | `46rem` | Guides |
 | `--layout-library` | `60rem` | Saved-items grid |
 | `--layout-wide` | `62rem` | Site header and footer |
@@ -286,8 +344,9 @@ Rules:
 | `--measure-panel` | `32rem` | Account pages, panels and forms |
 
 - The single responsive breakpoint is `700px`. Below it, the header hides its
-  one-item nav, metadata grids and card grids collapse to one column, and the
-  preview control bar becomes a two-row grid.
+  one-item nav, card grids collapse to one column and the preview control bar
+  becomes a two-row grid. Title and artist keep equal columns. The lyric
+  submit fills the row above its link note.
 - The header keeps one height across pages. Every header item occupies
   `--control-xs`; do not let one page's controls make the band taller.
 - Standalone controls target at least 24px; the back link and the search header
@@ -335,7 +394,7 @@ Never:
 
 - Add a raw colour, font size, font weight, radius, or shadow outside the token
   block.
-- Add a second button height or a second primary-action colour.
+- Add a one-off button height or a second primary-action colour.
 - Use an elevation token as text, or a content token as a large fill.
 - Make a printed surface depend on the screen theme.
 - Change a shared class for one page's local need.
