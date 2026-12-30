@@ -69,7 +69,7 @@ jobs:
         run: bin/rubocop -f github
 
       - name: Set up Node for ESLint
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
