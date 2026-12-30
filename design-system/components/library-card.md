@@ -48,7 +48,7 @@ tests:
 
 - `.library-grid` is the parent and owns the two-column (one-column on mobile)
   layout and the gap. The card does not set its own width.
-- `.library-card` is a flex column with `--radius-md`, a
+- `.library-card` is a flex column with `--radius-surface`, a
   `--border-default` edge, and `--space-5` padding.
 - `.library-card-head` holds `.library-kind` and `.library-saved`, aligned on
   their baselines.

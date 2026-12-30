@@ -1,5 +1,5 @@
 ---
-sourcesHash: 3749988547e87e6017458bbfff8d125eb34041248e17331b7a232f64ec414c6d
+sourcesHash: 46cf8764b1c3163cdc16536feaf0107fbe2424083fcf61be0c88d24038c1b06f
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets

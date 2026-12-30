@@ -1,5 +1,5 @@
 ---
-sourcesHash: bf44547cf79a843ecd6824daaf76cdba98646b19e37f9eef8b1dc8adefe94234
+sourcesHash: c67cf1a601750f970772f72f7dbf2c4bcd52cb7eb05ad5451821f6f41a4e692a
 id: field
 description: >-
   Pair one label with one text, email, password, search, select, or textarea
@@ -61,8 +61,15 @@ tests:
 
 - The wrapper `.field` owns a `--space-2` vertical gap and the full width.
 - `.field input`, `.field select`, and `.field textarea` share a
-  `--border-control` edge, `--radius-sm`, `--elevation-surface` fill, and
-  `--control-lg` height for single-line controls.
+  `--border-control` edge, `--radius-control`, `--elevation-surface` fill, and
+  `--control-lg` height for single-line controls by default.
+- In `.search-form` the frame uses `--radius-surface` around the inset button
+  and shows a ring when the input has focus. The field and secondary button share a row.
+  A busy label takes its natural width. The query may shrink.
+- In `.metadata-grid` keep two equal columns at every width. Each input uses
+  a bottom edge in `--border-control`, transparent fill and `--control-md`.
+- In `.lyrics-form` the lyrics area uses `--radius-control`. The decorative
+  `--border-grid` dots appear only while empty and unfocused.
 - A select draws its own arrow, inset by `--space-3` like the text, because
   the native one sits against the control's edge.
 - A textarea keeps the serif family and `--leading-body`; its minimum height is

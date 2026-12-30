@@ -50,7 +50,9 @@ off in production until launch.
 
 ## Brand Personality
 
-Quiet, literate, and dependable. The product should feel considered without becoming precious, decorative, or self-conscious.
+Quiet, literate, and dependable. The screen feels like a fresh notebook with
+cream paper, clear type, and dark moss ink. Give the visitor space to write.
+Keep the printed result crisp and free of interface details.
 
 ## Anti-references
 

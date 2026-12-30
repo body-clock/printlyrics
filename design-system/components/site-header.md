@@ -1,5 +1,5 @@
 ---
-sourcesHash: 1ca90b42b8ad91815a233bc6d8c646550dc3d5bce6f127ed5c6d7ab6ddc596cf
+sourcesHash: b12f062ca0fea70af4a5756bcdc29de140af1fdc821c1075b0a3545e0c34b05b
 id: site-header
 description: >-
   Provide the site's single global navigation surface with the brand, a
@@ -8,6 +8,7 @@ status: discoverable
 sources:
   - app/assets/tailwind/application.css
   - app/views/shared/_site_header.html.erb
+  - app/views/shared/_songbird.html.erb
   - app/views/layouts/application.html.erb
 tests:
   - test/system/accounts_test.rb
@@ -37,7 +38,10 @@ tests:
 
 - The root is `<header class="site-header no-print">` with
   `.site-header-inner` bounded by `--layout-wide`.
-- `.site-brand` links home.
+- `.site-brand` links home. The plain songbird without notes sits beside the
+  wordmark. The text supplies the link name. Both share one focus target.
+  The bold serif wordmark uses `--text-heading` on desktop and `--text-title`
+  at 700px and below. Use `--tracking-brand` and a 1.35em mark (1.15em on mobile).
 - `.site-nav` holds the tool link and is omitted on the homepage and below
   `700px`.
 - `.site-account` holds the account controls. Signed in: a truncated email
@@ -54,7 +58,8 @@ tests:
   height plus padding, so the header cannot change height from page to page.
 - Below `700px` the one-item nav is hidden and the email is not shown.
 - Sign-out is a `button_to` DELETE form styled as a link.
-- The brand hover and account link hover use `--ui-accent-hover`.
+- The wordmark and plain account links use `--ui-accent-hover` on hover.
+  Registration uses `--radius-control` and a sunken hover fill.
 
 ## Accessibility
 

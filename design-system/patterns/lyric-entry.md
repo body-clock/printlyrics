@@ -1,5 +1,5 @@
 ---
-sourcesHash: eed84ee415e49dedae56949fa217512c62963618f8769315eff3c5b0ec96508e
+sourcesHash: 2acc35788532afa4786cbcef311aa72989ae30b29760a8137db248f30c48e898
 id: lyric-entry
 description: >-
   Let a visitor find a song by search or paste lyrics manually, then generate a
@@ -8,6 +8,8 @@ status: discoverable
 sources:
   - app/views/lyrics/_combine_sheets.html.erb
   - app/views/lyrics/_search_results.html.erb
+  - app/views/shared/_songbird.html.erb
+  - app/assets/tailwind/application.css
   - app/views/lyrics/new.html.erb
   - app/javascript/controllers/lyric_search_controller.js
   - app/controllers/lyrics_controller.rb
@@ -36,29 +38,33 @@ tests:
 
 Required regions, in order:
 
-1. **Intro** — `h1`, one paragraph and a short benefits list. When adding a
-   song, replace the benefits with the songbook count and return link.
+1. **Intro** — centre the shared songbird with two rising notes above the
+   `h1` on a new sheet. Follow it with one paragraph and a short benefits
+   list. While adding a song, omit the bird, left-align the intro and show
+   the book count and return link in place of benefits.
 2. **Search** — section heading with the provider note, a labelled search field,
-   and a secondary submit. Results appear in the panel attached to the
-   composer.
+   and a secondary submit. Results appear directly below the search field.
 3. **Divider** — invites pasting on an empty form and review when lyrics
    have already been loaded or returned after validation.
 4. **Manual form** — title and artist in a two-field row, the lyrics textarea
    with a required note, and a primary "Preview lyric sheet" or "Add to
-   songbook" action. Explain who can use the resulting link at the action.
+   songbook" action. Keep the title and artist side by side. In
+   `.entry-actions` connect the link note to the button with `aria-describedby`.
+   The action sits to the right on desktop and spans the row above the note
+   at 700px and below.
 
 Optional regions:
 
-- **Results panel** — a header with status/error and close, a list of matching
-  songs, and a miss panel. Each match is a submit that loads the lyrics into the
-  form.
+- **Results panel** — a header with status or error, **Paste lyrics** and
+  close, followed by matching songs or recovery actions. Choosing a match
+  loads its lyrics into the form.
 - **Close matches** — up to three songs above the miss panel, spelling
   suggestions first, under a status that asks whether one of them is right.
   Never present them as results.
 - **Loaded notice** — confirms loaded lyrics above the manual form and offers
   **See other matches**. The page moves and gives it focus when lyrics load.
-- **Miss panel** — offers another search, then an external lookup and an
-  anchor to the manual textarea, followed by a feedback form.
+- **Miss panel** — offers another search and an external lookup, followed
+  by a feedback form.
 - **Setlist link** — one line under search, outside the search form. Omit it
   while adding to a book or when setlists are switched off.
 - **Combine sheets** — a quiet text button below the blank form when the
@@ -70,11 +76,17 @@ task.
 
 ## Composition
 
-- Search and manual entry are alternatives that must both remain available.
-  A failed, empty, or unreachable search must never hide or disable the manual
-  form.
-- The search results panel is inside the `lyric_entry` Turbo frame and is
-  positioned relative to the composer. It does not push the form down.
+- The manual form sets the height below search. When results arrive, make
+  the form inert and invisible while keeping its space. The results panel
+  uses that space with a `--space-3` gap below the query, a fine rule and
+  `--radius-surface` corners. Long results scroll inside the panel.
+- Fade in the incoming results or form with `--motion-fast` and `ease-out`.
+  Move focus immediately. Skip the fade on initial entry and with reduced motion.
+- Keep **Paste lyrics** and close in the sticky header for matches, misses
+  and errors. Without JavaScript, render both paths in normal flow so the
+  link to the textarea works even when the controller cannot connect.
+- Preserve draft fields locally across searches. Never send draft content
+  with a query. Choosing a match replaces the draft with the selected lyrics.
 - The close control stays private to this panel. It is a native button with
   a translated accessible name, a visible focus ring, a `--control-icon`
   target and a sunken hover fill. Revisit a shared icon button if another
@@ -115,14 +127,16 @@ Behavioural:
   A confident title and artist split also offers **Search title only**,
   which submits a new search inside the same frame with any songbook context.
 - Submitting the manual form creates the sheet and navigates to the preview.
-- Escape and the close button return focus to the composer. Clicking or
-  focusing outside dismisses the panel. Paste lyrics focuses the textarea.
+- Opening or closing a list keeps the query and following explainer in
+  place. Escape within search and the close button return focus to the query.
+  Editing the query hides stale matches. **Paste lyrics** restores the form
+  and focuses the textarea.
 
 Commands:
 
 ```sh
 bin/rails test test/integration/lyrics_flow_test.rb
-bin/rails test test/system/organic_conversion_test.rb
+bin/rails test test/system/lyric_search_test.rb test/system/organic_conversion_test.rb
 ```
 
 An intentional violation: hiding the manual form while a search is pending, or

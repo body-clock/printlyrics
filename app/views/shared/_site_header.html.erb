@@ -3,7 +3,10 @@
     of the nav rather than linked to itself. %>
 <header class="site-header no-print">
   <div class="site-header-inner">
-    <%= link_to t("application.name"), root_path, class: "site-brand" %>
+    <%= link_to root_path, class: "site-brand" do %>
+      <%= render "shared/songbird" %>
+      <%= t("application.name") %>
+    <% end %>
 
     <% unless current_page?(root_path) %>
       <nav class="site-nav" aria-label="<%= t("shared.site_header.navigation_label") %>">

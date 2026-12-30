@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintLyrics · Three notebooks</title>
+<style>
+/* Concept viewer. The site mockups are scoped to .scene. */
+* {box-sizing:border-box}
+:root {font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,CanvasText)}
+body {margin:0}
+.viewer {max-width:1400px;margin:auto}
+button,input,textarea {font:inherit;color:inherit}
+button {cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible {outline:3px solid var(--focus,var(--ring,Highlight));outline-offset:2px}
+[hidden] {display:none!important}
+.picker {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 14px}
+.choice {min-width:0;border-radius:var(--radius,8px);text-align:left;overflow:hidden;border:1px solid var(--border,#8886)}
+.choice:hover {border-color:currentColor}
+.choice[aria-pressed=true] {outline:2px solid currentColor;outline-offset:1px}
+.caption {padding:9px 12px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;white-space:nowrap}
+.caption::before {content:"";border:1px solid var(--muted-foreground,#888);width:12px;height:12px;border-radius:50%}
+[aria-pressed=true] .caption::before {background:currentColor;box-shadow:inset 0 0 0 3px var(--background,Canvas);border-color:currentColor}
+.crop {display:block;overflow:hidden;height:clamp(56px,15vw,155px);pointer-events:none}
+.tools {display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 12px;font-size:13px}
+.tools button {display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:8px 10px;border-radius:var(--radius,6px);font-weight:500}
+.tools button:hover,.tools [aria-pressed=true] {background:var(--secondary,#8882)}
+.tools .mode {margin-left:auto}
+.tools svg,.icon {width:17px;height:17px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage {overflow:hidden;border-radius:var(--radius,8px);margin:auto;container-type:inline-size}
+.stage.phone {max-width:390px}
+.crop .sample-field {border:1px solid var(--edge);border-radius:var(--radius-control);color:var(--secondary);width:100%;padding:11px 14px}
+.crop .sample-lines {height:155px}
+.crop .work {min-height:490px}
+.crop .stage {width:930px;transform-origin:0 0;border-radius:0}
+@media(max-width:530px){
+ .picker {gap:7px}
+ .caption {font-size:11px;padding:9px 2px;justify-content:center;gap:4px}
+ .caption::before {display:none}
+ .tools .mode,.tools .mode+button {display:none}
+ .tools {justify-content:center}
+}
+@media(max-width:360px){.caption{font-size:10px}}
+/* The three proposed stationery palettes */
+.scene {
+ --desk:oklch(.921 .029 78);--sheet:oklch(.984 .014 88);--ink:oklch(.274 .026 54);--secondary:oklch(.469 .025 60);
+ --accent:oklch(.495 .138 37);--tint:oklch(.945 .032 55);--rule:oklch(.833 .027 73);
+ --edge:oklch(.623 .03 69);--faint:oklch(.85 .021 206);--on-accent:oklch(.99 .01 80);
+ --shadow:oklch(.31 .062 52 / .13);--fiber:oklch(.42 .046 56 / .106);--focus:oklch(.57 .16 225);
+ --serif:Georgia,"Times New Roman",serif;--radius-control:6px;
+ position:relative;isolation:isolate;color-scheme:light;background:var(--desk);color:var(--ink);
+ font:400 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ padding-bottom:44px;
+}
+.cloth {
+ --desk:oklch(.925 .021 84);--sheet:oklch(.982 .017 87);--ink:oklch(.25 .023 145);
+ --accent:oklch(.353 .052 156);--tint:oklch(.93 .024 153);--gold:oklch(.845 .086 83);
+ --secondary:oklch(.465 .02 88);--radius-control:4px
+}
+.moss {
+ --desk:oklch(.98 .013 87);--sheet:var(--desk);--ink:oklch(.284 .018 114);--accent:oklch(.414 .083 126);
+ --edge:oklch(.603 .032 122);--faint:oklch(.816 .03 120 / .42);--tint:oklch(.928 .037 119);
+ --secondary:oklch(.465 .022 112);--rule:oklch(.816 .03 120);--focus:oklch(.53 .107 126);--radius-control:10px
+}
+.scene::after,.cover::before {
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.075;mix-blend-mode:multiply;z-index:3;
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+}
+.scene h1,.scene h2,.scene p,.scene ul {margin:0;padding:0;color:inherit}
+.scene header,.brand,.account,.benefits,.find,.action,.row,.divider,.submit,.find h2,.lyrics-label {display:flex;align-items:center}
+.scene header {height:72px;justify-content:space-between;max-width:1090px;margin:0 auto;padding:0 5%;border-bottom:1px solid var(--fiber)}
+.brand {font:700 24px/1 var(--serif);letter-spacing:-1.1px;gap:9px}
+.logo {width:29px;height:33px;color:var(--accent)}
+.account {font-size:13px;font-weight:600;gap:22px}
+.account span:last-child {border:1px solid var(--edge);padding:7px 13px;border-radius:var(--radius-control)}
+.book {margin:32px auto 0;background:var(--sheet);position:relative}
+.loose .book {max-width:728px;width:92%;padding:40px 6% 36px 10%;border-radius:3px 9px 9px 3px;box-shadow:0 0 0 1px var(--shadow),0 4px 0 -1px var(--sheet),0 5px 0 -1px var(--edge),0 9px 0 -2px var(--sheet),0 12px 20px -4px var(--shadow),0 15px 45px var(--shadow)}
+.loose .book::before {content:"";position:absolute;top:0;bottom:0;left:7%;width:3px;border-inline:1px solid color-mix(in oklch,var(--accent) 33%,transparent)}
+.holes {position:absolute;top:9%;bottom:9%;left:3.5%;transform:translateX(-50%);display:flex;flex-direction:column;justify-content:space-between}
+.holes i {display:block;width:12px;height:12px;box-shadow:inset 0 1.5px 2px var(--shadow),0 1px 1px var(--on-accent);border-radius:50%;background:var(--desk)}
+.ribbon {position:absolute;right:7%;top:-2px;width:24px;height:46px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);box-shadow:inset 0 3px 2px var(--shadow)}
+.intro {position:relative}
+.scene h1 {font:500 clamp(35px,5.9cqw,44px)/1.08 var(--serif);letter-spacing:-.048em}
+.scene em {font-weight:400;color:var(--accent)}
+.scene .lede {margin:12px 0;font-size:15px;line-height:1.55;color:var(--secondary);max-width:338px;text-wrap:pretty}
+.benefits {list-style:none;gap:18px;color:var(--secondary);font-size:12px}
+.scene .benefits {color:var(--secondary)}
+.benefits li {display:flex;align-items:center;gap:5px}
+.benefits li::before {content:"";width:10px;height:5px;transform:rotate(-48deg) translateY(-2px);border-left:1.8px solid var(--accent);border-bottom:1.8px solid var(--accent)}
+.drawing {width:34%;position:absolute;right:-2%;bottom:-4px;color:var(--ink);pointer-events:none}
+.lettering {position:relative;white-space:nowrap}
+.swoosh {position:absolute;left:-3%;bottom:-.16em;width:108%;height:.32em;fill:var(--accent)}
+.work {min-width:0}
+.loose .work {margin-top:31px}
+.find {justify-content:space-between;gap:10px;margin-bottom:10px}
+.scene h2 {font:500 22px/1.15 var(--serif);letter-spacing:-.026em}
+.find small,.lyrics-label small {font-size:12px;color:var(--secondary);font-weight:400}
+.row {gap:10px;position:relative}
+.scene input,.scene textarea {margin:0;width:100%;min-width:0;display:block;box-shadow:none;appearance:none;background:none;border:1px solid var(--edge);border-radius:var(--radius-control);padding:0 13px;height:46px;font-size:15px;font-weight:400}
+.scene input::placeholder,.scene textarea::placeholder {opacity:.9;color:var(--secondary)}
+.scene input[type=search] {padding-left:41px}
+.row>.icon {position:absolute;left:14px;width:19px;height:19px;color:var(--secondary)}
+.action {gap:10px;justify-content:center;min-height:46px;padding:0 22px;border-radius:var(--radius-control);font-size:14px;font-weight:600}
+.secondary {border:1px solid var(--accent);color:var(--accent)}
+.secondary:hover {background:var(--tint)}
+.divider {font:italic 17px/1.4 var(--serif);color:var(--secondary);gap:16px;margin:23px 0 16px}
+.divider::before,.divider::after {content:"";height:1px;background:var(--rule);flex:1}
+.meta {display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.scene label,.lyrics-label {font-size:13px;line-height:1.4;font-weight:600;min-width:0}
+.scene .meta input {margin-top:6px;height:40px}
+.lyrics-label {justify-content:space-between;margin:20px 0 5px}
+.scene textarea {resize:vertical;min-height:152px;font:17px/30px var(--serif);padding:9px 12px}
+.loose .meta input,.moss .meta input,.loose textarea {border-width:0 0 1px;border-radius:0;padding:0}
+.loose textarea {background:linear-gradient(transparent 29px,var(--faint) 29px) 0 0/100% 30px local;border-bottom:0;height:150px;min-height:150px}
+.loose textarea::placeholder,.moss textarea::placeholder {font-style:italic}
+.submit {gap:24px;justify-content:space-between;margin-top:24px}
+.primary {background:var(--accent);color:var(--on-accent);flex:none;box-shadow:0 2px 3px var(--shadow)}
+.primary:hover {filter:brightness(.88)}
+.scene .privacy {color:var(--secondary);font-size:12px;max-width:265px;line-height:1.5;text-wrap:balance}
+.privacy .icon {width:14px;height:14px;vertical-align:-3px;margin-right:5px}
+.example {color:var(--accent);font-weight:600}
+.scene .notice {font-size:13px;color:var(--secondary);padding-top:12px}
+.scene .notice button {text-decoration:underline;text-underline-offset:2px}
+.cloth .book {width:93%;max-width:980px;display:grid;grid-template-columns:38fr 62fr;box-shadow:0 1px 2px var(--shadow),0 4px 0 -1px var(--sheet),0 6px 0 -1px var(--accent),0 18px 38px var(--shadow);border-radius:12px 6px 6px 12px}
+.cloth .work {padding:clamp(24px,4cqw,48px)}
+.cover {position:relative;background:var(--accent);border-radius:10px 0 0 10px;box-shadow:inset 2px 0 3px var(--fiber),inset -7px 0 12px var(--shadow);padding:24px 20px 24px 28px}
+.cover::before {opacity:.35;mix-blend-mode:screen}
+.cover::after {content:"";position:absolute;left:10px;top:0;bottom:0;width:3px;box-shadow:inset 2px 0 3px var(--shadow),1px 0 1px color-mix(in srgb,var(--gold) 24%,transparent)}
+.cloth .intro {height:100%;display:flex;justify-content:center;flex-direction:column;align-items:center;text-align:center;gap:20px;padding:22px 12px;color:var(--sheet);border:1px solid color-mix(in oklch,var(--gold) 65%,transparent)}
+.cloth .intro::before,.cloth .intro::after {content:"✦";color:var(--gold);font-size:16px;line-height:1;position:absolute;top:-9px;background:var(--accent);padding:0 10px}
+.cloth .intro::after {top:auto;bottom:-8px}
+.cloth h1 {font-size:clamp(32px,4.8cqw,48px);letter-spacing:-.04em}
+.cloth em,.cloth .benefits {color:var(--gold)}
+.cloth .lede {color:var(--sheet);margin:0;max-width:225px;text-wrap:balance;font:16px/1.55 var(--serif)}
+.cloth .benefits {flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:12px}
+.cloth .benefits li::before {display:none}
+.cloth .benefits li+li::before {content:"·";transform:none;border:0;display:inline;margin-right:3px;width:auto;height:auto}
+@container (min-width:671px) and (max-width:870px){
+ .cloth .benefits li:last-child::before {display:none}
+ .cloth .benefits {max-width:154px}
+}
+.landscape {color:var(--gold);width:min(90%,207px)}
+.cloth .submit {flex-direction:column-reverse;gap:12px}
+.cloth .primary {width:100%}
+.cloth .privacy {max-width:315px;text-align:center}
+.cloth textarea {height:176px}
+.moss .book {width:90%;max-width:638px;margin-top:28px}
+.moss .intro {text-align:center}
+.moss .benefits {justify-content:center}
+.moss .lede {margin:14px auto;max-width:100%}
+.moss .work {margin-top:32px}
+.moss .divider {font:500 22px/1.15 var(--serif);color:var(--ink);margin:28px 0 18px;letter-spacing:-.026em}
+.moss .divider::before {display:none}
+.moss .divider span::first-letter {text-transform:uppercase}
+.moss textarea {height:168px;background:radial-gradient(circle,var(--faint) .65px,transparent .95px) 5px 4px/16px 16px}
+.bird {color:var(--accent);width:112px;display:block;margin:auto auto 8px}
+.moss .row {gap:0}
+.moss .secondary {position:absolute;right:5px;background:var(--tint);border:0;min-height:36px;padding:0 20px}
+.moss .secondary:hover {outline:1px solid var(--accent)}
+.moss input[type=search] {padding-right:107px}
+.moss input[type=search] {border-radius:calc(var(--radius-control) + 5px)}
+.moss textarea:focus,.moss textarea:not(:placeholder-shown) {background-image:none}
+.moss .primary {padding-inline:26px}
+.moss {padding-bottom:32px}
+@container (min-width:810px) {.loose .book{padding-inline:90px 56px}}
+@container (max-width:790px) {
+ .cloth .cover {padding:18px 12px 18px 20px}
+ .cloth .meta {gap:12px}
+ .cloth .action {padding:0 15px}
+ .cloth .lede {font-size:15px}
+ .cloth .book {grid-template-columns:36fr 64fr}
+ .cloth .intro {gap:16px}
+}
+@container (max-width:670px) {
+ .scene header {height:64px}
+ .cloth .book {grid-template-columns:1fr;max-width:535px}
+ .cloth .cover {border-radius:9px 6px 0 0;padding:12px 14px 12px 20px}
+ .cloth .intro {padding:16px 14px;text-align:left;align-items:start;gap:9px}
+ .cloth .intro::before,.cloth .intro::after {display:none}
+ .cloth .lede {max-width:70%;font:14px/1.4 var(--serif)}
+ .cloth h1 {font-size:29px}
+ .landscape {position:absolute;right:4%;width:24%;bottom:10%;max-height:85%}
+ .cloth .benefits {font-size:11px}
+ .cloth .work {padding:24px}
+ .drawing {width:26%;bottom:3px}
+ .loose .lede {max-width:73%}
+ .loose .benefits {gap:10px}
+ .loose .book {padding:32px 5% 28px 10%}
+ .loose .ribbon {width:17px;height:32px;right:6%}
+ .holes i {width:9px;height:9px}
+ .submit {flex-direction:column-reverse;gap:12px}
+ .scene .primary {width:100%}
+ .scene .privacy {text-align:center;max-width:318px}
+}
+@container (max-width:520px) {
+ .scene {padding-bottom:32px}
+ .scene header {padding-inline:4%;height:58px}
+ .brand {font-size:20px;gap:6px}
+ .logo {width:22px;height:26px}
+ .account {gap:12px;font-size:12px}
+ .account span:last-child {padding:6px 8px}
+ .scene .book {margin-top:16px}
+ .loose .book {width:95%;padding:26px 5% 24px 8%}
+ .loose .book::before {left:4%;width:2px}
+ .holes {display:none}
+ .loose .ribbon {width:15px;height:29px}
+ .scene h1 {font-size:clamp(27px,8cqw,34px)}
+ .loose .lede,.moss .lede {font-size:14px;max-width:100%;margin:12px 0}
+ .drawing {display:none}
+ .loose .work,.moss .work {margin-top:24px}
+ .scene .row {gap:8px}
+ .scene input {font-size:16px;padding-inline:10px}
+ .scene input[type=search] {padding-left:32px}
+ .moss input[type=search] {padding-right:82px}
+ .row>.icon {left:9px;width:16px}
+ .scene .secondary {padding-inline:12px;font-size:13px}
+ .scene .meta {gap:16px}
+ .benefits {gap:12px;font-size:11px}
+ .scene .divider {margin:20px 0 16px}
+ .cloth .work {padding:20px 16px}
+ .cloth h1 {font-size:26px}
+ .cloth .lede {max-width:72%}
+ .landscape {bottom:17%}
+ .cloth .intro {padding:14px 10px}
+ .bird {width:88px}
+}
+@container (max-width:370px) {
+ .scene .secondary {padding-inline:8px}
+ .scene input[type=search] {padding-left:10px;font-size:14px}
+ .row>.icon {display:none}
+ .scene .benefits {gap:6px;font-size:10px}
+ .cloth .landscape {bottom:23%}
+ .account {gap:8px;font-size:11px}
+ .brand {font-size:18px;gap:4px}
+ .logo {width:18px}
+ .account span:last-child {padding-inline:6px}
+ .scene h1 {font-size:25px}
+ .cloth h1 {font-size:23px}
+ .scene .divider {gap:10px}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+ <symbol id="logo" viewBox="0 0 64 64">
+  <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
+ </symbol>
+ <symbol id="open-book" viewBox="0 0 240 167">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+   <g stroke-width="1.25" opacity=".6">
+    <path d="M12 119l37 8m-41-5 81 18m-67-11 44 10m-24-2 63 14m-28-3 18 5m19-1 83-28m-60 24 46-16m-75 17 117-37m-9 0 13-4"/>
+   </g>
+   <path d="M9 114l26-56 84 19 75-20 34 49-105 37-15-1z" fill="var(--accent)" stroke-width="2"/>
+   <path d="M13 111l23-53 81 19 75-20 32 47q-53 17-105 36l-10-1Z" fill="var(--sheet)" stroke-width="2"/>
+   <path d="M16 106l19-50q53-2 80 20 26-18 75-24l30 48q-60 9-104 37Q81 116 16 106Z" fill="var(--sheet)" stroke-width="1.8"/>
+   <path d="M20 103L40 51q53 2 76 23 23-25 71-27l29 49q-68 11-101 39-29-22-95-32Z" fill="var(--sheet)" stroke-width="2"/>
+   <path d="M115 75q-2 21 0 60m3-6q-2-34 1-51m-8 6 1 42M17 110q57 12 78 22m42-2q32-16 84-28m-54 21 38-13m-180 3 52 14m27 7 5 3" stroke-width="1.2"/>
+   <g stroke-width="1.15" opacity=".74">
+    <path d="M46 61q33 2 57 15M43 68q33 2 59 16M41 76q24 2 48 12M39 83q38 6 60 19M36 91q23 3 40 10"/>
+    <path d="M128 80q17-14 48-21m-48 28q18-14 57-21m-56 28q17-12 44-18m-45 26q20-14 65-21m-65 28q14-10 32-14"/>
+   </g>
+   <path d="M88 120l-13 20-3-7-10 2 15-19" stroke-width="1.4" fill="var(--accent)"/>
+   <g transform="translate(126 120) rotate(-37)" stroke-width="1.65">
+    <path d="M0 0l21-7h92q4 7 0 14H21Z" fill="var(--sheet)"/>
+    <path d="M22-7h74V7H22l3-4-3-3 3-3Z" fill="var(--accent)"/>
+    <path d="M25-3h70M25 3h70" stroke-width="1"/>
+    <path d="M28-5h65" stroke="var(--sheet)" stroke-width="1.3"/>
+    <path d="M0 0l9-3v6Z" fill="currentColor"/>
+    <path d="M96-7v14m3-14v14m5-14v14m2-14v14"/>
+   </g>
+   <path d="M74 32l-2-20 24-6 2 20m-25-9 23-6M140 34l3-23q2 7 9 10l1 3" stroke-width="2.7"/>
+   <g fill="currentColor" transform="rotate(-19 72 32)">
+    <ellipse cx="68" cy="32" rx="6.6" ry="4.5"/><ellipse cx="93" cy="34" rx="6.6" ry="4.4"/>
+   </g>
+   <ellipse cx="135" cy="35" rx="6.8" ry="4.8" fill="currentColor" transform="rotate(-25 135 35)"/>
+   <g stroke="var(--accent)" stroke-width="2.2">
+    <path d="M36 35l-8-9m1 15-11-3m26-10-2-10m130 13 5-9m1 15 13-6M112 38l1 12m-6-6h11"/>
+   </g>
+  </g>
+ </symbol>
+ <symbol id="pine" viewBox="0 0 30 65">
+  <path d="M15 0l3 15 4 7-5-2 9 14-8-3 10 14-10-4 12 17-14-5v12h-2V53L0 58l12-17-11 4 11-14-8 3 9-15-6 3 5-9z" fill="currentColor"/>
+ </symbol>
+ <symbol id="hills" viewBox="0 0 240 218">
+  <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M13 131V116a107 107 0 1 1 214 0v15M19 129v-13a101 101 0 1 1 202 0v13" stroke-width="1.3"/>
+   <circle cx="120" cy="82" r="25" fill="currentColor"/>
+   <g stroke-width="1.5">
+    <path d="M120 49V24m0 109v-18M53 82h34m66 0h37M96 58 76 38m68 20 20-20m-20 68 13 13m-61-13-13 13M107 51l-8-20m34 20 8-20m9 38 26-11M89 69 63 58m26 37-16 6m77-6 14 5"/>
+    <path d="M113 49l-2-11m16 11 2-11m12 17 6-10M99 55l-6-10m-1 18-12-7m68 7 12-7m-7 19 17-4m-83 4-17-4m17 18-16 3m82-3 16 3"/>
+   </g>
+   <path d="M7 141q49-39 90-28t76 32M74 135q15-10 44-18 32-13 62-6l53 29M6 144q44-14 86 5t78 5q31-15 66-10M8 149q38-13 87 8t90 3q25-12 43-11M19 155q27-11 73 9t96 2q11-6 33-11M29 161q25-3 63 10t81 7q18-5 38-15" stroke-width="1.6"/>
+   <path d="M36 169q21-3 54 9t77 8q21-5 33-13M47 177q13-2 43 8t68 8q15-2 28-7m-125 0q49 23 104 13m-83-2q34 13 70 9m-88-74q20-14 41-15m-29 18 22-11m-12 14q19-15 46-19m-37 22q22-18 57-23m-47 26q30-20 62-19m-54 22q27-15 61-17m-50 20q19-12 47-13m-39 14 22-9"/>
+   <path d="M37 102q15-10 43-6M160 95q20-3 36 4M40 76q12-5 23-5m124 1 14 5"/>
+   <g fill="currentColor" stroke="none">
+    <use href="#pine" x="12" y="81" width="28" height="61"/><use href="#pine" x="29" y="57" width="40" height="88"/>
+    <use href="#pine" x="55" y="88" width="24" height="52"/><use href="#pine" x="0" y="109" width="16" height="35"/>
+    <use href="#pine" x="153" y="94" width="23" height="51"/><use href="#pine" x="169" y="69" width="35" height="76"/>
+    <use href="#pine" x="190" y="47" width="42" height="94"/><use href="#pine" x="218" y="102" width="19" height="42"/>
+   </g>
+  </g>
+ </symbol>
+ <symbol id="bird" viewBox="-10 -12 120 70">
+  <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
+  <g fill="currentColor">
+    <path transform="translate(76 20) rotate(-12)" d="M0 0v-15c3 5 9 4 8 11-1-3-4-4-6-4v10c0 5-9 7-9 2 0-3 4-5 7-4Z"/>
+    <path transform="translate(98 7) rotate(13)" d="M0 0v-17c3 5 10 5 9 12-2-3-5-4-7-5V2c0 6-10 8-10 3 0-4 4-6 8-5Z"/>
+  </g>
+ </symbol>
+</defs>
+</svg>
+<div class="viewer">
+ <nav class="picker" aria-label="Notebook style">
+  <button class="choice" data-style="loose" aria-pressed="false"><span class="crop" aria-hidden="true"></span><span class="caption">Loose leaf</span></button>
+  <button class="choice" data-style="cloth" aria-pressed="false"><span class="crop" aria-hidden="true"></span><span class="caption">Clothbound</span></button>
+  <button class="choice" data-style="moss" aria-pressed="true"><span class="crop" aria-hidden="true"></span><span class="caption">Dark moss</span></button>
+ </nav>
+ <div class="tools" role="group" aria-label="Mockup controls">
+  <button id="blank" aria-pressed="true">Blank page</button>
+  <button id="filled" aria-pressed="false">With lyrics</button>
+  <button id="wide" aria-pressed="true" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Desktop</button>
+  <button id="phone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 19h2"/></svg>Phone</button>
+ </div>
+ <div class="stage" id="stage">
+  <div class="scene moss">
+   <header>
+    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg>PrintLyrics</div>
+    <div class="account"><span>Sign in</span><span>Create account</span></div>
+   </header>
+   <main class="book">
+    <div class="binding" aria-hidden="true">
+     <div class="holes"><i></i><i></i><i></i></div>
+     <div class="ribbon"></div>
+    </div>
+    <div class="front">
+     <div class="intro">
+      <svg class="drawing" viewBox="0 0 240 167" aria-hidden="true"><use href="#open-book"/></svg>
+      <svg class="landscape" viewBox="0 0 240 218" aria-hidden="true"><use href="#hills"/></svg>
+      <svg class="bird" viewBox="-10 -12 120 70" aria-hidden="true"><use href="#bird"/></svg>
+      <h1>Make a <em class="lettering">lyric sheet<svg class="swoosh" viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true"><path d="M2 11Q88-5 217 8Q148 4 114 6Q60 7 2 14ZM27 15Q89 5 175 9Q94 8 27 15Z"/></svg></em></h1>
+      <p class="lede">Find a song or paste your lyrics. Edit the words, then print or save as a PDF.</p>
+      <ul class="benefits"><li>Free</li><li>No sign-up</li><li>Nothing to install</li></ul>
+     </div>
+    </div>
+    <div class="work">
+     <form id="search">
+      <div class="find"><h2>Find a song</h2><small>via LRCLIB</small></div>
+      <div class="row">
+       <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>
+       <input type="search" aria-label="Song title or artist" placeholder="Song title or artist" autocomplete="off">
+       <button class="action secondary">Search</button>
+      </div>
+      <p class="notice" hidden role="status">Mockup only. <button type="button" class="example">Load the sample song</button></p>
+     </form>
+     <div class="divider"><span>or paste your lyrics</span></div>
+     <form id="composer">
+      <div class="meta">
+       <label>Song title<input name="song" placeholder="Optional" autocomplete="off"></label>
+       <label>Artist<input name="artist" placeholder="Optional" autocomplete="off"></label>
+      </div>
+      <label class="lyrics-label" for="words">Lyrics <small>Required</small></label>
+      <textarea name="words" id="words" required placeholder="Paste or type your lyrics here…" spellcheck="false"></textarea>
+      <div class="submit">
+       <p class="privacy"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M15 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>Anyone with the unlisted link can view your sheet.</p>
+       <button class="action primary">Preview lyric sheet<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </div>
+     </form>
+    </div>
+   </main>
+  </div>
+ </div>
+</div>
+<style>
+.scene:not(.loose) :is(.drawing,.binding),.scene:not(.cloth) .landscape,.scene:not(.moss) .bird,.cloth .swoosh {display:none}
+.proof {padding:18px 16px 32px;background:var(--desk);margin:0 auto;font-size:14px}
+.proof-top {display:flex;align-items:center;justify-content:space-between;max-width:610px;margin:0 auto 18px;gap:12px}
+.proof-top button {color:var(--accent);font-weight:600}
+.proof-top span {font-size:12px;color:var(--secondary)}
+.scene .paper {background:var(--print-paper,white);color:var(--print-ink,black);margin:auto;max-width:610px;aspect-ratio:8.5/11;padding:min(7%,58px) min(8%,64px);font:17px/1.5 var(--serif);box-shadow:0 3px 18px var(--shadow);overflow-wrap:anywhere}
+.paper h1 {font-size:30px;letter-spacing:-.02em;font-weight:bold}
+.paper .by {margin-top:6px}
+.paper .lines {margin-top:28px;white-space:pre-wrap}
+</style>
+<template id="sheet">
+ <div class="proof">
+  <div class="proof-top"><button type="button">← Edit lyrics</button><span>Sample preview · No link created</span></div>
+  <article class="paper"><h1></h1><p class="by"></p><p class="lines"></p></article>
+ </div>
+</template>
+<script>
+const get = selector => document.querySelector(selector)
+const stage = get('#stage')
+const scene = stage.querySelector('.scene')
+const form = get('#composer')
+const choices = [...document.querySelectorAll('.choice')]
+const sample = ['Window Seat','The Morning Local',
+  'A square of sun moves down the aisle\nThe river bends around a mile\nOf laundry lines and yellow doors\nAnd one blue bicycle like yours']
+const fields = ['song','artist','words'].map(name => form.elements[name])
+const drafts = {blank:['','',''],filled:sample.slice()}
+let current = 'blank'
+function press(element, value) {
+  element.setAttribute('aria-pressed',String(value))
+}
+function styleScene(target, style) {
+  target.className = 'scene ' + style
+  target.querySelector('.front').classList.toggle('cover',style==='cloth')
+}
+function returnToForm() {
+  scene.querySelector('.proof')?.remove()
+  scene.querySelector('header').hidden=false
+  scene.querySelector('.book').hidden=false
+}
+function selectStyle(choice) {
+  for (const item of choices) press(item,choice===item)
+  styleScene(scene,choice.dataset.style)
+}
+for (const choice of choices) {
+  const crop = choice.querySelector('.crop')
+  const miniature = document.createElement('div')
+  miniature.className = 'stage'
+  miniature.inert = true
+  const copy = scene.cloneNode(true)
+  styleScene(copy,choice.dataset.style)
+  copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
+  const forms = copy.querySelector('.work')
+  forms.innerHTML = `<div class="find"><h2>Find a song</h2><small>via LRCLIB</small></div>
+    <div class="row"><div class="sample-field">Song title or artist</div><span class="action secondary">Search</span></div>
+    <div class="divider"><span>or paste your lyrics</span></div>
+    <div class="meta"><div>Song title<div class="sample-field">Optional</div></div><div>Artist<div class="sample-field">Optional</div></div></div>
+    <div class="lyrics-label">Lyrics</div><div class="sample-field sample-lines">Paste or type your lyrics here…</div>`
+  miniature.append(copy)
+  crop.append(miniature)
+  const resize = () => miniature.style.transform='scale('+(crop.clientWidth/930)+')'
+  new ResizeObserver(resize).observe(crop)
+  resize()
+  choice.addEventListener('click',()=>selectStyle(choice))
+}
+function switchDraft(key) {
+  returnToForm()
+  drafts[current] = fields.map(el=>el.value)
+  current = key
+  fields.forEach((el,i)=>el.value=drafts[key][i])
+  scene.querySelector('.notice').hidden=true
+  scene.querySelector('.divider span').textContent=key==='filled'?'Review your lyrics':'or paste your lyrics'
+  for (const name of ['blank','filled']) press(get('#'+name),name===key)
+}
+for (const key of ['blank','filled']) get('#'+key).onclick=()=>switchDraft(key)
+for (const size of ['wide','phone']) {
+  get('#'+size).onclick=()=>{
+    stage.classList.toggle('phone',size==='phone')
+    press(get('#wide'),size==='wide')
+    press(get('#phone'),size==='phone')
+  }
+}
+get('#search').onsubmit=event=>{
+  event.preventDefault()
+  get('.notice').hidden=false
+}
+get('.example').onclick=()=>switchDraft('filled')
+form.onsubmit=event=>{
+  event.preventDefault()
+  const proof = get('#sheet').content.firstElementChild.cloneNode(true)
+  proof.querySelector('h1').textContent=fields[0].value || 'Untitled lyrics'
+  proof.querySelector('.by').textContent=fields[1].value
+  proof.querySelector('.lines').textContent=fields[2].value
+  scene.querySelector('header').hidden=true
+  scene.querySelector('.book').hidden=true
+  scene.append(proof)
+  const back = proof.querySelector('button')
+  back.onclick=()=>{
+    returnToForm()
+    fields[2].focus()
+  }
+  back.focus()
+}
+</script>
+</body>
+</html>

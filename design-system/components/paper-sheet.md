@@ -1,5 +1,5 @@
 ---
-sourcesHash: 1bfecba116a1beaaac0215961552842576b5142d088623b5a61b480f9f799c3f
+sourcesHash: 6e59cb49893e4b73b8a3c94140707f78a3c89746f3ecb185d994029bb4755cfd
 id: paper-sheet
 description: >-
   Render a letter-size lyric sheet in one of four sizes, or a contents page

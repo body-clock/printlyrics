@@ -1,0 +1,10 @@
+<%# locals: (singing: false) %>
+<svg viewBox="<%= singing ? "-10 -12 120 70" : "0 0 64 64" %>" aria-hidden="true" class="no-print">
+  <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
+  <% if singing %>
+    <g fill="currentColor">
+      <path transform="translate(76 20) rotate(-12)" d="M0 0v-15c3 5 9 4 8 11-1-3-4-4-6-4v10c0 5-9 7-9 2 0-3 4-5 7-4Z"/>
+      <path transform="translate(98 7) rotate(13)" d="M0 0v-17c3 5 10 5 9 12-2-3-5-4-7-5V2c0 6-10 8-10 3 0-4 4-6 8-5Z"/>
+    </g>
+  <% end %>
+</svg>

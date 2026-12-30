@@ -531,7 +531,7 @@ class PrintAnalyticsTest < OrganicConversionTestCase
   def restore_twice(generated_path)
     2.times do
       page.execute_script("Turbo.visit('/')")
-      assert_selector "h1", text: "Find, format, and print song lyrics"
+      assert_selector "h1", text: "Make a lyric sheet"
       page.execute_script("Turbo.visit(#{generated_path.to_json})")
       within(".control-bar") { assert_button "Print" }
     end
@@ -600,7 +600,7 @@ class EntryAnalyticsTest < OrganicConversionTestCase
   def generate_two_more_sheets
     2.times do |index|
       page.execute_script("Turbo.visit('/')")
-      assert_selector "h1", text: "Find, format, and print song lyrics"
+      assert_selector "h1", text: "Make a lyric sheet"
       fill_in "Lyrics", with: "Later song line #{index}"
       click_button "Preview lyric sheet"
       assert_selector ".paper .lyrics", text: "Later song line #{index}"
@@ -841,6 +841,8 @@ class SongbookOfferAnalyticsTest < OrganicConversionTestCase
     assert_button "Combine 2 sheets"
     assert_no_selector ".songbook-prompt"
     click_link "New sheet"
+    # Wait for the live form before typing into a cached Turbo preview.
+    assert_selector "html:not([data-turbo-preview]) #lyric_entry input[name=query]"
   end
 
   def winter_client
@@ -1273,7 +1275,7 @@ class UmamiPayloadTest < OrganicConversionTestCase
 
     add_home_link
     click_link "Home"
-    assert_selector "h1", text: "Find, format, and print song lyrics"
+    assert_selector "h1", text: "Make a lyric sheet"
 
     assert_redacted_referrer(lyric)
   end

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintLyrics · Songbird studies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,CanvasText);font:14px/1.5 var(--font-sans,system-ui,sans-serif)}
+main{max-width:940px;margin:auto;display:grid;gap:16px}
+section{--paper:oklch(.98 .013 87);--moss:oklch(.414 .083 126);--ink:oklch(.284 .018 114);display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:var(--radius,10px);background:var(--paper);color:var(--ink)}
+.row{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid color-mix(in oklch,var(--ink) 15%,transparent)}
+h2{font:600 14px/1.4 system-ui;margin:0 auto 0 0}
+.tab{border-radius:22%;background:var(--moss);color:var(--paper);padding:2px}
+.tab.large{padding:4px}
+.lockup{display:flex;align-items:center;justify-content:center;padding:35px 0;gap:.28em;font:bold clamp(22px,4.5vw,37px)/1 Georgia,serif;letter-spacing:-.045em}
+.lockup svg{height:1.45em;width:1.45em;color:var(--moss)}
+.dark{background:oklch(.213 .014 121);color:var(--paper);--moss:oklch(.805 .099 122)}
+@media(max-width:500px){section{grid-template-columns:auto}.lockup{padding:20px 0;font-size:26px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="perched" viewBox="0 0 64 64">
+ <path fill="currentColor" d="M2 38C9 38 12 25 26 25A16 16 0 0 1 57 21L64 25L57 28C56 42 47 52 32 52H12L4 43H27C34 43 39 39 41 32C37 36 32 38 26 38Z"/>
+</symbol>
+<symbol id="wing" viewBox="0 0 64 64">
+ <path fill="currentColor" d="M2 44C13 41 16 32 23 22c5-8 11-12 20-12 7 0 13 4 15 11l6 4-8 3C53 42 44 52 27 52H3l16-6c10-2 18-8 21-17C32 39 23 44 2 44Z"/>
+</symbol>
+<symbol id="flight" viewBox="0 0 64 64">
+ <path fill="currentColor" d="M1 52C14 45 18 36 21 24C24 13 31 7 43 4c0 15-5 25-14 32 11-4 15-16 24-16 4 0 7 2 8 5l3 3-6 2C46 48 37 54 22 54H1Z"/>
+</symbol>
+</defs>
+</svg>
+<main></main>
+<script>
+for(const [id,name] of [['perched','A · Perched'],['wing','B · Sweep'],['flight','C · In flight']]){
+ const icon = (size,style='') => `<svg class="${style}" width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`
+ const item = document.createElement('section')
+ item.innerHTML = `<div class="row"><h2>${name}</h2>${icon(16,'tab')}${icon(32,'tab large')}</div>
+ <div class="lockup">${icon(48)}PrintLyrics</div><div class="lockup dark">${icon(48)}PrintLyrics</div>`
+ document.querySelector('main').append(item)
+}
+</script>
+</body>
+</html>
