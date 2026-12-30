@@ -67,7 +67,7 @@ class SongbookEditingTest < SongbookEditingTestCase
   def check_list_after_edit
     click_link "All songs"
     assert_no_selector ".song-format-dock"
-    assert_selector ".songbook-track:last-child", text: "XL · Best fit"
+    assert_selector ".songbook-track:last-child", text: "XL · Auto"
     assert_selector "#song-#{@first.token}.size-m"
   end
 
@@ -96,7 +96,7 @@ end
 class SongbookContinuationTest < SongbookEditingTestCase
   test "shortening a song while on its continuation keeps the controls on that song" do
     open_first_song_continuation
-    within(".song-format-dock") { click_button "2" }
+    within(".song-format-dock") { click_button "Two" }
     assert_selector ".songbook-page-number", count: 3
     assert_selector ".song-format-dock-title", text: "First song"
     assert_selector ".songbook-contents li:last-child .contents-reference", text: "3"

@@ -1,5 +1,5 @@
 ---
-sourcesHash: 46cf8764b1c3163cdc16536feaf0107fbe2424083fcf61be0c88d24038c1b06f
+sourcesHash: 03d57f3623dcaeaaf3eb5e6e82f4155061386c73097c4d32c21a59025701b6d7
 id: preview-shell
 description: >-
   Arrange the fixed control bar, neutral stage, songbook binder, paper sheets
@@ -54,12 +54,14 @@ tests:
 
   <nav class="control-bar no-print" aria-label="...">
     <div class="control-inner">
-      <div class="control-start">...</div>
+      <a href="/" class="back-link">...</a>
       <div class="control-groups">
-        <%# A sheet puts size and columns here; a songbook keeps only Print. %>
         <%= render "shared/preview_controls" %>
       </div>
-      <button type="button" class="button button-print" data-action="preview#print">...</button>
+      <div class="control-actions">
+        <%# Start songbook or combine the sheets collected during this visit. %>
+        <button type="button" class="button button-print" data-action="preview#print">...</button>
+      </div>
     </div>
   </nav>
 
@@ -110,16 +112,18 @@ tests:
   `content_for :hide_site_chrome, true`.
 - `.preview-shell` owns the top padding below the fixed bar and the stage
   padding. The `.preview-body` background is `--elevation-preview`.
-- `.control-bar` is fixed, full width, and `no-print`. `.control-inner` uses
-  `--layout-toolbar` and `--control-md` actions.
-- On a sheet `.control-start` holds New sheet and Start songbook. While the
-  songbook offer is pending on a freshly generated sheet, the secondary
-  action reads “Combine 2 sheets” with the current count. The toolbar owns
-  the form so it remains usable after the one-time invitation.
-  `.control-groups` holds the segmented controls. Print is their sibling so
-  it can share the first row with the actions on a phone. A songbook's bar
-  contains Add a song and Print all. At the song limit, the capacity link
-  replaces Add a song. Formatting lives in the binder and dock.
+- `.control-bar` is fixed, full width, and `no-print`. Its actions use
+  `--control-md` on desktop and `--control-touch` on phones.
+- On a sheet, `.control-inner` uses `--layout-wide`. New sheet sits on the
+  left, `.control-groups` holds the two segmented controls in the middle and
+  `.control-actions` pairs Start songbook with Print on the right. On phones,
+  move formatting to the second row and keep the action labels visible.
+- While a songbook offer is pending, the secondary action reads
+  “Combine 2 sheets” with the current count. The toolbar owns the form so
+  it remains usable after the one-time invitation.
+- A songbook's bar uses `--layout-toolbar` and contains Add a song and
+  Print all. At the song limit, the capacity link replaces Add a song.
+  Formatting lives in the binder and dock.
 - `.page-summary` reports paper size, margins, and page count; the preview
   controller updates it and it is `aria-live="polite"`. On a songbook it sits
   under the heading beside a Preview link to the first sheet, including contents.
@@ -155,10 +159,12 @@ tests:
   `data-preview-binder-format` summary follows the preview, using the shell's
   translated `data-one-column-label`, `data-two-column-label` and
   `data-best-fit-label` templates.
-- The forms that start a songbook carry the current size and columns from the
-  visitor's stored preference. `layout_preference_controller.js` fills their
-  hidden fields on connect and again on submit, so the sheet keeps the format it
-  was viewed in.
+- A sheet's `data-columns-key` uses a digest of its token to store a manual
+  column override in the browser. New sheets start on Auto. The text size
+  preference applies across sheets.
+- `layout_preference_controller.js` reads the selected size and columns from
+  the toolbar on connect and again on submit. Combining sheets from the entry
+  form uses the stored text size and Auto.
 - A songbook's shell carries `data-songbook-size`, `data-songbook-layout-url`,
   and `data-layout-error`; each song source carries `data-preview-size`,
   `data-preview-columns` (1, 2 or auto), and `data-preview-layout-url`.

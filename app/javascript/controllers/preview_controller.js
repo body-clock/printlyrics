@@ -6,7 +6,6 @@ import { updateSongbook } from "lib/songbook_update"
 import { SettingsStore } from "lib/settings_store"
 
 const SIZE_KEY = "printlyrics-size"
-const COLUMNS_KEY = "printlyrics-columns"
 const SIZES = ["s", "m", "l", "xl"]
 
 // One print reaches the report more than once. The control reports it, then
@@ -56,7 +55,8 @@ export default class extends Controller {
 
   layoutDefaults() {
     const size = this.settings.get(SIZE_KEY, "m")
-    const columns = this.settings.get(COLUMNS_KEY, "auto")
+    const { columnsKey } = this.element.dataset
+    const columns = columnsKey && this.settings.get(columnsKey)
     return {
       size: SIZES.includes(size) ? size : "m",
       columns: ["1", "2"].includes(columns) ? columns : "auto"
@@ -127,9 +127,18 @@ export default class extends Controller {
 
     if (scope === "active") return this.formatActiveSong(kind, value)
 
-    if (scope !== "all") this.settings.set(kind === "size" ? SIZE_KEY : COLUMNS_KEY, value)
+    if (scope !== "all") this.rememberSheetLayout(kind, value)
     this.formatSongs(kind, value)
     if (scope === "all") this.saveAllLayouts(kind, value)
+  }
+
+  // Text size follows the reader. A column override belongs to just this sheet.
+  rememberSheetLayout(kind, value) {
+    if (kind === "size") return this.settings.set(SIZE_KEY, value)
+
+    const { columnsKey } = this.element.dataset
+    if (value === "auto") this.settings.remove(columnsKey)
+    else this.settings.set(columnsKey, value)
   }
 
   formatSongs(kind, value) {

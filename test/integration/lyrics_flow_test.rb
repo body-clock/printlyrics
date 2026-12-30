@@ -587,7 +587,7 @@ class SharedLyricPageTest < LyricsFlowTestCase
     assert_select "h1", "Downtown Lights"
     assert_select ".stanza", count: 2
     assert_select "[data-preview-target='page']"
-    assert_select "[data-preview-value='auto'][aria-pressed=true]", text: "Best fit"
+    assert_select "[data-preview-value='auto'][aria-pressed=true]", text: "Auto"
     assert_select "input[name=columns][value=auto]"
   end
 

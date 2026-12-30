@@ -328,7 +328,7 @@ class LongLyricsPrintTest < OrganicConversionTestCase
     assert_selector "[data-preview-page]", minimum: 2
     assert_text(/\d+ pages/)
     assert_selector "[data-preview-value='auto'][aria-pressed=true]"
-    click_button "1"
+    click_button "One"
   end
 
   def assert_print_geometry(screen_pages)
@@ -1074,11 +1074,13 @@ class SongbookNavigationTest < OrganicConversionTestCase
 end
 
 class PrintControlsTest < OrganicConversionTestCase
+  include SongbookSteps
+
   PAPER_AND_COUNT_VISIBLE = <<~JS.freeze
     [...document.querySelectorAll(".paper, .page-summary")].every(element => {
       const rect = element.getBoundingClientRect()
       const bar = document.querySelector(".control-bar").getBoundingClientRect()
-      return rect.left >= 0 && rect.right <= Math.min(bar.right, window.innerWidth)
+      return rect.top >= bar.bottom && rect.left >= 0 && rect.right <= Math.min(bar.right, window.innerWidth)
     })
   JS
 
@@ -1109,15 +1111,29 @@ class PrintControlsTest < OrganicConversionTestCase
     window.print = () => { window.__printed = true }
   JS
 
-  test "phone and tablet previews keep the print controls and the entire sheet in view" do
+  test "previews keep the print controls and the entire sheet in view" do
     lyric = Lyric.create!(title: "First Song", lyrics: "First line")
     songbook = Songbook.start_with(lyric)
 
     [ lyric_path(lyric), songbook_path(songbook) ].each do |path|
-      [ 320, 701, 768 ].each do |width|
+      [ 320, 390, 701, 768, 1280 ].each do |width|
         assert_controls_fit(path, width)
       end
     end
+  end
+
+  test "combining sheets leaves the phone print action reachable" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 320, height: 640, mobile: true, deviceScaleFactor: 1)
+    visit root_path
+    generate_two_sheets
+
+    assert_button "Combine 2 sheets"
+    assert page.evaluate_script(CONTROLS_REACHABLE)
+    assert page.evaluate_script(<<~JS)
+      document.querySelector(".songbook-prompt").getBoundingClientRect().top >=
+        document.querySelector(".control-bar").getBoundingClientRect().bottom
+    JS
   end
 
   test "printing and pagination survive blocked browser storage" do

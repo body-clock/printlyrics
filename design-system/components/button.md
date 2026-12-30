@@ -1,5 +1,5 @@
 ---
-sourcesHash: 471bacebcbf5ac3427b753e693063c8c80378189bc43503b2dc7a1538f302ad3
+sourcesHash: edccdc4a6066fb2a8547875f65d13ef61e511ddaa1e17f02008fe39c058199ef
 id: button
 description: >-
   Invoke one immediate action or styled navigation step through the shared
@@ -72,8 +72,8 @@ tests:
   `--border-default` edge. Inside `.search-form` it shares the field outline,
   uses `--elevation-sunken` and moss text, and takes `--control-sm` height.
   Its own focus ring stays visible independently of the query.
-- `.button-print` fills with `--ui-primary` at `--control-md` height. The print
-  control bar owns its placement.
+- `.button-print` fills with `--ui-primary` at `--control-md` height on desktop
+  and `--control-touch` on phones. The print control bar owns its placement.
 - `.button-wide` stretches to the available width and centres its label.
   The setlist form uses it. The lyric submit uses the responsive width
   provided by [Lyric entry](../patterns/lyric-entry.md).

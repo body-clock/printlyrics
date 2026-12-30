@@ -326,7 +326,7 @@ Rules:
   continuation rows by `--lyric-continuation-indent` (1.3em). Use
   `--lyric-gutter` (0.48in) or `--lyric-narrow-gutter` (0.36in). Stanza
   spacing may tighten to 75% of its usual value to save a page. Default to
-  Best fit unless a column choice is saved. Best fit compares column counts
+  Auto on every new sheet. Auto compares column counts
   at the chosen size and keeps one column on a tie.
 - Screen chrome carries `no-print`; the paper does not.
 - A change to preview typography must be checked against the PDF/print result.
@@ -338,8 +338,8 @@ Rules:
 | `--layout-landing` | `40rem` | Entry and manual form |
 | `--layout-reading` | `46rem` | Guides |
 | `--layout-library` | `60rem` | Saved-items grid |
-| `--layout-wide` | `62rem` | Site header and footer |
-| `--layout-toolbar` | `76rem` | Print-preview control bar |
+| `--layout-wide` | `62rem` | Site header, footer and single-sheet control bar |
+| `--layout-toolbar` | `76rem` | Songbook control bar |
 | `--measure-prose` | `39rem` | Long-form copy inside a shell |
 | `--measure-panel` | `32rem` | Account pages, panels and forms |
 

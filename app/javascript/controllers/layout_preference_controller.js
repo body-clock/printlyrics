@@ -2,13 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 import { SettingsStore } from "lib/settings_store"
 
 const SIZE_KEY = "printlyrics-size"
-const COLUMNS_KEY = "printlyrics-columns"
 const SIZES = ["s", "m", "l", "xl"]
 
-// A sheet's size and columns live in storage, not on the server. The form that
-// turns sheets into a songbook carries them into the new entries, so the sheet
-// the visitor just formatted does not jump back to the defaults when it becomes
-// part of a set.
+// Starting a book carries the visible layout into its entries. Combining
+// from the entry form has no sheet in view, so use the reader's size and Auto.
 export default class extends Controller {
   connect() {
     this.settings = new SettingsStore()
@@ -21,13 +18,17 @@ export default class extends Controller {
     this.element.removeEventListener("submit", this.sync)
   }
 
-  // Read at submit time as well as on connect: the preview controls may have
-  // changed storage since this form rendered.
+  // Recheck on submit so the book follows this preview even if storage is blocked.
   sync() {
-    const size = this.settings.get(SIZE_KEY, "m")
-    const columns = this.settings.get(COLUMNS_KEY, "auto")
+    const size = this.selected("size") || this.settings.get(SIZE_KEY, "m")
     this.setInput("size", SIZES.includes(size) ? size : "m")
-    this.setInput("columns", ["1", "2"].includes(columns) ? columns : "auto")
+    this.setInput("columns", this.selected("columns") || "auto")
+  }
+
+  selected(kind) {
+    const bar = this.element.closest(".control-bar")
+    const option = bar?.querySelector(`[data-preview-layout="${kind}"] [aria-pressed="true"]`)
+    return option?.dataset.previewValue
   }
 
   setInput(name, value) {

@@ -14,24 +14,28 @@
 
 <%= tag.fieldset class: "segmented-control", data: size_data do %>
   <legend><%= t(".size") %></legend>
-  <% %w[s m l xl].each do |value| %>
-    <button type="button"
-            class="<%= "is-active" if value == size %>"
-            aria-pressed="<%= value == size %>"
-            data-action="preview#setSize"
-            data-preview-value="<%= value %>"><%= t(".sizes.#{value}") %></button>
-  <% end %>
+  <div class="segment-options">
+    <% %w[s m l xl].each do |value| %>
+      <button type="button"
+              class="<%= "is-active" if value == size %>"
+              aria-pressed="<%= value == size %>"
+              data-action="preview#setSize"
+              data-preview-value="<%= value %>"><%= t(".sizes.#{value}") %></button>
+    <% end %>
+  </div>
 <% end %>
 
 <%= tag.fieldset class: "segmented-control columns-control", data: column_data do %>
   <legend><%= t(".columns") %></legend>
-  <% SongbookEntry::COLUMN_MODES.each_key do |value| %>
-    <% automatic = value == SongbookEntry::BEST_FIT %>
-    <button type="button"
-            class="<%= "is-active" if value == columns.to_s %>"
-            aria-pressed="<%= value == columns.to_s %>"
-            <% if automatic %>title="<%= t(".best_fit_hint") %>"<% end %>
-            data-action="preview#setColumns"
-            data-preview-value="<%= value %>"><%= automatic ? t(".best_fit") : value %></button>
-  <% end %>
+  <div class="segment-options">
+    <% SongbookEntry::COLUMN_MODES.each_key do |value| %>
+      <% automatic = value == SongbookEntry::BEST_FIT %>
+      <button type="button"
+              class="<%= "is-active" if value == columns.to_s %>"
+              aria-pressed="<%= value == columns.to_s %>"
+              <% if automatic %>title="<%= t(".best_fit_hint") %>"<% end %>
+              data-action="preview#setColumns"
+              data-preview-value="<%= value %>"><%= t(".column_modes.#{value}") %></button>
+    <% end %>
+  </div>
 <% end %>
