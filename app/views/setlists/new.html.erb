@@ -2,12 +2,12 @@
 <% content_for :description, t(".intro") %>
 
 <div class="account-shell setlist-shell">
-  <%= render "shared/flash" %>
-
   <div class="account-heading">
     <h1><%= t(".heading") %></h1>
     <p><%= t(".intro") %></p>
   </div>
+
+  <%= render "shared/flash" %>
 
   <%= form_with model: @setlist_text, url: setlists_path, class: "setlist-form",
         data: { analytics_submit: "Setlist Submitted" } do |form| %>

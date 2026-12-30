@@ -63,6 +63,8 @@ tests:
 - `.field input`, `.field select`, and `.field textarea` share a
   `--border-control` edge, `--radius-sm`, `--elevation-surface` fill, and
   `--control-lg` height for single-line controls.
+- A select draws its own arrow, inset by `--space-3` like the text, because
+  the native one sits against the control's edge.
 - A textarea keeps the serif family and `--leading-body`; its minimum height is
   component-owned (the lyrics box is tall, the feedback note is shorter).
 - Placeholder text uses `--content-placeholder`; it never replaces a label.
@@ -85,6 +87,8 @@ tests:
   Include `:base` after the attribute for a shared error that applies to this
   control. Pass `hint:` with a visible hint's ID to keep it associated in both
   valid and invalid states.
+- Rails wraps an invalid label and control in `.field_with_errors`. The wrapper
+  uses `display: contents`, so an error does not change the field's spacing.
 - There is no inline success state.
 
 ## Accessibility
